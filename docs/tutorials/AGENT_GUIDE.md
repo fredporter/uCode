@@ -27,7 +27,7 @@ description: "> **Purpose:** Quick-start guide for agents working in the uDos ec
 ├── uCode1-4/               # Core runtime, services, apps, UI
 ├── uScript/                # Scripting
 ├── uSystem/                # System configs
-├── uVector/                # Vector/embeddings
+├── uCode+/                # Vector/embeddings
 ├── Groovebox/              # Music production
 ├── SonicScrewdriver/       # Linux configs
 ├── UniversalSurfaceXD/     # USXD — Electron IDE (primary dev env)

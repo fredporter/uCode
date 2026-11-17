@@ -17,10 +17,8 @@ Welcome to the uCode1 documentation hub. uCode1 is the **Text/ASCII/Teletext lay
 
 | Layer | Component | Purpose | CLI |
 |-------|-----------|---------|-----|
-| **uCode1** | Text/ASCII/Teletext + Sprite/BOB | BBC BASIC runtime, grid/cell system, teletext, AMOS-style sprites & BOBs | `ucode` |
-| **uCode2** | ProseUI | Markdown editor, document viewer, learning environment | `ucode2` |
-| **uCode3** | Vector/SVG | HomeNest server, home automation | `ucode` |
-| **uCode4** | Spatial/3D | Virtual worlds, spatial computing | `ucode` |
+| **uCode** | Text/ASCII/Teletext + Sprite/BOB | BBC BASIC runtime, GridCore matrix/cells, teletext/MODE 7, pixel editor | `ucode` |
+| **uCode+** | Spatial & Vector Studio | Spatial computing, 3D voxel scenes, scalable spatial vectors, Banana Studio (vector & image intelligence) | `ucode+` |
 | **System** | udo CLI | System operations (daemons, containers, security) | `udo` |
 
 ## Getting Started
@@ -83,7 +81,5 @@ ucode cell neighbours L100-AA10-0000-0 --radius 5
 ## See Also
 
 - [System commands (`udo`)](https://github.com/uDosGo/Connect)
-- [uCode2 — ProseUI markdown editor](https://github.com/uDosGo/uCode2)
-- [uCode3 — Vector/SVG layer (HomeNest)](https://github.com/uDosGo/uCode3)
-- [uCode4 — Spatial/3D layer](https://github.com/uDosGo/uCode4)
+- [uCode+ — Spatial & Vector Studio](https://github.com/uDosGo/uCodePlus)
 - [AMOS Shim](core_py/bbc/amos_shim.bbc) — AMOS-style sprite, BOB, collision, and sound commands for BBC BASIC

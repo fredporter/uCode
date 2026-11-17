@@ -19,10 +19,8 @@ Welcome to uCode1 — the **Grid/Cell foundation layer** of the uDos ecosystem. 
 
 | Layer | Component | Purpose | CLI |
 |-------|-----------|---------|-----|
-| **uCode1** | Grid/Cell Foundation | BBC BASIC runtime, grid/cell system, teletext | `ucode1` |
-| **uCode2** | ProseUI | GFM markdown learning environment | `ucode2` |
-| **uCode3** | Productivity Suite | WYSIWYG editor, collaboration | (commercial) |
-| **uCode4** | Spatial/3D | 3D worlds, spatial computing | (commercial) |
+| **uCode** | GridCore Foundation | BBC BASIC runtime, GridCore matrix/cells, teletext, pixel editor | `ucode` |
+| **uCode+** | Spatial & Vector Studio | Spatial computing, 3D voxel scenes, scalable spatial vectors, Banana Studio | `ucode+` |
 
 ## Installation
 
