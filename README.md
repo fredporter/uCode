@@ -9,10 +9,8 @@ uCode internals.
 packages, grid/code algebra, import/export tooling, CLI surfaces, and
 inspectable render targets such as terminal and teletext widgets.
 
-The advanced runtime layer is now tracked as **uCode2**. uCode2 is reserved for
-more advanced spatial or immersive capabilities and should be treated as a later
-extension layer, not a current priority while the base uCode stack is still being
-stabilized.
+uCode+ owns the spatial runtime, including the voxel lifter and Minecraft
+export. The standalone uCode2 spatial repository is historical.
 
 Application-specific runtime concerns that belong to HomeNest should live in
 **HomeRuntime** rather than in uCode.
