@@ -7,7 +7,10 @@
     "packages/*",
     "agents/*"
   ],
-  "scripts": {
+    "devDependencies": {
+    "@rollup/plugin-json": "^6.1.0"
+  },
+
     "build": "npm run -ws build",
     "test": "npm run -ws test",
     "serve:embed": "./scripts/serve-dist.sh"

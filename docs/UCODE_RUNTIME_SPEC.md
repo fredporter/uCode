@@ -1,5 +1,16 @@
 # uCode Runtime Specification — BBC BASIC for SDL 2.0
 
+## Terminal Local input
+
+Select **Local input** in uCore's uCode Terminal. This is the default and uses the Python runtime already supplied with uCode. When the local uCore service is running, this mode works offline without Ollama, a BBC BASIC binary or a PTY.
+
+Enter a line and press Return. `help` lists examples. `calculate (6 + 1) * 6` prints `42`. `is 42 >= 40?` prints `Yes`. `PRINT "Hello"`, `count words in a short line`, `uppercase this text` and `echo this text` handle common text input. Backspace edits the current line and Ctrl+C clears it. A line is limited to 512 characters. Replies and input live in the connection.
+
+To follow a BASIC lesson, select **BBC BASIC** in Terminal and enter `PRINT 6*7`. This mode requires a compatible BBC BASIC Console installation. The active uDOS profile's offline explanation preference also applies to Local input when a new connection opens.
+
+Host contract: `/api/terminal/runtime/ws?mode=local` uses the portable line transport. The existing route without a mode uses BBC BASIC; software launches use the versioned uCode session route. The local rule set has text, arithmetic and comparison capabilities. Workflow and Skill execution are owned by uFlow and uCore.
+
+
 **Status:** Active runtime baseline; architecture naming superseded by
 [`UCODE_ARCHITECTURE.md`](UCODE_ARCHITECTURE.md)
 **Version:** 2.0

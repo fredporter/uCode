@@ -8,7 +8,7 @@ from aiohttp import web
 
 
 RUNTIME_CONTRACT = "ucode-runtime/1"
-RUNTIME_REVISION = "2026-11-10.1"
+RUNTIME_REVISION = "2026-11-18.1"
 
 
 def runtime_info() -> dict[str, object]:
@@ -18,6 +18,7 @@ def runtime_info() -> dict[str, object]:
         "revision": RUNTIME_REVISION,
         "protocols": ["ucode-session/1"],
         "capabilities": [
+            "terminal.offline-io",
             "terminal.basic-immediate",
             "terminal.bbcbasic-console",
             "teletext.reader",
@@ -39,6 +40,7 @@ def language_reference() -> dict[str, object]:
     for path in sorted((REPO_ROOT / "runtimes/basic/examples").glob("[0-9]*.bas"))[:3]:
         examples.append({"name": path.name, "source": path.read_text(encoding="utf-8")[:3000]})
     return {"language": "uCode / BBC BASIC", "authority": "official-bbc-basic-console", "available": resolve_terminal_basic_command() is not None, "examples": examples,
+            "offline_terminal": {"available": True, "mode": "local", "help": "HELP"},
             "capability_inventory": {
                 "owner": "ucode", "format": "ucode-language-capabilities/1",
                 "language_execution": "native-bbc-basic",

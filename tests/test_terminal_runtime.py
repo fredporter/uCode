@@ -281,3 +281,18 @@ def test_disconnect_during_ready_stops_language_session(monkeypatch):
             pass
         stopped.assert_awaited_once()
     asyncio.run(exercise())
+
+
+def test_offline_terminal_uses_local_rules_for_typed_and_pasted_input() -> None:
+    from ucode_runtime.offline_terminal import TerminalInput
+
+    terminal = TerminalInput(verbose=True)
+    assert terminal.feed("calculate (6 + 1) * 5") == "calculate (6 + 1) * 5"
+    assert terminal.feed("\x7f6\r") == "\b6\r\nEvaluated (6 + 1) * 6.\r\n42\r\n> "
+    assert terminal.feed('\nis 42 >= 40?\r\nPRINT "hello"\r\n').endswith(
+        "Yes\r\n> PRINT \"hello\"\r\nPrinted the supplied text.\r\nhello\r\n> "
+    )
+    assert "Cannot divide by zero." in terminal.feed("calculate 1 / 0\r")
+    assert "local rule" in terminal.feed("PRINT open('/tmp/file')\r")
+    assert "Enter up to 512 characters." in terminal.feed(" " * 513 + "\r")
+    assert "Counted whitespace-separated words." in terminal.feed("count words in ready to run\r")
