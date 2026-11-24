@@ -1,14 +1,14 @@
 ---
-title: "Part 5: Capsule Pods, Polyglot Runtimes & LENS Bridge"
+title: "Part 5: Runtime Capsules, Polyglot Runtimes & LENS Bridge"
 level: "advanced"
 relevance: 85
 category: "uCode Manual"
-description: "Learn how Capsule Pods package foreign engines (C, Amiga, Python) into uCode, output to GridCore, and bridge live memory through LENS."
+description: "Learn how Runtime Capsules package foreign engines (C, Amiga, Python) into uCode, output to GridCore, and bridge live memory through LENS."
 ---
 
-# Part 5: Capsule Pods, Polyglot Runtimes & LENS Bridge
+# Part 5: Runtime Capsules, Polyglot Runtimes & LENS Bridge
 
-A central philosophy of uCode is **capsulisation**. You do not need to rewrite legendary games or complex simulations in BBC BASIC to use them in your ecosystem. Instead, uCode packages them as **Capsule Pods**.
+A central philosophy of uCode is **capsulisation**. You do not need to rewrite legendary games or complex simulations in BBC BASIC to use them in your ecosystem. Instead, uCode packages them as **Runtime Capsules**.
 
 A Capsule is an isolated, polyglot package containing original source code (C, Amiga 68000 assembly, Python, or Pascal), an execution harness, tile skins, and a memory bridge to GridCore.
 
@@ -49,7 +49,7 @@ Every capsule contains a `capsule.yaml` manifest that declares its protocol, ent
 ```yaml
 capsule: "ucode-capsule/1"
 id: "nethack"
-name: "NetHack Pod (Amiga Hack)"
+name: "NetHack (Amiga Hack)"
 version: "1.0.3-amiga"
 runtime: "polyglot"
 languages: ["c", "python"]
@@ -86,11 +86,11 @@ You can manage and interact with capsules directly from the uCode command prompt
 ```text
 > CAPSULE.LIST
 Registered Capsules:
-  nethack     Amiga NetHack Pod (16x16 tiles, LENS bridge)
-  repton      Repton Pod (2D tile-based puzzle)
-  elite       Elite Wireframe Space Pod
-  eamon       Eamon Text & Tile Adventure Pod
-  uconstruct  uConstruct Spatial Construction Pod
+  nethack     Amiga NetHack capsule (16x16 tiles, LENS bridge)
+  repton      Repton capsule (2D tile-based puzzle)
+  elite       Elite Wireframe capsule
+  eamon       Eamon Text & Tile Adventure capsule
+  uconstruct  uConstruct Spatial Construction capsule
 ```
 
 ### Reading State via `CAPSULE.GET`
@@ -111,7 +111,7 @@ Launching capsule 'nethack'...
 
 ## 4. Bridging Capsule State into BBC BASIC
 
-Here is how a BBC BASIC program can read live telemetry from a running NetHack pod to render a custom teletext HUD:
+Here is how a BBC BASIC program can read live telemetry from a running NetHack capsule to render a custom teletext HUD:
 
 ```bbcbasic
 10 MODE 7: CLS
@@ -142,9 +142,9 @@ Here is how a BBC BASIC program can read live telemetry from a running NetHack p
 ## Summary & Hands-On Exercise
 
 In this part you learned:
-- How Capsule Pods preserve native engines while integrating into modern surfaces.
+- How Runtime Capsules preserve native engines while integrating into modern surfaces.
 - The `capsule.yaml` specification and skin definitions.
-- How to list, inspect, and run pods using `CAPSULE.LIST`, `CAPSULE.GET`, and `CAPSULE.RUN`.
+- How to list, inspect, and run capsules using `CAPSULE.LIST`, `CAPSULE.GET`, and `CAPSULE.RUN`.
 - How the LENS bridge allows BBC BASIC to read external game state non-invasively.
 
 **Exercise 5.1**: Inspect the NetHack capsule in `~/Code/uCode/programs/nethack/`. Examine `capsule.yaml` and `skin/amiga_tiles.skin.yaml`. Write a short BASIC program that monitors the hero's level and triggers a `BEEP` alert whenever `dlevel%` increases.

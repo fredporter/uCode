@@ -83,11 +83,11 @@ function defaultDispatcher(command: string): CommandResult {
     return {
       output: [
         'Registered Capsules:',
-        '  nethack     Amiga NetHack Pod (16x16 tiles, LENS bridge)',
-        '  repton      Repton Pod (2D tile-based puzzle)',
-        '  elite       Elite Wireframe Space Pod',
-        '  eamon       Eamon Text & Tile Adventure Pod',
-        '  uconstruct  uConstruct Spatial Construction Pod',
+        '  nethack     Amiga NetHack capsule (16x16 tiles, LENS bridge)',
+        '  repton      Repton capsule (2D tile-based puzzle)',
+        '  elite       Elite Wireframe capsule',
+        '  eamon       Eamon Text & Tile Adventure capsule',
+        '  uconstruct  uConstruct Spatial Construction capsule',
       ],
     }
   }
