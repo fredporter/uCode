@@ -20,16 +20,16 @@ fonts/
 ## Font Sources
 
 Original font files are **not** stored in this repo. They live in
-`~/Code/Vendor/fonts/retro/` and are referenced by path at build time.
-This keeps Vendor pristine and avoids forking upstream repos.
+`~/Code/Depot/artifacts/asset/fonts-retro/retro/` and are referenced by path at build time.
+This keeps upstream sources pristine and avoids forking upstream repos.
 
 | Font | Style | Source | License |
 |------|-------|--------|---------|
-| PressStart2P | NES-style pixel | `~/Code/Vendor/fonts/retro/PressStart2P-Regular.ttf` | SIL OFL 1.1 |
-| PetMe128 | C64-style | `~/Code/Vendor/fonts/retro/PetMe128.ttf` | MIT |
-| PetMe128 2Y | C64-style variant | `~/Code/Vendor/fonts/retro/PetMe1282Y.ttf` | MIT |
-| Teletext50 | Teletext Mode 7 | `~/Code/Vendor/fonts/retro/Teletext50.otf` | MIT |
-| Teletext50 Condensed | Teletext Mode 7 condensed | `~/Code/Vendor/fonts/retro/Teletext50-condensed.otf` | MIT |
+| PressStart2P | NES-style pixel | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PressStart2P-Regular.ttf` | SIL OFL 1.1 |
+| PetMe128 | C64-style | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe128.ttf` | MIT |
+| PetMe128 2Y | C64-style variant | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe1282Y.ttf` | MIT |
+| Teletext50 | Teletext Mode 7 | `~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50.otf` | MIT |
+| Teletext50 Condensed | Teletext Mode 7 condensed | `~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50-condensed.otf` | MIT |
 
 ## Font Usage Rules
 

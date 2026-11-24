@@ -1,32 +1,32 @@
 {
   "manifest_version": "1.0",
-  "description": "uCode1 font manifest — references vendor fonts by path, only mods live in-repo",
-  "vendor_base": "~/Code/Vendor/fonts/retro",
+  "description": "uCode1 font manifest — references Depot-retained fonts by path, only mods live in-repo",
+  "retained_base": "~/Code/Depot/artifacts/asset/fonts-retro/retro",
   "fonts": {
     "terminal": {
       "description": "Fonts used in uCode1 Terminal mode",
       "primary": {
         "name": "PressStart2P",
         "style": "NES-style pixel",
-        "vendor_path": "~/Code/Vendor/fonts/retro/PressStart2P-Regular.ttf",
         "license": "SIL OFL 1.1",
         "author": "CodeMan38",
-        "mod": "mods/PressStart2P-udos.ttf"
+        "mod": "mods/PressStart2P-udos.ttf",
+        "retained_path": "~/Code/Depot/artifacts/asset/fonts-retro/retro/PressStart2P-Regular.ttf"
       },
       "secondary": {
         "name": "PetMe128",
         "style": "C64-style",
-        "vendor_path": "~/Code/Vendor/fonts/retro/PetMe128.ttf",
         "license": "MIT",
         "author": "Style-7",
-        "mod": "mods/PetMe128-udos.ttf"
+        "mod": "mods/PetMe128-udos.ttf",
+        "retained_path": "~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe128.ttf"
       },
       "variant": {
         "name": "PetMe128 2Y",
         "style": "C64-style variant",
-        "vendor_path": "~/Code/Vendor/fonts/retro/PetMe1282Y.ttf",
         "license": "MIT",
-        "author": "Style-7"
+        "author": "Style-7",
+        "retained_path": "~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe1282Y.ttf"
       }
     },
     "ceefax": {
@@ -34,18 +34,18 @@
       "primary": {
         "name": "Teletext50",
         "style": "Teletext Mode 7",
-        "vendor_path": "~/Code/Vendor/fonts/retro/Teletext50.otf",
         "license": "MIT",
         "author": "Teletext Fonts Project",
-        "mod": "mods/Teletext50-udos.otf"
+        "mod": "mods/Teletext50-udos.otf",
+        "retained_path": "~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50.otf"
       },
       "condensed": {
         "name": "Teletext50 Condensed",
         "style": "Teletext Mode 7 condensed",
-        "vendor_path": "~/Code/Vendor/fonts/retro/Teletext50-condensed.otf",
         "license": "MIT",
         "author": "Teletext Fonts Project",
-        "mod": "mods/Teletext50-udos-condensed.otf"
+        "mod": "mods/Teletext50-udos-condensed.otf",
+        "retained_path": "~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50-condensed.otf"
       }
     }
   },
@@ -53,7 +53,7 @@
     "Terminal mode uses PressStart2P (NES) or PetMe128 (C64) — no other retro fonts",
     "Ceefax/Teletext mode uses Teletext50 (standard or condensed) — no other fonts",
     "No other fonts are used in uCode1 grid modes",
-    "Vendor fonts are never copied into this repo — only referenced by path",
+    "Depot-retained fonts are never copied into this repo — only referenced by path",
     "Modified variants (mods/) live in this repo with full attribution"
   ]
 }

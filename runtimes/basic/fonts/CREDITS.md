@@ -2,7 +2,7 @@
 
 ## Font Sources
 
-All original font files are preserved unmodified in `~/Code/Vendor/fonts/retro/`.
+All original font files are preserved unmodified in `~/Code/Depot/artifacts/asset/fonts-retro/retro/`.
 The uCode1 repo does **not** contain copies of vendor fonts — it references them
 by path at build time. Only our modified variants (`mods/`) live in this repo.
 
@@ -16,7 +16,7 @@ by path at build time. Only our modified variants (`mods/`) live in this repo.
 | **Author** | CodeMan38 (cody@zone38.net) |
 | **Upstream** | https://github.com/CodeMan38/PressStart2P |
 | **License** | SIL Open Font License 1.1 |
-| **Vendor Path** | `~/Code/Vendor/fonts/retro/PressStart2P-Regular.ttf` |
+| **Depot Path** | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PressStart2P-Regular.ttf` |
 | **Usage** | uCode1 Terminal mode — NES-style pixel rendering |
 | **Mods** | `mods/PressStart2P-udos.ttf` — uDos glyph additions |
 
@@ -34,7 +34,7 @@ by path at build time. Only our modified variants (`mods/`) live in this repo.
 | **Author** | Style-7 |
 | **Upstream** | https://github.com/Style-7/PetMe128 |
 | **License** | MIT License |
-| **Vendor Path** | `~/Code/Vendor/fonts/retro/PetMe128.ttf`, `PetMe1282Y.ttf` |
+| **Depot Path** | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe128.ttf`, `PetMe1282Y.ttf` |
 | **Usage** | uCode1 Terminal mode — C64-style character rendering |
 | **Mods** | `mods/PetMe128-udos.ttf` — uDos glyph additions |
 
@@ -61,7 +61,7 @@ by path at build time. Only our modified variants (`mods/`) live in this repo.
 | **Author** | Teletext Fonts Project |
 | **Upstream** | https://github.com/teletext-fonts/Teletext50 |
 | **License** | MIT License |
-| **Vendor Path** | `~/Code/Vendor/fonts/retro/Teletext50.otf`, `Teletext50-condensed.otf` |
+| **Depot Path** | `~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50.otf`, `Teletext50-condensed.otf` |
 | **Usage** | uCode1 Ceefax/Teletext mode — Mode 7 character rendering |
 | **Mods** | `mods/Teletext50-udos.otf`, `mods/Teletext50-udos-condensed.otf` — extended charset |
 
@@ -99,9 +99,9 @@ Modified fonts are distributed under the same license as their originals
 
 | Mode | Font | Source |
 |------|------|--------|
-| **Terminal** | PressStart2P (NES-style) | `~/Code/Vendor/fonts/retro/PressStart2P-Regular.ttf` |
-| **Terminal** | PetMe128 (C64-style) | `~/Code/Vendor/fonts/retro/PetMe128.ttf` |
-| **Ceefax/Teletext** | Teletext50 | `~/Code/Vendor/fonts/retro/Teletext50.otf` |
-| **Ceefax/Teletext** | Teletext50 Condensed | `~/Code/Vendor/fonts/retro/Teletext50-condensed.otf` |
+| **Terminal** | PressStart2P (NES-style) | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PressStart2P-Regular.ttf` |
+| **Terminal** | PetMe128 (C64-style) | `~/Code/Depot/artifacts/asset/fonts-retro/retro/PetMe128.ttf` |
+| **Ceefax/Teletext** | Teletext50 | `~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50.otf` |
+| **Ceefax/Teletext** | Teletext50 Condensed | `~/Code/Depot/artifacts/asset/fonts-retro/retro/Teletext50-condensed.otf` |
 
 No other fonts are used in uCode1 grid modes.
