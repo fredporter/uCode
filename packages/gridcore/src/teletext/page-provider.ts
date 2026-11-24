@@ -1,4 +1,11 @@
 import type { TeletextPage, PageLoader } from './teletext-surface'
+import {
+  countByStatus,
+  emptyLibrarySnapshot,
+  formatBytes,
+  type LibrarySnapshot,
+  type LibraryStatus,
+} from './library-catalogue'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -103,10 +110,12 @@ function defaultRegistry(): CourseRegistry {
 export class TeletextPageProvider {
   private vaultConfig: VaultConfig
   private courseRegistry: CourseRegistry
+  private library: LibrarySnapshot
 
-  constructor(vaultConfig?: VaultConfig, courseRegistry?: CourseRegistry) {
+  constructor(vaultConfig?: VaultConfig, courseRegistry?: CourseRegistry, library?: LibrarySnapshot) {
     this.vaultConfig = vaultConfig ?? defaultVaultConfig()
     this.courseRegistry = courseRegistry ?? defaultRegistry()
+    this.library = library ?? emptyLibrarySnapshot()
   }
 
   /** Create a PageLoader function that resolves page numbers */
@@ -139,6 +148,11 @@ export class TeletextPageProvider {
     // Docs by category — 501-510
     if (pageNumber >= 501 && pageNumber <= 510) return this.buildDocCategoryPage(pageNumber - 501)
 
+    // Software Library — 600
+    if (pageNumber === 600) return this.buildLibraryIndexPage()
+    // Library titles — 601-609
+    if (pageNumber >= 601 && pageNumber <= 609) return this.buildLibraryTitlePage(pageNumber - 601)
+
     // Help — 888
     if (pageNumber === 888) return this.buildHelpPage()
 
@@ -164,6 +178,7 @@ export class TeletextPageProvider {
         '  COURSE CATALOGUE ........ 300',
         '  VAULT CONFIG ............ 400',
         '  DOCUMENTATION ........... 500',
+        '  SOFTWARE LIBRARY ........ 600',
         '',
         '  HELP & ABOUT ............. 888',
         '  INDEX .................... 199',
@@ -399,6 +414,104 @@ export class TeletextPageProvider {
     }
   }
 
+  // ── Software Library pages ──────────────────────────────────────
+
+  private buildLibraryIndexPage(): TeletextPage {
+    const titles = this.library.titles
+    const lines: string[] = ['    SOFTWARE LIBRARY', '']
+
+    if (this.library.depot) {
+      lines.push(`  Depot: ${this.library.depot.root}`)
+      lines.push(
+        `  Retained ${formatBytes(this.library.depot.retainedBytes)} / reclaim ${formatBytes(this.library.depot.reclaimableBytes)}`,
+      )
+      lines.push('')
+    }
+
+    if (titles.length === 0) {
+      lines.push('  No titles catalogued yet.')
+      lines.push('')
+      lines.push('  Register capsules in the terminal')
+      lines.push('  with SONIC, then reload this page.')
+    } else {
+      lines.push(`  TITLES (${titles.length})`)
+      let pageNum = 601
+      for (const title of titles.slice(0, 6)) {
+        const status = title.editions[0]?.status ?? 'research'
+        const label = `${title.title} [${status}]`
+        const dots = '.'.repeat(Math.max(3, 34 - label.length))
+        lines.push(`  ${label} ${dots} ${pageNum}`)
+        pageNum += 1
+      }
+
+      const counts = countByStatus(titles)
+      const order: LibraryStatus[] = ['research', 'configured', 'verified', 'enhanced', 'release']
+      const summary = order
+        .filter((status) => (counts[status] ?? 0) > 0)
+        .map((status) => `${status} ${counts[status] ?? 0}`)
+        .join('  ')
+      if (summary) {
+        lines.push('')
+        lines.push(`  ${summary}`)
+      }
+    }
+
+    return {
+      page: 600,
+      title: 'Software Library',
+      date: this.library.generatedAt?.slice(0, 10) ?? '',
+      header: 'uCode CEEFAX 600  Software Library',
+      content: lines.map((item) => item.slice(0, 40)),
+      fasttext: [
+        { color: 'red', label: 'Main', page: 100 },
+        { color: 'green', label: 'Library', page: 600 },
+        { color: 'yellow', label: 'Vault', page: 400 },
+        { color: 'cyan', label: 'Help', page: 888 },
+      ],
+    }
+  }
+
+  private buildLibraryTitlePage(index: number): TeletextPage {
+    const title = this.library.titles[index]
+    if (!title) return this.buildNotFoundPage(601 + index)
+
+    const lines: string[] = [
+      `  ${title.title.toUpperCase()}`,
+      '',
+      `  provenance: ${title.provenance}`,
+      `  ${title.summary}`,
+      '',
+      `  EDITIONS (${title.editions.length})`,
+    ]
+
+    for (const edition of title.editions.slice(0, 3)) {
+      lines.push(`  ${edition.id}`)
+      lines.push(`    ${edition.treatment} / ${edition.status} / ${edition.mediaPolicy}`)
+      for (const capsule of edition.capsules.slice(0, 2)) {
+        const state = capsule.verified ? 'ok' : 'unverified'
+        lines.push(`    ${capsule.id} ${capsule.version} ${formatBytes(capsule.bytes)} ${state}`)
+        if (capsule.sha256) lines.push(`    sha ${capsule.sha256.slice(0, 16)}`)
+      }
+    }
+
+    lines.push('')
+    lines.push('  Press 600 for the library')
+
+    return {
+      page: 601 + index,
+      title: title.title,
+      date: this.library.generatedAt?.slice(0, 10) ?? '',
+      header: `uCode CEEFAX ${601 + index}  ${title.title.slice(0, 20)}`,
+      content: lines.map((item) => item.slice(0, 40)),
+      fasttext: [
+        { color: 'red', label: 'Library', page: 600 },
+        { color: 'green', label: 'Main', page: 100 },
+        { color: 'yellow', label: 'Vault', page: 400 },
+        { color: 'cyan', label: 'Help', page: 888 },
+      ],
+    }
+  }
+
   private buildHelpPage(): TeletextPage {
     return {
       page: 888,
@@ -421,6 +534,7 @@ export class TeletextPageProvider {
         '  Course Catalogue ........ 300',
         '  Vault Config ............ 400',
         '  Documentation ........... 500',
+        '  Software Library ........ 600',
       ],
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -449,6 +563,8 @@ export class TeletextPageProvider {
         '  401 — Vault Secrets',
         '  500 — Documentation Index',
         '  501+ — Doc Categories',
+        '  600 — Software Library',
+        '  601+ — Library Titles',
         '  888 — Help & About',
       ],
       fasttext: [

@@ -23,3 +23,15 @@ export * from './reader-renderer'
 // Page provider (new)
 export { TeletextPageProvider } from './page-provider'
 export type { CourseRegistry, FeedCourse, FeedLesson, VaultConfig } from './page-provider'
+
+// Software Library catalogue snapshot (Sonic depot/catalogue producer)
+export { countByStatus, emptyLibrarySnapshot, formatBytes } from './library-catalogue'
+export type {
+  CapsuleKind,
+  DepotSummary,
+  LibraryCapsule,
+  LibraryEdition,
+  LibrarySnapshot,
+  LibraryStatus,
+  LibraryTitle,
+} from './library-catalogue'
