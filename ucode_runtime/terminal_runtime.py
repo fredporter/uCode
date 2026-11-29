@@ -19,6 +19,8 @@ from typing import Any, Mapping, Sequence
 
 from aiohttp import WSMsgType, web
 
+from .prompt_ownership import PromptOwnership
+
 DEFAULT_COLS = 40
 DEFAULT_ROWS = 25
 DEFAULT_SHELL = os.environ.get("SHELL", "/bin/zsh")
@@ -198,59 +200,109 @@ async def _send_terminal_output(
 
 
 async def handle_terminal_runtime_ws(request: web.Request) -> web.WebSocketResponse:
+    """Attach one browser transport to the persistent interpreter session.
+
+    The interpreter outlives the transport: a refresh, tab switch or network
+    transition detaches the socket while the console keeps the user's program.
+    Reconnecting with the same ``session`` id re-attaches and replays backlog.
+    """
     ws = web.WebSocketResponse(heartbeat=20)
     await ws.prepare(request)
 
-    output_queue: asyncio.Queue[str] = asyncio.Queue()
+    # Deferred import: interpreter_session builds on this module's PTY session.
+    from .interpreter_session import interpreter_sessions, is_valid_session_id, new_session_id
+
     basic = resolve_terminal_basic_command()
     if basic is None:
         await ws.send_json({"type": "error", "message": "uCode language runtime is not installed. Install BBC BASIC Console in Server; Terminal will not fall back to a host shell."})
         await ws.close(code=1008, message=b"uCode runtime unavailable")
         return ws
-    session = LocalPtySession(output_queue, command=[str(basic)])
+
+    requested = request.query.get("session", "")
+    session_id = requested if is_valid_session_id(requested) else new_session_id()
+    cols = _clamp_dimension(request.query.get("cols"), DEFAULT_COLS)
+    rows = _clamp_dimension(request.query.get("rows"), DEFAULT_ROWS)
+
     try:
-        await session.start()
+        session, resumed = await interpreter_sessions.acquire(
+            session_id, [str(basic)], cols=cols, rows=rows
+        )
     except OSError:
         await ws.send_json({"type": "error", "message": "The installed uCode runtime could not start. Check its host/CPU compatibility in Server."})
         await ws.close(code=1008, message=b"uCode runtime failed")
         return ws
-    sender = None
-    exit_watcher = None
+
+    attachment, replayed = session.attach()
+    ownership = PromptOwnership()
+    sender: asyncio.Task[None] | None = None
+    watcher: asyncio.Task[None] | None = None
     try:
+        # Ready first: the client must know the session id and resume state
+        # before any replayed output arrives.
         await ws.send_json({
-            "type": "ready", "runtime": "ucode-bbc-basic",
-            "cols": DEFAULT_COLS, "rows": DEFAULT_ROWS,
+            "type": "ready",
+            "runtime": "ucode-bbc-basic",
+            "sessionId": session.session_id,
+            "resumed": resumed,
+            "replayed": replayed,
+            "cols": session.cols,
+            "rows": session.rows,
+            "prompt": "uCode>",
         })
-        sender = asyncio.create_task(_send_terminal_output(ws, output_queue))
-        exit_watcher = asyncio.create_task(_close_on_process_exit(session, ws))
+        sender = asyncio.create_task(_forward_attachment(ws, attachment))
+        watcher = asyncio.create_task(_close_on_session_exit(session, ws))
         async for message in ws:
             if message.type == WSMsgType.TEXT:
-                await _handle_runtime_message(message.data, session, ws)
+                await _handle_runtime_message(message.data, session, ws, ownership)
             elif message.type == WSMsgType.ERROR:
                 break
     finally:
-        tasks = [task for task in (sender, exit_watcher) if task is not None]
+        session.detach(attachment)
+        tasks = [task for task in (sender, watcher) if task is not None]
         for task in tasks:
             task.cancel()
-        await session.stop()
         await asyncio.gather(*tasks, return_exceptions=True)
 
     return ws
 
 
-async def _close_on_process_exit(session: LocalPtySession, ws: web.WebSocketResponse) -> None:
-    process = getattr(session, "process", None)
-    if process is None:
-        return
-    await asyncio.to_thread(process.wait)
+def _clamp_dimension(value: object, fallback: int) -> int:
+    try:
+        parsed = int(str(value))
+    except (TypeError, ValueError):
+        return fallback
+    return max(1, min(512, parsed))
+
+
+async def _forward_attachment(
+    ws: web.WebSocketResponse,
+    attachment: asyncio.Queue[str],
+) -> None:
+    """Forward one attachment's output until its transport closes."""
+    while not ws.closed:
+        data = await attachment.get()
+        if ws.closed:
+            return
+        try:
+            await ws.send_json({"type": "output", "data": data})
+        except (ConnectionResetError, RuntimeError):
+            return
+
+
+async def _close_on_session_exit(
+    session: InterpreterSession,
+    ws: web.WebSocketResponse,
+) -> None:
+    while not ws.closed and session.alive():
+        await asyncio.sleep(0.5)
     if not ws.closed:
         await ws.close(code=1000, message=b"uCode language session ended")
 
-
 async def _handle_runtime_message(
     raw_message: str,
-    session: LocalPtySession,
+    session: "InterpreterSession",
     ws: web.WebSocketResponse,
+    ownership: PromptOwnership | None = None,
 ) -> None:
     try:
         payload: dict[str, Any] = json.loads(raw_message)
@@ -267,7 +319,48 @@ async def _handle_runtime_message(
         if not isinstance(data, str):
             await ws.send_json({"type": "error", "message": "Terminal input must be text"})
             return
-        session.write(data)
+        if ownership is None:
+            session.write(data)
+            return
+        forward, submitted = ownership.feed_input(data)
+        if forward:
+            session.write(data)
+        if submitted is not None:
+            # Cancel the echoed line now that the Enter has arrived, then offer
+            # the line to the client. The console never holds a pending line, so
+            # nothing can be appended to it while ownership is decided.
+            session.write("\x7f" * len(submitted))
+            ownership.submitted()
+            await ws.send_json({"type": "submit", "line": submitted})
+    elif event_type == "mode":
+        if ownership is None:
+            return
+        at_prompt = bool(payload.get("atPrompt"))
+        ownership.set_mode(at_prompt)
+        if at_prompt:
+            await ws.send_json({"type": "prompt", "state": "idle"})
+    elif event_type == "dispatch":
+        target = payload.get("target")
+        if ownership is None:
+            await ws.send_json({"type": "error", "message": "Dispatch is unavailable"})
+            return
+        if target == "interpreter":
+            ownership.set_mode(False)
+            # Re-send the line the console just had cancelled, then submit it.
+            line = str(payload.get("line") or "")
+            session.write(f"{line}\r")
+        elif target == "host":
+            # The line is already cancelled; the client printed its output.
+            ownership.set_mode(True)
+        else:
+            await ws.send_json({"type": "error", "message": "Unknown dispatch target"})
+    elif event_type == "redraw":
+        if ownership is None:
+            await ws.send_json({"type": "error", "message": "Redraw is unavailable"})
+            return
+        # A blank line makes the console reprint its prompt after host output.
+        ownership.set_mode(True)
+        session.write("\r")
     elif event_type == "resize":
         cols, rows = payload.get("cols", DEFAULT_COLS), payload.get("rows", DEFAULT_ROWS)
         if any(type(value) is not int or not 1 <= value <= 512 for value in (cols, rows)):
@@ -275,6 +368,9 @@ async def _handle_runtime_message(
             return
         session.resize(cols, rows)
     elif event_type == "stop":
+        from .interpreter_session import interpreter_sessions
+
+        await interpreter_sessions.stop(session.session_id)
         await ws.close(code=1000, message=b"Terminal runtime stopped")
     else:
         await ws.send_json({"type": "error", "message": f"Unsupported terminal event: {event_type}"})

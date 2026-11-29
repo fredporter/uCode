@@ -8,7 +8,7 @@ from aiohttp import web
 
 
 RUNTIME_CONTRACT = "ucode-runtime/1"
-RUNTIME_REVISION = "2026-11-18.1"
+RUNTIME_REVISION = "2026-11-28.1"
 
 
 def runtime_info() -> dict[str, object]:
@@ -27,6 +27,7 @@ def runtime_info() -> dict[str, object]:
             "software-library.probe",
             "software-library.verify",
             "software-library.launch",
+            "depot.status",
         ],
         "provider": "ucode",
         "loadedFrom": str(Path(__file__).resolve().parent),

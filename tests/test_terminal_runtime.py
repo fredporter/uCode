@@ -130,7 +130,65 @@ def test_basic_command_resolves_canonical_engine(
     assert str(engine.resolve()) in zshrc
 
 
+class _FakeRequest:
+    """Minimal aiohttp request double for handler-level tests."""
+
+    def __init__(self, query: dict[str, str] | None = None) -> None:
+        self.query = query or {}
+
+
+class _FakeInterpreterSession:
+    """Session double for handler-level tests (no process)."""
+
+    def __init__(self, session_id: str = "session-aaaa-0001") -> None:
+        self.session_id = session_id
+        self.cols = 40
+        self.rows = 25
+        self.attach_calls = 0
+        self.detach_calls = 0
+        self.stop_calls = 0
+        self.alive_state = True
+        self.written: list[str] = []
+
+    def attach(self):
+        self.attach_calls += 1
+        return asyncio.Queue(), False
+
+    def detach(self, attachment) -> None:
+        self.detach_calls += 1
+
+    def alive(self) -> bool:
+        return self.alive_state
+
+    def write(self, data: str) -> None:
+        self.written.append(data)
+
+    def resize(self, cols: int, rows: int) -> None:
+        self.cols, self.rows = cols, rows
+
+    async def stop(self) -> None:
+        self.stop_calls += 1
+        self.alive_state = False
+
+
+class _FakeRegistry:
+    def __init__(self, session: _FakeInterpreterSession, resumed: bool = False) -> None:
+        self.session = session
+        self.resumed = resumed
+        self.acquired: list[dict[str, object]] = []
+
+    async def acquire(self, session_id, command, *, cols=40, rows=25):
+        self.acquired.append(
+            {"session_id": session_id, "command": list(command), "cols": cols, "rows": rows}
+        )
+        return self.session, self.resumed
+
+    async def stop(self, session_id: str) -> None:
+        await self.session.stop()
+
+
 def test_terminal_route_launches_language_not_host_shell(monkeypatch):
+    import ucode_runtime.interpreter_session as interpreter
     import ucode_runtime.terminal_runtime as runtime
     captured = {}
     class Socket:
@@ -140,16 +198,14 @@ def test_terminal_route_launches_language_not_host_shell(monkeypatch):
         async def close(self, **kwargs): self.closed = True
         def __aiter__(self): return self
         async def __anext__(self): raise StopAsyncIteration
-    class Session:
-        def __init__(self, queue, **kwargs): captured.update(kwargs)
-        async def start(self): pass
-        async def stop(self): pass
+    registry = _FakeRegistry(_FakeInterpreterSession())
     monkeypatch.setattr(runtime.web, 'WebSocketResponse', lambda **kwargs: Socket())
-    monkeypatch.setattr(runtime, 'LocalPtySession', Session)
+    monkeypatch.setattr(interpreter, 'interpreter_sessions', registry)
     monkeypatch.setattr(runtime, 'resolve_terminal_basic_command', lambda: Path('/packaged/bbcbasic'))
-    asyncio.run(runtime.handle_terminal_runtime_ws(object()))
-    assert captured['command'] == ['/packaged/bbcbasic']
+    asyncio.run(runtime.handle_terminal_runtime_ws(_FakeRequest()))
+    assert registry.acquired[0]['command'] == ['/packaged/bbcbasic']
     assert captured['messages'][0]['runtime'] == 'ucode-bbc-basic'
+    assert captured['messages'][0]['resumed'] is False
 
 
 def test_terminal_missing_language_does_not_fall_back_to_shell(monkeypatch):
@@ -161,7 +217,7 @@ def test_terminal_missing_language_does_not_fall_back_to_shell(monkeypatch):
         async def close(self, **kwargs): messages.append(kwargs)
     monkeypatch.setattr(runtime.web, 'WebSocketResponse', lambda **kwargs: Socket())
     monkeypatch.setattr(runtime, 'resolve_terminal_basic_command', lambda: None)
-    asyncio.run(runtime.handle_terminal_runtime_ws(object()))
+    asyncio.run(runtime.handle_terminal_runtime_ws(_FakeRequest()))
     assert messages[0]['type'] == 'error'
     assert messages[1]['code'] == 1008
 
@@ -246,41 +302,62 @@ def test_malformed_events_do_not_reach_native_session():
 
 
 def test_native_process_exit_closes_transport_for_reconnect():
-    from unittest.mock import Mock, AsyncMock
-    from ucode_runtime.terminal_runtime import _close_on_process_exit
+    from unittest.mock import AsyncMock, Mock
+
+    from ucode_runtime.terminal_runtime import _close_on_session_exit
+
     async def exercise():
-        process = Mock()
-        process.wait.return_value = 0
-        session = Mock(process=process)
+        session = _FakeInterpreterSession()
+        session.alive_state = False
         socket = Mock(closed=False)
         socket.close = AsyncMock()
-        await _close_on_process_exit(session, socket)
-        process.wait.assert_called_once()
-        socket.close.assert_awaited_once_with(code=1000, message=b'uCode language session ended')
+        await _close_on_session_exit(session, socket)
+        socket.close.assert_awaited_once_with(code=1000, message=b"uCode language session ended")
+
     asyncio.run(exercise())
 
 
-def test_disconnect_during_ready_stops_language_session(monkeypatch):
+def test_disconnect_during_ready_keeps_the_session_for_reconnect(monkeypatch):
+    """A transport failure detaches; it must not destroy the user's program."""
+    import ucode_runtime.interpreter_session as interpreter
     import ucode_runtime.terminal_runtime as runtime
-    from unittest.mock import AsyncMock
     class Socket:
+        closed = False
         async def prepare(self, request): pass
         async def send_json(self, value): raise ConnectionResetError('disconnected')
-    stopped = AsyncMock()
-    class Session:
-        def __init__(self, queue, **kwargs): pass
-        async def start(self): pass
-        stop = stopped
+        async def close(self, **kwargs): self.closed = True
+    session = _FakeInterpreterSession()
+    registry = _FakeRegistry(session)
     monkeypatch.setattr(runtime.web, 'WebSocketResponse', lambda **kwargs: Socket())
-    monkeypatch.setattr(runtime, 'LocalPtySession', Session)
+    monkeypatch.setattr(interpreter, 'interpreter_sessions', registry)
     monkeypatch.setattr(runtime, 'resolve_terminal_basic_command', lambda: Path('/packaged/bbcbasic'))
     async def exercise():
         try:
-            await runtime.handle_terminal_runtime_ws(object())
+            await runtime.handle_terminal_runtime_ws(_FakeRequest())
         except ConnectionResetError:
             pass
-        stopped.assert_awaited_once()
     asyncio.run(exercise())
+    assert session.attach_calls == 1
+    assert session.detach_calls == 1
+    assert session.stop_calls == 0
+
+
+def test_deliberate_stop_terminates_the_session(monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    import ucode_runtime.interpreter_session as interpreter
+    import ucode_runtime.terminal_runtime as runtime
+
+    session = _FakeInterpreterSession()
+    registry = _FakeRegistry(session)
+    monkeypatch.setattr(interpreter, "interpreter_sessions", registry)
+    socket = Mock()
+    socket.close = AsyncMock()
+
+    asyncio.run(runtime._handle_runtime_message('{"type": "stop"}', session, socket))
+
+    assert session.stop_calls == 1
+    socket.close.assert_awaited_once_with(code=1000, message=b"Terminal runtime stopped")
 
 
 def test_offline_terminal_uses_local_rules_for_typed_and_pasted_input() -> None:
