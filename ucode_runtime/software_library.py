@@ -23,19 +23,70 @@ def load_catalogue(path: Path | None = None) -> dict[str, Any]:
     return payload
 
 
+def _entry_path(item: dict[str, Any]) -> Path:
+    return (REPO_ROOT / str(item.get("entry", ""))).resolve()
+
+
+def _evidence_path(item: dict[str, Any]) -> Path | None:
+    value = str(item.get("evidence", ""))
+    return (REPO_ROOT / value).resolve() if value else None
+
+
+def _entry_available(item: dict[str, Any]) -> bool:
+    entry = _entry_path(item)
+    return entry.is_file() and entry.is_relative_to(REPO_ROOT)
+
+
+def _evidence_record(item: dict[str, Any]) -> dict[str, Any] | None:
+    path = _evidence_path(item)
+    if path is None or not path.is_file() or not path.is_relative_to(REPO_ROOT):
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _verification_failure(item: dict[str, Any]) -> str | None:
+    """Why this edition cannot be certified, or None when it can.
+
+    One predicate drives the catalogue list, the probe and the launch plan so a
+    title can never be shown as launchable and then refuse to open.
+    """
+    if item.get("mediaPolicy") == "user-supplied":
+        return "User-supplied media required"
+    if item.get("status") not in LAUNCHABLE_STATUSES:
+        return "Edition is not marked launchable"
+    if str(item.get("runtime", "")) != "bbc-console":
+        return f"Runtime '{item.get('runtime', '')}' cannot launch from the Library"
+    if not _entry_available(item):
+        return "Capsule entry is missing"
+    evidence = _evidence_record(item)
+    if evidence is None:
+        return "Compatibility evidence is not recorded"
+    expected = evidence.get("entrySha256")
+    if not expected:
+        return "Compatibility evidence does not record an entry checksum"
+    actual = hashlib.sha256(_entry_path(item).read_bytes()).hexdigest()
+    if actual != expected:
+        return "Entry checksum does not match compatibility evidence"
+    return None
+
+
 def catalogue_titles() -> list[dict[str, Any]]:
     titles = load_catalogue()["titles"]
     result: list[dict[str, Any]] = []
     for item in titles:
-        entry = REPO_ROOT / str(item.get("entry", ""))
-        runtime = str(item.get("runtime", ""))
-        launchable = (
-            item.get("status") in LAUNCHABLE_STATUSES
-            and runtime == "bbc-console"
-            and entry.is_file()
-            and entry.resolve().is_relative_to(REPO_ROOT)
+        failure = _verification_failure(item)
+        result.append(
+            {
+                **item,
+                "available": _entry_available(item),
+                "launchable": failure is None,
+                "launchBlockedReason": failure,
+            }
         )
-        result.append({**item, "available": entry.is_file(), "launchable": launchable})
     return result
 
 
@@ -147,14 +198,11 @@ def verify_capsule(title_id: str) -> dict[str, Any]:
 def launch_plan(title_id: str) -> dict[str, Any]:
     item = catalogue_title(title_id)
     if not item["launchable"]:
-        reason = "User-supplied media required" if item.get("mediaPolicy") == "user-supplied" else "Capsule is not verified for launch"
-        return {"id": title_id, "launchable": False, "reason": reason}
-    verification = verify_capsule(title_id)
-    if not verification["verified"]:
+        # Same predicate as the list and the probe: one source of truth.
         return {
             "id": title_id,
             "launchable": False,
-            "reason": verification["reason"],
+            "reason": item.get("launchBlockedReason") or "Capsule is not verified for launch",
         }
     entry = (REPO_ROOT / str(item["entry"])).resolve()
     return {

@@ -1,14 +1,18 @@
 {
   "format": "ucode-compatibility-evidence/1",
-  "titleId": "nethack",
+  "titleId": "nethack-basic-prototype",
   "edition": "1.0.0",
   "engine": "BBC BASIC Console Mode",
   "entrySha256": "643275a7ebc3cdcc2b99f55faabf8f2bd57f84a91bc530bc073fd9de084f148e",
-  "licence": "NetHack-General-Public-License",
+  "licence": "uCode-authored (licence not recorded)",
   "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. It contains no upstream NetHack code; the upstream game is catalogued separately as nethack-upstream."
+  },
   "smoke": {
-    "input": "STATUS",
-    "assertions": ["Welcome to NetHack (uCode)", "Dungeon", "CAPSULE_SMOKE_OK"]
+    "input": "RUN",
+    "assertions": ["Welcome to NetHack (uCode)", "NetHack  Lvl:", "Gold:"]
   },
   "input": {
     "keyboard": "verified",
@@ -18,9 +22,11 @@
   "lens": {
     "coverage": "state-observed",
     "variables": ["HACK.LEVEL%", "HACK.HP%", "HACK.GOLD%", "HACK.TURN%", "HACK.INV%"],
-    "progressionGating": true
+    "progressionGating": false
   },
   "knownLimitations": [
-    "Tile graphics utilize GridCore 16x16 sprite atlas and fall back to Mode 7 character glyphs in text terminals."
+    "20x15 integer grid rendered with console glyphs; no tile atlas.",
+    "No save or resume; the program keeps state only while it runs.",
+    "No level descent: dungeon_level% is recorded for LENS but not exercised."
   ]
 }

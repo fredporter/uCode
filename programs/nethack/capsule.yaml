@@ -1,6 +1,6 @@
 format: ucode-capsule/1
-id: nethack
-treatment: enhanced
+id: nethack-basic-prototype
+treatment: adapted
 
 runtime:
   type: polyglot-pod
@@ -17,9 +17,7 @@ display:
   register: square
   aspect: 4:3
   compatibility_viewport: [320, 240]
-  tiles:
-    dimensions: [16, 16]
-    palette: amiga-classic
+  note: "Console glyphs on a 20x15 integer grid; the Amiga tile skin belongs to nethack-upstream."
 
 input:
   profile: roguelike-keyboard
@@ -39,8 +37,8 @@ lens:
     inventory_count: "HACK.INV%"
 
 skin:
-  default: amiga-tiles
-  available: [amiga-tiles, teletext-classic, dark-mode]
+  default: teletext-classic
+  available: [teletext-classic, dark-mode]
 
 storage:
-  saves: program-state
+  saves: none

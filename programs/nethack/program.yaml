@@ -1,8 +1,8 @@
 program:
-  name: "NetHack (uCode)"
+  name: "NetHack prototype (BASIC)"
   version: "1.0"
   type: "ucode"
-  approach: "adapt-source"
+  approach: "original-adaptation"
 
   entry: "src/nethack.bbc"
   runtime: "bbc_basic_sdl"
@@ -15,7 +15,6 @@ program:
     capture:
       - dungeon_state
       - inventory
-      - monster_positions
       - player_stats
 
   skin:
@@ -23,12 +22,12 @@ program:
     alternates: ["dark_mode"]
 
   control:
-    commands: ["SAVE", "LOAD", "MOVE", "STATUS"]
+    commands: ["MOVE", "STATUS"]
 
   effort: "medium"
-  estimated_weeks: 3
-  status: "scaffold"
+  status: "prototype"
 
   references:
-    source: "https://github.com/NetHack/NetHack"
+    inspiration: "https://github.com/NetHack/NetHack"
     docs: "https://nethackwiki.com/"
+    note: "No upstream code. Upstream NetHack is catalogued separately as nethack-upstream."

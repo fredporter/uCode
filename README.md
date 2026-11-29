@@ -74,17 +74,35 @@ associated HomeRuntime package.
 
 ## Quick Start
 
-```bash
-# Install and build all packages
-npm install
-npm run build
-npm test
+Node tooling: `npm install` then `npm run build` and `npm test`.
 
-# Shared ecosystem Python environment
-python3 -m venv ../.venv  # only when ~/Code/.venv does not yet exist
-../.venv/bin/python -m pip install --no-build-isolation -e shared -e runtimes/basic
-../.venv/bin/python -m pytest -q runtimes/basic/tests
+Python tooling is a **product-owned** environment and its dependencies come from
+the Sonic Depot, never from a direct index fetch (workspace decision 6):
+
+```bash
+# One-time: build the environment from the Depot-registered bundle.
+python3.12 -m venv .venv
+tar -xzf ~/Code/Depot/ucode-dev-requirements-py312-macos-arm64-1.0.0.tar.gz -C /tmp
+.venv/bin/pip install --no-index --find-links /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0 \
+  -r /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0/requirements.lock
+.venv/bin/pip install --no-index --find-links /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0 \
+  --no-build-isolation -e shared -e runtimes/basic
+.venv/bin/pip check
+
+# Checks
+.venv/bin/python -m pytest -q tests runtimes/basic/tests
 ```
+
+Verify the bundle before use with the owning CLI:
+
+```bash
+cd ~/Code/SonicScrewdriver/cli
+python3 -m sonic.cli depot verify ucode-dev-requirements --depot ~/Code/Depot
+```
+
+`.venv/` is gitignored and belongs to this repository. A new dependency is only
+allowed through a new Depot bundle (`sonic depot register`), never a bare
+`pip install`.
 
 ---
 

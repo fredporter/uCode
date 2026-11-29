@@ -199,7 +199,7 @@ def test_pack_existing_nethack_capsule(tmp_path: Path):
 
     dest_dir = tmp_path / "unpacked_nethack"
     state = CapsulePackage.unpack_capsule(pkg_file, dest_dir, quarantine=True)
-    assert state["capsule_id"] == "nethack"
+    assert state["capsule_id"] == "nethack-basic-prototype"
     assert state["authorized"] is False
     assert (dest_dir / "src" / "nethack.bbc").exists()
     assert (dest_dir / "lens" / "nethack_lens.py").exists()

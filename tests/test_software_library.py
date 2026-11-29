@@ -15,8 +15,27 @@ def test_catalogue_is_versioned_and_honest() -> None:
     catalogue = load_catalogue()
     assert catalogue["format"] == "ucode-library/1"
     titles = catalogue_titles()
-    assert {title["id"] for title in titles} >= {"eamon", "repton", "elite", "nethack"}
+    ids = {title["id"] for title in titles}
+    assert ids >= {"eamon", "repton", "elite", "nethack-basic-prototype", "nethack-upstream"}
+    assert len(ids) == len(titles), "catalogue ids must be unique"
     assert next(title for title in titles if title["id"] == "elite")["launchable"] is False
+    # The BASIC prototype and the upstream edition are separate identities.
+    prototype = next(title for title in titles if title["id"] == "nethack-basic-prototype")
+    upstream = next(title for title in titles if title["id"] == "nethack-upstream")
+    assert prototype["runtime"] == "bbc-console"
+    assert prototype["treatment"] == "adapted"
+    assert upstream["runtime"] == "container"
+    assert upstream["status"] == "research"
+    assert upstream["launchable"] is False
+
+
+def test_list_probe_and_launch_plan_agree_for_every_title() -> None:
+    for title in catalogue_titles():
+        plan = launch_plan(title["id"])
+        assert title["launchable"] == plan["launchable"], title["id"]
+        assert probe_capsule(title["id"])["launchable"] == title["launchable"], title["id"]
+        if not title["launchable"]:
+            assert title["launchBlockedReason"] == plan["reason"], title["id"]
 
 
 def test_configured_adaptation_requires_compatibility_evidence() -> None:
