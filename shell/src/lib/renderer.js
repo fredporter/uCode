@@ -1,6 +1,7 @@
 /**
- * The render surface bundle is a build artifact (`packages/*/dist` is ignored),
- * so it is loaded on demand and its absence is a state, not an error.
+ * The render surface bundle is a build artifact (the package `dist` folders are
+ * ignored by git), so it is loaded on demand and its absence is a state, not an
+ * error.
  */
 const RENDERER_URL = "../packages/viewport-renderer/dist/index.global.js";
 

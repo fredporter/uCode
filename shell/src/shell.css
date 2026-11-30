@@ -157,7 +157,14 @@ html, body {
   border-radius: 5px;
 }
 
-.view__host { min-height: 420px; }
+.view__host { min-height: 420px; display: flex; justify-content: center; }
+
+/* The display host is a fixed-size TabHost: let its panel hug it. */
+.view__panel:has(.view__host) {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
 
 .view__keys {
   margin: 12px 0 0;
