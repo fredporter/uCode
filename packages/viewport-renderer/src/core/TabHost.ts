@@ -1,5 +1,6 @@
 import {
   SurfaceStore,
+  TerminalSurface,
   TABS,
   bufferToGrid,
   pixelBufferToGridBuffer,
@@ -69,7 +70,8 @@ export class TabHost {
       borderMode: 1,
       displayMode: 'teletext',
       palette: 'teletext',
-      font: 'petme64',
+      font: 'press-start-2p',
+      surface: new TerminalSurface({ cols: 42, rows: 27 }),
       onTeletextNavigate: (page: number) => this.store.navigateToTeletext(page),
     })
     this.teletext = new TeletextWidget({

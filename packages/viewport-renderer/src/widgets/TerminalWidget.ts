@@ -22,7 +22,7 @@ export class TerminalWidget extends ViewportWidget {
   private onTeletextNavigate?: (page: number) => void
 
   constructor(options: TerminalWidgetOptions) {
-    super({ ...options, font: 'petme64' })
+    super(options)
 
     this.surface = options.surface ?? new TerminalSurface({
       cols: options.width ? Math.floor(options.width / 24) : 80,
@@ -32,7 +32,7 @@ export class TerminalWidget extends ViewportWidget {
     this.bridge = options.bridge ?? new RuntimeBridge()
     this.onTeletextNavigate = options.onTeletextNavigate
 
-    this.viewport = new DOMViewport({ ...options, font: 'petme64' })
+    this.viewport = new DOMViewport(options)
 
     // Wire surface changes to viewport re-render
     this.surface.onDisplayChange(() => {

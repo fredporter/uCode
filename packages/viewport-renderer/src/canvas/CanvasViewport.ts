@@ -15,6 +15,7 @@ import { ViewportWidget, type CanvasViewportOptions } from '../core/ViewportWidg
 const FONT_FAMILIES: Record<string, string> = {
   petme64: 'PetMe64, PetMe128, monospace',
   teletext50: 'Teletext50, Bedstead, monospace',
+  'press-start-2p': '"Press Start 2P", monospace',
   custom: 'custom-font, monospace',
 }
 

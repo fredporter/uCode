@@ -221,3 +221,19 @@ html, body {
   margin: 0 6px 6px 0;
 }
 .library__tag[data-status="verified"] { border-color: var(--ok); color: var(--ok); }
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../assets/fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.view__host > div { min-width: 0; }
+@media (max-width: 920px) {
+  .view__host { --ucode-terminal-cell: 12px; --ucode-terminal-glyph: 8px; }
+}
+@media (max-width: 600px) {
+  .view__host { --ucode-terminal-cell: 8px; }
+}

@@ -7,7 +7,7 @@ export interface CanvasViewportOptions {
   borderMode: 1 | 2 | 3
   displayMode: 'teletext' | 'mono' | 'wireframe'
   palette: 'usx' | 'c64' | 'teletext' | 'nes'
-  font: 'petme64' | 'teletext50' | 'custom'
+  font: 'petme64' | 'teletext50' | 'press-start-2p' | 'custom'
   flashInterval?: number
   crtEffects?: {
     scanlines: boolean
