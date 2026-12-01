@@ -17,6 +17,14 @@ uCode is a modern programming environment built on **BBC BASIC for SDL 2.0 (BBCS
 
 Both profiles run inside the same uCode runtime. You can start with a colourful text display and add animated sprites without learning a new language. The AMOS shim translates AMOS-style commands into BBCSDL's built-in libraries, so you get the best of both worlds.
 
+### When to use uCode
+
+Use uCode when the program you want to write or run is a BBC BASIC program. The runtime does not run general-purpose Python programs or host web applications. For physical computing, check the device library before choosing hardware and use the examples documented for that board.
+
+uCode will stay focused on BBC BASIC, its graphics and supported devices. This manual follows that scope through Teletext, sprites, BOBs and programs you can run from the Software Library.
+
+For work outside a BASIC program, start with [uCore](https://github.com/fredporter/uCore) and look for a skill that covers the task. Use the uCode manual when the task calls for writing or running the BASIC program itself.
+
 ### The BBC Micro Legacy
 
 The BBC Micro (1981) was designed by Acorn Computers for the BBC Computer Literacy Project. It taught a whole generation of British children — and adults — to program. BBC BASIC was its heart: simple, structured, and fast. It was the language of school computer rooms, of late-night coding sessions, and of the first games that bedroom coders ever wrote.
