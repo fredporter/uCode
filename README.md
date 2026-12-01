@@ -7,7 +7,9 @@ uCode internals.
 
 **uCode is not a full application GUI.** It provides the foundational runtime
 packages, grid/code algebra, import/export tooling, CLI surfaces, and
-inspectable render targets such as terminal and teletext widgets.
+inspectable render targets such as terminal and teletext widgets. The `shell/`
+directory is chrome for those targets — static pages that host them — not an
+application framework and not a second desktop.
 
 uCode+ owns the spatial runtime, including the voxel lifter and Minecraft
 export. The standalone uCode2 spatial repository is historical.
@@ -25,6 +27,7 @@ Application-specific runtime concerns that belong to HomeNest should live in
 | ---------------------------- | -------------------------------------------------- |
 | `packages/gridcore`          | Grid algebra, code addressing, cell/layer model    |
 | `packages/viewport-renderer` | Browser render surfaces, Terminal/Teletext widgets |
+| `shell/`                     | Static browser shell hosting those surfaces (chrome only, no runtime) |
 | `agents/gridsmith`           | CLI/import/export/build tooling                    |
 | `runtimes/basic`             | BASIC runtime bridge/package                       |
 | `runtimes/amos`              | AMOS runtime bridge/package                        |
@@ -54,6 +57,7 @@ uCode/
 ├── packages/
 │   ├── gridcore/             Grid algebra and core grid/code primitives
 │   └── viewport-renderer/    Terminal/teletext/browser render surfaces
+├── shell/                    Static app shell: hosts the surfaces, browses the library
 ├── agents/
 │   └── gridsmith/            CLI and import/export tooling
 ├── runtimes/

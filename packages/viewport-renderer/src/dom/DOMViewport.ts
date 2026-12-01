@@ -20,7 +20,14 @@ export class DOMViewport extends ViewportWidget {
     super(options)
     this.root = document.createElement('div')
     this.root.style.display = 'grid'
-    this.root.style.fontFamily = 'monospace'
+    this.root.style.fontFamily = options.font === 'press-start-2p' ? '"Press Start 2P", monospace' : 'monospace'
+    if (options.font === 'press-start-2p') {
+      this.root.className = 'ucode-terminal-grid'
+      this.root.style.width = 'max-content'
+      this.root.style.fontSize = 'var(--ucode-terminal-glyph, 16px)'
+      this.root.style.fontSynthesis = 'none'
+      this.root.style.backgroundColor = '#000'
+    }
     this.root.style.lineHeight = '1'
     if (options.target) options.target.appendChild(this.root)
   }
@@ -60,8 +67,9 @@ export class DOMViewport extends ViewportWidget {
     const visible = getViewportCells(grid, viewport)
     const palette = getPalette(this.options.palette)
 
-    this.root.style.gridTemplateColumns = `repeat(${grid.cols}, 24px)`
-    this.root.style.gridTemplateRows = `repeat(${grid.rows}, 24px)`
+    const cellSize = this.options.font === 'press-start-2p' ? 'var(--ucode-terminal-cell, 20px)' : '24px'
+    this.root.style.gridTemplateColumns = `repeat(${grid.cols}, ${cellSize})`
+    this.root.style.gridTemplateRows = `repeat(${grid.rows}, ${cellSize})`
     this.root.innerHTML = ''
 
     for (const cell of visible) {
@@ -72,8 +80,10 @@ export class DOMViewport extends ViewportWidget {
       const { fg, bg } = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
 
       node.textContent = char === ' ' ? '\u00a0' : char
-      node.style.width = '24px'
-      node.style.height = '24px'
+      node.style.width = cellSize
+      node.style.height = cellSize
+      node.style.gridColumnStart = String(cell.x + 1)
+      node.style.gridRowStart = String(cell.y + 1)
       node.style.display = 'inline-flex'
       node.style.alignItems = 'center'
       node.style.justifyContent = 'center'
