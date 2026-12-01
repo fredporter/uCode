@@ -177,7 +177,7 @@ class _FakeRegistry:
         self.resumed = resumed
         self.acquired: list[dict[str, object]] = []
 
-    async def acquire(self, session_id, command, *, cols=40, rows=25):
+    async def acquire(self, session_id, command, *, cols=40, rows=25, startup_input=""):
         self.acquired.append(
             {"session_id": session_id, "command": list(command), "cols": cols, "rows": rows}
         )

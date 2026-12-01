@@ -48,12 +48,14 @@ class InterpreterSession:
         cols: int = DEFAULT_COLS,
         rows: int = DEFAULT_ROWS,
         idle_seconds: float = DEFAULT_IDLE_SECONDS,
+        startup_input: str = "",
     ) -> None:
         self.session_id = session_id
         self.command = [str(part) for part in command]
         self.cols = cols
         self.rows = rows
         self.idle_seconds = idle_seconds
+        self._startup_input = startup_input
         self.state = "starting"
         self.backlog = ""
         self.attachments: set[asyncio.Queue[str]] = set()
@@ -76,6 +78,12 @@ class InterpreterSession:
             if not data:
                 continue
             data = self._answer_cursor_queries(data)
+            if self._startup_input and data.endswith(">") and self._cursor_col == 2:
+                # The console only accepts configuration after its first prompt.
+                # Publish the next prompt so users cannot submit during setup.
+                self._pty.write(self._startup_input)
+                self._startup_input = ""
+                data = data[:-1]
             if not data:
                 continue
             self.backlog = (self.backlog + data)[-BACKLOG_CHARS:]
@@ -209,6 +217,7 @@ class InterpreterSessionRegistry:
         *,
         cols: int = DEFAULT_COLS,
         rows: int = DEFAULT_ROWS,
+        startup_input: str = "",
     ) -> tuple[InterpreterSession, bool]:
         """Return the session for ``session_id``, creating it when needed."""
         existing = self.get(session_id)
@@ -225,6 +234,7 @@ class InterpreterSessionRegistry:
             cols=cols,
             rows=rows,
             idle_seconds=self.idle_seconds,
+            startup_input=startup_input,
         )
         await session.start()
         self._sessions[session_id] = session

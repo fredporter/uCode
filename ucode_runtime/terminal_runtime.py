@@ -225,7 +225,7 @@ async def handle_terminal_runtime_ws(request: web.Request) -> web.WebSocketRespo
 
     try:
         session, resumed = await interpreter_sessions.acquire(
-            session_id, [str(basic)], cols=cols, rows=rows
+            session_id, [str(basic)], cols=cols, rows=rows, startup_input="*LOWERCASE ON\r"
         )
     except OSError:
         await ws.send_json({"type": "error", "message": "The installed uCode runtime could not start. Check its host/CPU compatibility in Server."})
