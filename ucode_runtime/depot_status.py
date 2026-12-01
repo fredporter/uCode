@@ -92,7 +92,14 @@ def depot_status(
             missing.append(str(artifact_id))
             continue
         artifact_path = depot_root / relative
-        if artifact_path.is_file():
+        if record.get("kind") == "bundle":
+            if artifact_path.is_dir():
+                size = record.get("size_bytes")
+                if type(size) is int and size >= 0:
+                    retained += size
+            else:
+                missing.append(str(artifact_id))
+        elif artifact_path.is_file():
             retained += artifact_path.stat().st_size
         else:
             missing.append(str(artifact_id))

@@ -63,6 +63,26 @@ def test_missing_artifact_degrades_without_failing(tmp_path: Path) -> None:
     assert status["missing"] == ["fixture"]
 
 
+def test_depot_counts_retained_directory_bundle(tmp_path: Path) -> None:
+    root = _depot(tmp_path)
+    bundle = root / "fonts"
+    bundle.mkdir()
+    (bundle / "font.woff").write_bytes(b"font")
+    manifest = root / "depot_manifest.json"
+    records = json.loads(manifest.read_text())
+    records["fonts"] = {"kind": "bundle", "relative_path": "fonts", "size_bytes": 4}
+    manifest.write_text(json.dumps(records))
+
+    status = depot_status(root)
+    assert status["state"] == "healthy"
+    assert status["retainedBytes"] == 17
+
+    (bundle / "font.woff").unlink()
+    bundle.rmdir()
+    bundle.touch()
+    assert depot_status(root)["missing"] == ["fonts"]
+
+
 def test_unavailable_states_name_the_reason(tmp_path: Path) -> None:
     absent = tmp_path / "not-a-depot"
     empty = tmp_path / "empty-depot"
