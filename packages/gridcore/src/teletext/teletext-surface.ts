@@ -147,20 +147,26 @@ export class TeletextSurface {
   private renderPage(page: TeletextPage): void {
     this.clearGrid();
 
-    // Row 0: header bar (blue background, white text, double height)
-    this.writeInterpretedRow(0, page.header, FG.WHITE, FG.BLUE, {
-      doubleHeight: true,
-    });
+    // An art page supplies its own masthead, so the chrome is optional.
+    const ownHeader = page.flags?.ownHeader === true;
+    const chrome = page.flags?.chrome !== false;
 
-    // Row 1: mosaic block separator (full-width solid blocks)
-    const separator =
-      String.fromCharCode(SEPARATED_GRAPHICS) +
-      String.fromCharCode(0x3f).repeat(this.cols);
-    this.writeInterpretedRow(1, separator, FG.CYAN, FG.BLACK);
+    if (!ownHeader) {
+      // Row 0: header bar (blue background, white text, double height)
+      this.writeInterpretedRow(0, page.header, FG.WHITE, FG.BLUE, {
+        doubleHeight: true,
+      });
 
-    // Rows 2-21: content area
-    const contentStartRow = 2;
-    const contentEndRow = this.rows - 4; // leave 3 rows for FASTEXT + status
+      // Row 1: mosaic block separator (full-width solid blocks)
+      const separator =
+        String.fromCharCode(SEPARATED_GRAPHICS) +
+        String.fromCharCode(0x3f).repeat(this.cols);
+      this.writeInterpretedRow(1, separator, FG.CYAN, FG.BLACK);
+    }
+
+    // Rows 2-21: content area, or every row when the page brings its own header
+    const contentStartRow = ownHeader ? 0 : 2;
+    const contentEndRow = chrome ? this.rows - 4 : this.rows - 1;
     const maxContentRows = contentEndRow - contentStartRow + 1;
 
     for (let i = 0; i < Math.min(page.content.length, maxContentRows); i++) {
@@ -170,6 +176,11 @@ export class TeletextSurface {
         FG.YELLOW,
         FG.BLACK,
       );
+    }
+
+    if (!chrome) {
+      this.onChange?.();
+      return;
     }
 
     // FASTEXT row: colored navigation links at bottom

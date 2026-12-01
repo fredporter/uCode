@@ -24,6 +24,17 @@ export * from './reader-renderer'
 export { TeletextPageProvider } from './page-provider'
 export type { CourseRegistry, FeedCourse, FeedLesson, VaultConfig } from './page-provider'
 
+// After Hours collection — pages exported by the uCodePlus engine as layer JSON
+export { AFTER_HOURS_INDEX_PAGE, AfterHoursProvider, composeAfterHoursRows, overlappingPages } from './after-hours'
+export type {
+  AfterHoursCell,
+  AfterHoursEdition,
+  AfterHoursLayer,
+  AfterHoursManifest,
+  AfterHoursPageEntry,
+  AfterHoursPlacedCell,
+} from './after-hours'
+
 // Software Library catalogue snapshot (Sonic depot/catalogue producer)
 export { countByStatus, emptyLibrarySnapshot, formatBytes } from './library-catalogue'
 export type {
