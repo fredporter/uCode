@@ -25,7 +25,13 @@ export { TeletextPageProvider } from './page-provider'
 export type { CourseRegistry, FeedCourse, FeedLesson, VaultConfig } from './page-provider'
 
 // After Hours collection — pages exported by the uCodePlus engine as layer JSON
-export { AFTER_HOURS_INDEX_PAGE, AfterHoursProvider, composeAfterHoursRows, overlappingPages } from './after-hours'
+export {
+  AFTER_HOURS_INDEX_PAGE,
+  AfterHoursProvider,
+  composeAfterHoursRows,
+  composePageLoaders,
+  overlappingPages,
+} from './after-hours'
 export type {
   AfterHoursCell,
   AfterHoursEdition,

@@ -69,11 +69,24 @@ export interface AfterHoursManifest {
 export const AFTER_HOURS_INDEX_PAGE = 300
 
 /** Masthead slots, one-based, from docs/AFTER_HOURS_TELETEXT.md. */
+const SLOT_SELECTOR = 1
+const SLOT_SELECTOR_WIDTH = 4
+const SLOT_PAGE = 22
+const SLOT_PAGE_WIDTH = 5
 const SLOT_TITLE = 27
 const SLOT_TITLE_WIDTH = 24
 const SLOT_CLOCK = 65
 
 const FASTTEXT_COLOURS: FastTextLink['color'][] = ['red', 'green', 'yellow', 'cyan']
+
+export interface AfterHoursMountOptions {
+  /**
+   * Serve the collection's first page as this number. The fixtures stay at their
+   * authored 3xx numbers, because those are the uCore matrix's parity fixtures;
+   * mounting renumbers the masthead and the FASTEXT links instead of the source.
+   */
+  firstPage?: number
+}
 
 /** Compose the layers into 24 rows of 80 characters; a later layer wins. */
 export function composeAfterHoursRows(edition: AfterHoursEdition): string[] {
@@ -103,8 +116,10 @@ function clockFromRow(row: string): string {
 export class AfterHoursProvider {
   private readonly editions = new Map<number, AfterHoursEdition>()
   private readonly rows = new Map<number, string[]>()
+  private readonly offset: number
 
-  constructor(editions: AfterHoursEdition[]) {
+  constructor(editions: AfterHoursEdition[], options: AfterHoursMountOptions = {}) {
+    this.offset = (options.firstPage ?? AFTER_HOURS_INDEX_PAGE) - AFTER_HOURS_INDEX_PAGE
     for (const edition of editions) {
       if (this.editions.has(edition.page)) {
         throw new Error(`After Hours page ${edition.page} is declared twice`)
@@ -114,25 +129,35 @@ export class AfterHoursProvider {
     }
   }
 
+  /** The number this collection's index is served at. */
+  get indexPage(): number {
+    return AFTER_HOURS_INDEX_PAGE + this.offset
+  }
+
   get pageNumbers(): number[] {
-    return [...this.editions.keys()].sort((a, b) => a - b)
+    return [...this.editions.keys()].map((page) => page + this.offset).sort((a, b) => a - b)
   }
 
   ownsPage(page: number): boolean {
-    return this.editions.has(page)
+    return this.editions.has(page - this.offset)
   }
 
   resolvePage(page: number): TeletextPage {
-    const rows = this.rows.get(page)
-    const edition = this.editions.get(page)
+    const authored = page - this.offset
+    const rows = this.rows.get(authored)
+    const edition = this.editions.get(authored)
     if (!rows || !edition) throw new Error(`After Hours has no page ${page}`)
-    const masthead = rows[0] ?? ''
+    // Row 1 is renumbered so the page agrees with the number it is served under.
+    const masthead = renumberMasthead(rows[0] ?? '', page)
     return {
       page,
       title: titleFromRow(masthead) || 'After Hours',
       date: clockFromRow(masthead),
+      // The surface draws its own bar only when the page does not bring one, but
+      // the field is part of the page contract and other consumers read it.
+      header: masthead.trimEnd(),
       // Every row is content: this page supplies its own masthead.
-      content: rows.slice(0, edition.rows),
+      content: [masthead, ...rows.slice(1, edition.rows)],
       fasttext: this.linksFor(page),
       flags: { ownHeader: true, chrome: false },
     }
@@ -143,21 +168,53 @@ export class AfterHoursProvider {
   }
 
   private linksFor(page: number): FastTextLink[] {
-    if (page === AFTER_HOURS_INDEX_PAGE) {
+    if (page === this.indexPage) {
       return this.pageNumbers
-        .filter((number) => number !== AFTER_HOURS_INDEX_PAGE)
+        .filter((number) => number !== this.indexPage)
         .map((number, index) => ({
           color: FASTTEXT_COLOURS[index % FASTTEXT_COLOURS.length],
           label: `P${number}`,
           page: number,
         }))
     }
-    return [{ color: 'cyan', label: 'INDEX', page: AFTER_HOURS_INDEX_PAGE }]
+    return [{ color: 'cyan', label: 'INDEX', page: this.indexPage }]
   }
+}
+
+/** Overwrite one masthead field, padding the field so nothing is left behind. */
+function writeField(row: string[], start: number, width: number, value: string): void {
+  const text = value.padEnd(width).slice(0, width)
+  for (let index = 0; index < width; index++) {
+    row[start - 1 + index] = text[index] ?? ' '
+  }
+}
+
+/** Rewrite the selector and page fields to the number this page is mounted at. */
+function renumberMasthead(masthead: string, mounted: number): string {
+  const row = [...masthead]
+  while (row.length < 80) row.push(' ')
+  writeField(row, SLOT_SELECTOR, SLOT_SELECTOR_WIDTH, `P${mounted}`)
+  writeField(row, SLOT_PAGE, SLOT_PAGE_WIDTH, String(mounted))
+  return row.join('')
 }
 
 /** Page numbers present in both collections. */
 export function overlappingPages(mine: readonly number[], theirs: readonly number[]): number[] {
   const other = new Set(theirs)
   return mine.filter((page) => other.has(page))
+}
+
+/**
+ * Serve `collection` where it owns the page and fall back otherwise.
+ *
+ * Mounting is how After Hours reaches the Reader without renumbering the
+ * fixtures: the collection answers P700–P705 and the existing catalogue keeps
+ * everything else.
+ */
+export function composePageLoaders(
+  collection: { ownsPage(page: number): boolean; resolvePage(page: number): TeletextPage },
+  fallback: PageLoader,
+): PageLoader {
+  return (pageNumber: number) =>
+    collection.ownsPage(pageNumber) ? collection.resolvePage(pageNumber) : fallback(pageNumber)
 }

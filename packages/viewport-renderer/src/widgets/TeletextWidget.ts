@@ -1,7 +1,10 @@
 import type { Cell, Grid } from '@udos/gridcore'
 import {
+  AfterHoursProvider,
   TeletextSurface,
   TeletextPageProvider,
+  composePageLoaders,
+  type AfterHoursEdition,
   type TeletextPage,
 } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
@@ -10,6 +13,14 @@ import { ViewportWidget, type CanvasViewportOptions } from '../core/ViewportWidg
 export interface TeletextWidgetOptions extends CanvasViewportOptions {
   surface?: TeletextSurface
   provider?: TeletextPageProvider
+  /**
+   * After Hours pages exported by the uCodePlus engine. Mounted at
+   * `afterHoursPage` (P700 by default) beside the catalogue, which keeps
+   * P300–P310 for courses. An artwork is 80 columns wide, so mount it on an
+   * 80-column surface (`surface` or a width that yields 80 columns).
+   */
+  afterHours?: AfterHoursEdition[]
+  afterHoursPage?: number
   onNavigateBack?: () => void
 }
 
@@ -40,8 +51,18 @@ export class TeletextWidget extends ViewportWidget {
     this.provider = options.provider ?? new TeletextPageProvider()
     this.onNavigateBack = options.onNavigateBack
 
-    // Set up page loader from provider
-    this.surface.setPageLoader(this.provider.createPageLoader())
+    // Set up page loader from provider, with After Hours mounted beside it
+    const catalogue = this.provider.createPageLoader()
+    this.surface.setPageLoader(
+      options.afterHours?.length
+        ? composePageLoaders(
+            new AfterHoursProvider(options.afterHours, {
+              firstPage: options.afterHoursPage ?? 700,
+            }),
+            catalogue,
+          )
+        : catalogue,
+    )
 
     // Wire surface changes to viewport re-render
     this.surface.onDisplayChange(() => {

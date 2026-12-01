@@ -5,6 +5,7 @@ import { TeletextPageProvider } from '../src/teletext/page-provider'
 import {
   AFTER_HOURS_INDEX_PAGE,
   AfterHoursProvider,
+  composePageLoaders,
   overlappingPages,
   type AfterHoursEdition,
   type AfterHoursManifest,
@@ -108,8 +109,9 @@ describe('After Hours in the Reader', () => {
   })
 })
 
-describe('page-number collision with the existing catalogue', () => {
-  it('overlaps the course catalogue that already owns P300', () => {
+describe('page numbering', () => {
+  /** Numbers the course catalogue already answers to, probed rather than assumed. */
+  function coursePages(): number[] {
     const courseCatalogue = new TeletextPageProvider()
     const theirs: number[] = []
     for (let page = 300; page <= 310; page++) {
@@ -120,8 +122,78 @@ describe('page-number collision with the existing catalogue', () => {
         // page not served by the course catalogue
       }
     }
-    // P300 is the course index and P301–P310 are courses, so the collection
-    // cannot be mounted without a decision on numbering or precedence.
-    expect(overlappingPages(provider.pageNumbers, theirs)).toEqual([300, 301, 302, 303, 304, 305])
+    return theirs
+  }
+
+  it('would collide at the authored numbers', () => {
+    expect(overlappingPages(provider.pageNumbers, coursePages())).toEqual([
+      300, 301, 302, 303, 304, 305,
+    ])
+  })
+
+  it('clears the collision when mounted at P700', () => {
+    const mounted = new AfterHoursProvider(editions, { firstPage: 700 })
+    expect(overlappingPages(mounted.pageNumbers, coursePages())).toEqual([])
+  })
+})
+
+describe('mounted at P700–P705', () => {
+  const mounted = new AfterHoursProvider(editions, { firstPage: 700 })
+
+  it('serves the collection under its mounted numbers', () => {
+    expect(mounted.indexPage).toBe(700)
+    expect(mounted.pageNumbers).toEqual([700, 701, 702, 703, 704, 705])
+    expect(mounted.ownsPage(700)).toBe(true)
+    expect(mounted.ownsPage(300)).toBe(false)
+    expect(() => mounted.resolvePage(300)).toThrow(/no page 300/)
+  })
+
+  it('renumbers the masthead so the page agrees with its number', () => {
+    for (const page of mounted.pageNumbers) {
+      const { content } = mounted.resolvePage(page)
+      expect([...content[0]]).toHaveLength(80)
+      expect(content[0].slice(0, 4)).toBe(`P${page}`)
+      expect(content[0].slice(21, 24)).toBe(String(page))
+    }
+    expect(mounted.resolvePage(700).content[0]).toContain('INDEX')
+  })
+
+  it('leaves every artwork row untouched', () => {
+    for (const page of mounted.pageNumbers) {
+      expect(mounted.resolvePage(page).content.slice(1)).toEqual(
+        provider.resolvePage(page - 400).content.slice(1),
+      )
+    }
+  })
+
+  it('links the index and back navigation to mounted numbers', () => {
+    expect(mounted.resolvePage(700).fasttext.map((link) => link.page)).toEqual([
+      701, 702, 703, 704, 705,
+    ])
+    expect(mounted.resolvePage(703).fasttext).toEqual([
+      { color: 'cyan', label: 'INDEX', page: 700 },
+    ])
+  })
+
+  it('reads the same through a Reader surface', async () => {
+    const surface = new TeletextSurface({ cols: 80 })
+    surface.setPageLoader(mounted.createPageLoader())
+    await surface.navigateTo(700)
+    await surface.navigateTo(701)
+    await surface.goBack()
+    expect(surface.getCurrentPageNumber()).toBe(700)
+    expect(rowText(surface, 0)).toContain('P700')
+  })
+
+  it('mounts beside the catalogue instead of replacing it', async () => {
+    const loader = composePageLoaders(mounted, new TeletextPageProvider().createPageLoader())
+    expect((await loader(700)).title).toBe('INDEX')
+    expect((await loader(703)).page).toBe(703)
+
+    const catalogue = await loader(600)
+    expect(catalogue.page).toBe(600)
+    expect(catalogue.title).not.toBe('INDEX')
+    // The course catalogue keeps P300.
+    expect((await loader(300)).title).not.toBe('INDEX')
   })
 })
