@@ -201,6 +201,15 @@ dataset work in P5.
      the same commit or they will be testing strings the app no longer produces.
 - **P4 — observer universe: done.** `world/sky.ts` resolves sun, moon and day/night from a place and
   a supplied time; planet *positions* wait on orbital elements (see §5).
-- **P5** Elevation raster dataset and sampler, feeding the existing optional cell `z` and the
-  `layers/relief.ts` hillshade. Orbital elements belong in the same gathering pass.
+- **P5 — code half done, data half blocked on sourcing.** `world/elevation.ts` defines
+  `ucore-elevation-raster/1` (bounds, resolution, an 8-bit vertical range, provenance with source
+  and licence), samples by cell centre with antimeridian wrapping, and writes `z` onto a layer map
+  through `withElevation` — feeding the `relief.ts` hillshade that already exists. Ten tests cover
+  quantisation, validation, wrap, and that an unsurveyed cell gains no height.
+
+  What it does not ship is a raster. Elevation has to come from a real source (ETOPO 2022, GEBCO)
+  with its licence and digest recorded, and inventing heights to fill a fixture would produce a map
+  that looks surveyed and is not. Quantisation at 8 bits is ~78 m per step: enough for relief,
+  useless for surveying, and the manifest is required to say so. Orbital elements for planet
+  positions belong in the same gathering pass.
 
