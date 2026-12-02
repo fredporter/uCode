@@ -5,9 +5,9 @@
   "runner": "teletext-grid",
   "engine": {
     "repository": "uCodePlus",
-    "revision": "0695a1d"
+    "revision": "dcb8475"
   },
-  "exported_at": "2026-12-02T01:05:17.590779+00:00",
+  "exported_at": "2026-12-02T01:37:04.645993+00:00",
   "page_base": 700,
   "columns": 80,
   "rows": 24,
@@ -16,36 +16,36 @@
       "page": 700,
       "authored_page": 300,
       "file": "p700.json",
-      "sha256": "3764f3795a70b1685d46c831a06360a00344a40ff81e958a8af2125824d679c6",
-      "bytes": 67107,
-      "fixture_sha256": "957d3372c0520c2b2e242aa5512a4faddf931e6197c783a5fa4f1ca6af291eed",
+      "sha256": "0b3c6f81d0a1a37933188eec27ac796582dd1fe95956a219977cbfc77c95a4f2",
+      "bytes": 62971,
+      "fixture_sha256": "3dbc5a7683ef5d3eb787439f9ff7044aab105831e62ddc085f7f7000ef4bfdca",
       "renumbered_text": 12
     },
     {
       "page": 701,
       "authored_page": 301,
       "file": "p701.json",
-      "sha256": "a78d3e187adf41a5986231d8c935cfd26ff364ee747ffc8533ea2751e29c6a1a",
-      "bytes": 26161,
-      "fixture_sha256": "c23f6035449f0fd6e12534840a78675756fdfc9e7c9c51752b7857cff658722c",
+      "sha256": "71b3fcb92bd47d5db405d9373b53bbf6c7974999f25da3d510030edde21084b6",
+      "bytes": 45111,
+      "fixture_sha256": "4828e685395e1cdc30c97861f1b8fc76659fddd4deb3a27874be00dc5e4a4d9f",
       "renumbered_text": 2
     },
     {
       "page": 702,
       "authored_page": 302,
       "file": "p702.json",
-      "sha256": "f5c073d8099706be07901f916cc2ebe06cef1abb9212f19cc1be5c135420a733",
-      "bytes": 54121,
-      "fixture_sha256": "0e4f487acdf03d5f9a888672069c1bedd78c806b3029d375d9c2532772dbfe29",
+      "sha256": "f9086290920fe4028b9d56390f50246a2c3449f581d6f5921ebd0f9fef952992",
+      "bytes": 54310,
+      "fixture_sha256": "59e52905c73a1a19e9d2905aa67b34d8dda6a2a00e305f4a05e59393066f88bf",
       "renumbered_text": 2
     },
     {
       "page": 703,
       "authored_page": 303,
       "file": "p703.json",
-      "sha256": "5b40a7a0d9db387c77fe7f3680a1c76c979e4476c4cff7e9d4faf8bd38492dfb",
-      "bytes": 185586,
-      "fixture_sha256": "76fb1d59eaf8ae42cdfa80f86ae164d045fff3b9ac096801aa45e2ac679e130a",
+      "sha256": "6100d7fde269050d4b8246c427f080a530df04a1203415861dbf744a18e4d8b8",
+      "bytes": 191909,
+      "fixture_sha256": "b688f6cab3e9cbacd90c8cf3c61b0bf1580f9fea44925b10e3ebd1d0a8bccddd",
       "renumbered_text": 2
     },
     {
