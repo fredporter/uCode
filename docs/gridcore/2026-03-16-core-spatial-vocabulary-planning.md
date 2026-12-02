@@ -1,5 +1,14 @@
 # Core Spatial Vocabulary Planning Note
 
+> **Superseded in part, 2026-12-02** by
+> [GRID_UNIVERSE_MAP_SPEC.md](../GRID_UNIVERSE_MAP_SPEC.md). Retired: the `-Z{z}` suffix in
+> a uCode address (Z and scale belong to uCodePlus), and the assignment of domains to level
+> ranges (EARTH 300–305, GAME 420+, BODY 610+, SKY 700+, GALAXY 800+) — domains are
+> **anchors** now, and deep space is computed from the observer rather than filed at a level.
+> Kept: `ANCHOR:SPACE:LAYER-CELL` as the shape of a PlaceRef, and the boundary rule that
+> Core validates while Grid owns place truth. Note that `L420` and `L610` never parsed —
+> levels advance in steps of 100.
+
 ## Purpose
 
 Define the minimum neutral spatial and file-location vocabulary that should be Core-supported in uDOS v2.0.5, ensuring boundaries remain clear between Core, Grid, and Gameplay.
