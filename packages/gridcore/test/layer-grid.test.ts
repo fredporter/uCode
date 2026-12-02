@@ -7,7 +7,10 @@ import {
   MOSAIC,
   PAGE_CELLS,
   dotRectFitsLayer,
+  footprintFits,
   glyphFootprintDots,
+  subCellFootprintFromDots,
+  subCellFootprintFromPx,
   isLayerDots,
   isLayerGrid,
   layerCellDotRect,
@@ -59,6 +62,25 @@ describe('layer lattice', () => {
     expect(glyphFootprintDots({ width: 12, height: 12 })).toEqual({ w: 3, h: 3 })
     expect(glyphFootprintDots({ width: 12, height: 20 })).toEqual({ w: 3, h: 5 })
     expect(() => glyphFootprintDots({ width: 10, height: 10 })).toThrow(/not a whole number/)
+  })
+
+  it('sizes sub-cell footprints from pixels and from dots', () => {
+    // A 12 × 20 px character is exactly one teletext cell = 2 × 3 sub-cells.
+    expect(subCellFootprintFromPx({ width: 12, height: 20 })).toEqual({ w: 2, h: 3 })
+    // 8 × 8 px terminal glyph: 1.33 × 1.2 sub-cells, rounded up to 2 × 2.
+    expect(subCellFootprintFromPx({ width: 8, height: 8 })).toEqual({ w: 2, h: 2 })
+    // 12 × 12 px: 2 × 1.8 sub-cells → 2 × 2.
+    expect(subCellFootprintFromPx({ width: 12, height: 12 })).toEqual({ w: 2, h: 2 })
+    // Dots: one sub-cell is 1.5 × 1.67, so a 3 × 3 dot glyph needs 2 × 2.
+    expect(subCellFootprintFromDots({ w: 3, h: 3 })).toEqual({ w: 2, h: 2 })
+    expect(subCellFootprintFromDots({ w: 3, h: 5 })).toEqual({ w: 2, h: 3 })
+  })
+
+  it('knows when a footprint fits', () => {
+    expect(footprintFits(0, 0, { w: 2, h: 3 })).toBe(true)
+    expect(footprintFits(78, 72, { w: 2, h: 3 })).toBe(true)
+    expect(footprintFits(79, 72, { w: 2, h: 3 })).toBe(false)
+    expect(footprintFits(-1, 0, { w: 1, h: 1 })).toBe(false)
   })
 
   it('recognises its own extents only', () => {

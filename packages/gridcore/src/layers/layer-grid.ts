@@ -129,6 +129,38 @@ export function dotRectFitsLayer(rect: DotRect): boolean {
 }
 
 /**
+ * Footprint of a glyph bitmap in mosaic sub-cells.
+ *
+ * A sub-cell is one teletext cell divided 2 × 3, so it is 6 × 6.67 px. A 12 × 20 px
+ * character is therefore exactly 2 × 3 sub-cells (one cell); an 8 × 8 px terminal
+ * glyph needs 2 × 2. Rounding up is deliberate: a glyph occupies every sub-cell it
+ * touches.
+ */
+export function subCellFootprintFromPx(px: { width: number; height: number }): {
+  w: number
+  h: number
+} {
+  const w = Math.ceil(px.width / (CELL_DOTS.w * DOT_PX / MOSAIC.cols))
+  const h = Math.ceil(px.height / (CELL_DOTS.h * DOT_PX / MOSAIC.rows))
+  return { w: Math.max(1, w), h: Math.max(1, h) }
+}
+
+/** Footprint of a dot rectangle in mosaic sub-cells. */
+export function subCellFootprintFromDots(dots: { w: number; h: number }): {
+  w: number
+  h: number
+} {
+  const w = Math.ceil(dots.w / mosaicSubCellDots().w)
+  const h = Math.ceil(dots.h / mosaicSubCellDots().h)
+  return { w: Math.max(1, w), h: Math.max(1, h) }
+}
+
+/** Does a sub-cell footprint at (col,row) fit inside the layer? */
+export function footprintFits(col: number, row: number, size: { w: number; h: number }): boolean {
+  return col >= 0 && row >= 0 && col + size.w <= LAYER_GRID.cols && row + size.h <= LAYER_GRID.rows
+}
+
+/**
  * Footprint of a glyph bitmap in dots.
  *
  * Integer dots are required: a bitmap that is not a whole number of dots cannot be
