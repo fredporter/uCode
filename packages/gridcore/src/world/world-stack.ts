@@ -1,5 +1,6 @@
 import { cloneBuffer, createBuffer, type GridBuffer } from '../buffer/cell'
 import { LAYER_GRID, MOSAIC, PAGE_CELLS } from '../layers/layer-grid'
+import { EDGES, validateEdgeLinks, type EdgeLink } from '../layers/edge-links'
 
 /**
  * World grids are layers: 80 × 75 mosaic sub-cells, the teletext 2:3 dimension of a
@@ -15,11 +16,23 @@ export interface WorldAddress { level: number; column: number; row: number }
 export interface WorldGridDocument {
   id: string; name: string; address: string; buffer: GridBuffer; visible: boolean; locked: boolean
 }
+/**
+ * A world stack is a set of 80 × 75 layer grids, plus the edge links that say which
+ * grids touch across which edge. v3 adds `links`; a v2 document is *adopted*, never
+ * silently extended — see `adoptWorldStackV2`.
+ */
 export interface WorldStackDocument {
-  format: 'ucode-world-stack-v2'; version: 2
+  format: 'ucode-world-stack-v3'; version: 3
   cols: typeof WORLD_GRID_COLS; rows: typeof WORLD_GRID_ROWS
   activeAddress: string; grids: WorldGridDocument[]
+  /** Contiguity between grids; each edge appears at most once across the set. */
+  links: EdgeLink[]
 }
+
+export const WORLD_STACK_FORMAT = 'ucode-world-stack-v3' as const
+export const WORLD_STACK_VERSION = 3 as const
+/** Two links per grid at most: one per edge. */
+export const MAX_WORLD_STACK_LINKS = MAX_WORLD_STACK_GRIDS * 2
 
 const code = (value: number) => value.toString(36).toUpperCase().padStart(2, '0')
 
@@ -61,11 +74,18 @@ export function createWorldGrid(address: string, name = 'Untitled grid'): WorldG
 
 export function createWorldStack(rootAddress = 'L200-5533'): WorldStackDocument {
   const root = createWorldGrid(rootAddress, 'World overview')
-  return { format: 'ucode-world-stack-v2', version: 2, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS, activeAddress: rootAddress, grids: [root] }
+  return {
+    format: WORLD_STACK_FORMAT, version: WORLD_STACK_VERSION, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
+    activeAddress: rootAddress, grids: [root], links: [],
+  }
 }
 
 export function cloneWorldStack(stack: WorldStackDocument): WorldStackDocument {
-  return { ...stack, grids: stack.grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })) }
+  return {
+    ...stack,
+    grids: stack.grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })),
+    links: stack.links.map(link => ({ from: { ...link.from }, to: { ...link.to }, offset: link.offset })),
+  }
 }
 
 function isCanonicalWorldAddress(value: unknown): value is string {
@@ -85,15 +105,39 @@ function isWorldGrid(value: unknown): value is WorldGridDocument {
     ))
 }
 
+function isEdgeLink(value: unknown): value is EdgeLink {
+  if (!value || typeof value !== 'object') return false
+  const link = value as Partial<EdgeLink>
+  const isEnd = (end: unknown) => {
+    if (!end || typeof end !== 'object') return false
+    const { layer, edge } = end as { layer?: unknown; edge?: unknown }
+    return typeof layer === 'string' && layer.length > 0 && EDGES.includes(edge as never)
+  }
+  return isEnd(link.from) && isEnd(link.to) && Number.isInteger(link.offset)
+}
+
 export function validateWorldStack(value: unknown): value is WorldStackDocument {
   if (!value || typeof value !== 'object') return false
   const stack = value as Partial<WorldStackDocument>
-  return stack.format === 'ucode-world-stack-v2' && stack.version === 2 && stack.cols === WORLD_GRID_COLS &&
-    stack.rows === WORLD_GRID_ROWS && typeof stack.activeAddress === 'string' && Array.isArray(stack.grids) &&
-    stack.grids.length > 0 && stack.grids.length <= MAX_WORLD_STACK_GRIDS &&
-    stack.grids.every(isWorldGrid) && stack.grids.some(grid => grid.address === stack.activeAddress) &&
-    new Set(stack.grids.map(grid => grid.id)).size === stack.grids.length &&
-    new Set(stack.grids.map(grid => grid.address)).size === stack.grids.length
+  if (stack.format !== WORLD_STACK_FORMAT || stack.version !== WORLD_STACK_VERSION ||
+      stack.cols !== WORLD_GRID_COLS || stack.rows !== WORLD_GRID_ROWS ||
+      typeof stack.activeAddress !== 'string' || !Array.isArray(stack.grids) ||
+      stack.grids.length === 0 || stack.grids.length > MAX_WORLD_STACK_GRIDS ||
+      !stack.grids.every(isWorldGrid) ||
+      !stack.grids.some(grid => grid.address === stack.activeAddress) ||
+      new Set(stack.grids.map(grid => grid.id)).size !== stack.grids.length ||
+      new Set(stack.grids.map(grid => grid.address)).size !== stack.grids.length) return false
+  // Links are validated against the grids that actually exist, so a document cannot
+  // carry a seam to a grid it does not contain.
+  if (!Array.isArray(stack.links) || stack.links.length > MAX_WORLD_STACK_LINKS) return false
+  if (!stack.links.every(isEdgeLink)) return false
+  return worldStackLinkProblems(stack as WorldStackDocument).length === 0
+}
+
+/** Why a stack's links are unusable, as strings a panel can show. */
+export function worldStackLinkProblems(stack: Pick<WorldStackDocument, 'links' | 'grids'>): string[] {
+  return validateEdgeLinks(stack.links, { cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS },
+    stack.grids.map(grid => grid.address))
 }
 
 /** Serialize a native World stack without sharing mutable cell buffers. */
@@ -109,9 +153,12 @@ export function deserializeWorldStack(value: unknown): WorldStackDocument {
   if (format === 'ucode-world-stack-v1') {
     throw new Error('v1 world stack must be adopted with adoptWorldStackV1')
   }
-  if (format !== 'ucode-world-stack-v2') throw new Error('Unsupported world stack format')
+  if (format === 'ucode-world-stack-v2') {
+    throw new Error('v2 world stack must be adopted with adoptWorldStackV2')
+  }
+  if (format !== WORLD_STACK_FORMAT) throw new Error('Unsupported world stack format')
   const stack = value as Partial<WorldStackDocument>
-  if (stack.version !== 2) throw new Error('Unsupported world stack version')
+  if (stack.version !== WORLD_STACK_VERSION) throw new Error('Unsupported world stack version')
   if (!Array.isArray(stack.grids) || stack.grids.length > MAX_WORLD_STACK_GRIDS) {
     throw new Error(`World stack exceeds ${MAX_WORLD_STACK_GRIDS} grid limit`)
   }
@@ -124,7 +171,7 @@ export interface WorldStackAdoption {
   stack: WorldStackDocument
   migration: {
     from: 'ucode-world-stack-v1'
-    to: 'ucode-world-stack-v2'
+    to: 'ucode-world-stack-v3'
     grids: number
     /** Cell count before (40 × 25 per grid) and after (80 × 75). */
     cellsBefore: number
@@ -134,12 +181,13 @@ export interface WorldStackAdoption {
 }
 
 /**
- * Adopt a v1 world stack (40 × 25 character cells) as v2 (80 × 75 sub-cells).
+ * Adopt a v1 world stack (40 × 25 character cells) as v3 (80 × 75 sub-cells, no links).
  *
  * Each v1 cell expands to its 2 × 3 mosaic block, which is exact: a teletext cell is
  * 2 × 3 sub-cells by construction, so no art is resampled or lost. Callers archive the
  * original document first — adoption returns the new stack and the counts, never
- * mutating the input.
+ * mutating the input. A v1 document has no links to carry, so `links` starts empty and
+ * the seam is authored deliberately rather than guessed from adjacency.
  */
 export function adoptWorldStackV1(value: unknown): WorldStackAdoption {
   const legacy = value as {
@@ -167,12 +215,13 @@ export function adoptWorldStackV1(value: unknown): WorldStackAdoption {
   })
 
   const stack: WorldStackDocument = {
-    format: 'ucode-world-stack-v2',
-    version: 2,
+    format: WORLD_STACK_FORMAT,
+    version: WORLD_STACK_VERSION,
     cols: WORLD_GRID_COLS,
     rows: WORLD_GRID_ROWS,
     activeAddress: String(legacy.activeAddress ?? ''),
     grids,
+    links: [],
   }
   if (!validateWorldStack(stack)) throw new Error('Invalid world stack document')
 
@@ -180,12 +229,66 @@ export function adoptWorldStackV1(value: unknown): WorldStackAdoption {
     stack,
     migration: {
       from: 'ucode-world-stack-v1',
-      to: 'ucode-world-stack-v2',
+      to: 'ucode-world-stack-v3',
       grids: grids.length,
       cellsBefore: PAGE_CELLS.cols * PAGE_CELLS.rows * grids.length,
       cellsAfter: WORLD_GRID_COLS * WORLD_GRID_ROWS * grids.length,
       scale: { cols: MOSAIC.cols, rows: MOSAIC.rows },
     },
+  }
+}
+
+/** What a v2 → v3 adoption did. */
+export interface WorldStackLinksAdoption {
+  stack: WorldStackDocument
+  migration: {
+    from: 'ucode-world-stack-v2'
+    to: 'ucode-world-stack-v3'
+    grids: number
+    /** v2 had no seam, so an adopted document always starts with none. */
+    links: 0
+  }
+}
+
+/**
+ * Adopt a v2 world stack as v3 by adding the empty link set.
+ *
+ * v2 pinned the 80 × 75 grid already, so nothing is resampled: the grids carry over
+ * unchanged and `links` is empty because v2 had nowhere to record a seam. Adjacency
+ * between sibling grids is *not* inferred — a 2 × 2 parent puts four grids beside each
+ * other, but which of them actually meet is an authored decision.
+ */
+export function adoptWorldStackV2(value: unknown): WorldStackLinksAdoption {
+  const legacy = value as {
+    format?: unknown; version?: unknown; cols?: unknown; rows?: unknown
+    activeAddress?: unknown; grids?: unknown
+  }
+  if (!legacy || typeof legacy !== 'object') throw new Error('Invalid world stack')
+  if (legacy.format !== 'ucode-world-stack-v2') throw new Error('Unsupported world stack format')
+  if (legacy.version !== 2) throw new Error('Unsupported world stack version')
+  if (legacy.cols !== WORLD_GRID_COLS || legacy.rows !== WORLD_GRID_ROWS) {
+    throw new Error(`v2 world stack must be ${WORLD_GRID_COLS}×${WORLD_GRID_ROWS} sub-cells`)
+  }
+  const grids = legacy.grids as WorldGridDocument[]
+  if (!Array.isArray(grids) || grids.length === 0) throw new Error('Invalid world stack document')
+  if (grids.length > MAX_WORLD_STACK_GRIDS) {
+    throw new Error(`World stack exceeds ${MAX_WORLD_STACK_GRIDS} grid limit`)
+  }
+
+  const stack: WorldStackDocument = {
+    format: WORLD_STACK_FORMAT,
+    version: WORLD_STACK_VERSION,
+    cols: WORLD_GRID_COLS,
+    rows: WORLD_GRID_ROWS,
+    activeAddress: String(legacy.activeAddress ?? ''),
+    grids: grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })),
+    links: [],
+  }
+  if (!validateWorldStack(stack)) throw new Error('Invalid world stack document')
+
+  return {
+    stack,
+    migration: { from: 'ucode-world-stack-v2', to: 'ucode-world-stack-v3', grids: grids.length, links: 0 },
   }
 }
 
