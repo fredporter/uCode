@@ -16,7 +16,7 @@
  * @see docs/GRID_UNIVERSE_MAP_SPEC.md
  */
 import { LAYER_DOTS, LAYER_GRID } from '../layers/layer-grid'
-import { WORLD_LEVEL_STEP } from './world-stack'
+import { FIRST_SURFACE_LEVEL, WORLD_LEVEL_STEP } from './levels'
 
 /** Four characters: the quadrant a step selects. */
 export const UID_ALPHABET = '0123'
@@ -24,8 +24,6 @@ export const UID_ALPHABET = '0123'
 export const UID_MAX_LENGTH = 20
 /** One quadrant per character. */
 export const STEPS_PER_UID_CHAR = 1
-/** The first level with a planet-surface extent; L100 is the system band. */
-export const FIRST_SURFACE_LEVEL = 200
 
 export interface Extent {
   lonMin: number

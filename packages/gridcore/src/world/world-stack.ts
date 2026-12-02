@@ -1,6 +1,8 @@
 import { cloneBuffer, createBuffer, type GridBuffer } from '../buffer/cell'
 import { LAYER_GRID, MOSAIC, PAGE_CELLS } from '../layers/layer-grid'
 import { EDGES, validateEdgeLinks, type EdgeLink } from '../layers/edge-links'
+import { childUids, isUid, parentUid } from './uid'
+import { WORLD_LEVEL_STEP } from './levels'
 
 /**
  * World grids are layers: 80 × 75 mosaic sub-cells, the teletext 2:3 dimension of a
@@ -9,62 +11,79 @@ import { EDGES, validateEdgeLinks, type EdgeLink } from '../layers/edge-links'
  */
 export const WORLD_GRID_COLS = LAYER_GRID.cols
 export const WORLD_GRID_ROWS = LAYER_GRID.rows
-export const WORLD_LEVEL_STEP = 100
 export const MAX_WORLD_STACK_GRIDS = 1_000
 
-export interface WorldAddress { level: number; column: number; row: number }
+export interface WorldAddress { anchor: string; level: number; uid: string }
 export interface WorldGridDocument {
   id: string; name: string; address: string; buffer: GridBuffer; visible: boolean; locked: boolean
 }
 /**
- * A world stack is a set of 80 × 75 layer grids, plus the edge links that say which
- * grids touch across which edge. v3 adds `links`; a v2 document is *adopted*, never
- * silently extended — see `adoptWorldStackV2`.
+ * A world stack is a set of 80 × 96 layer grids, plus the edge links that say which grids touch
+ * across which edge.
+ *
+ * v4 moved addresses onto the UID model: `ANCHOR:L{level}[-uid]`, where the anchor names the body
+ * and the UID carries the depth. A v3 document — whose addresses were base-36 tile indices — is
+ * *adopted*, never reinterpreted; see `adoptWorldStackV3`.
  */
 export interface WorldStackDocument {
-  format: 'ucode-world-stack-v3'; version: 3
+  format: 'ucode-world-stack-v4'; version: 4
   cols: typeof WORLD_GRID_COLS; rows: typeof WORLD_GRID_ROWS
   activeAddress: string; grids: WorldGridDocument[]
   /** Contiguity between grids; each edge appears at most once across the set. */
   links: EdgeLink[]
 }
 
-export const WORLD_STACK_FORMAT = 'ucode-world-stack-v3' as const
-export const WORLD_STACK_VERSION = 3 as const
+export const WORLD_STACK_FORMAT = 'ucode-world-stack-v4' as const
+export const WORLD_STACK_VERSION = 4 as const
 /** Two links per grid at most: one per edge. */
 export const MAX_WORLD_STACK_LINKS = MAX_WORLD_STACK_GRIDS * 2
 
-const code = (value: number) => value.toString(36).toUpperCase().padStart(2, '0')
+const ANCHOR = /^[A-Z]{2,8}$/
 
-/** Native address syntax. Geography adapters may map into it, but it never stores latitude/longitude. */
+/**
+ * Native address syntax: `ANCHOR:L{level}[-uid]`.
+ *
+ * The anchor names the body or world, the level is an advisory scale label, and the UID carries
+ * the depth — one character per 2 × 2 step. Geography adapters may map into an address; it never
+ * stores latitude or longitude.
+ */
 export function formatWorldAddress(address: WorldAddress): string {
-  if (!Number.isInteger(address.level) || address.level < 0 || address.level % WORLD_LEVEL_STEP !== 0 ||
-      !Number.isInteger(address.column) || !Number.isInteger(address.row) ||
-      address.column < 0 || address.row < 0 || address.column >= 36 ** 2 || address.row >= 36 ** 2) throw new Error('Invalid world address')
-  return `L${address.level}-${code(address.column)}${code(address.row)}`
+  if (!ANCHOR.test(address.anchor) ||
+      !Number.isInteger(address.level) || address.level < 0 ||
+      address.level % WORLD_LEVEL_STEP !== 0 ||
+      !isUid(address.uid)) throw new Error('Invalid world address')
+  return `${address.anchor}:L${address.level}${address.uid ? `-${address.uid}` : ''}`
 }
 
 export function parseWorldAddress(value: string): WorldAddress | null {
-  const match = /^L(\d+)-([A-Z0-9]{2})([A-Z0-9]{2})$/.exec(value.toUpperCase())
+  const match = /^([A-Z]{2,8}):L(\d+)(?:-([0-3]*))?$/.exec(value.trim())
   if (!match) return null
-  const level = Number(match[1])
-  if (level % WORLD_LEVEL_STEP !== 0) return null
-  return { level, column: Number.parseInt(match[2], 36), row: Number.parseInt(match[3], 36) }
+  const level = Number(match[2])
+  if (!Number.isInteger(level) || level % WORLD_LEVEL_STEP !== 0) return null
+  const uid = match[3] ?? ''
+  if (!isUid(uid)) return null
+  return { anchor: match[1], level, uid }
 }
 
-/** Each finer grid divides its parent into an exact 2×2 set. */
+/**
+ * Each finer grid divides its parent into an exact 2×2 set: one quadrant digit deeper, one level
+ * finer. The level and the character move together because they are the same unit — a 2 × 2 step.
+ */
 export function childWorldAddresses(value: string): string[] {
   const parent = parseWorldAddress(value)
   if (!parent) throw new Error('Invalid world address')
-  return [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => formatWorldAddress({
-    level: parent.level + WORLD_LEVEL_STEP, column: parent.column * 2 + dx, row: parent.row * 2 + dy,
-  }))
+  return childUids(parent.uid).map(uid =>
+    formatWorldAddress({ ...parent, level: parent.level + WORLD_LEVEL_STEP, uid }))
 }
 
+/** The enclosing grid, or null at the anchor's root. */
 export function parentWorldAddress(value: string): string | null {
   const child = parseWorldAddress(value)
-  if (!child || child.level < WORLD_LEVEL_STEP) return null
-  return formatWorldAddress({ level: child.level - WORLD_LEVEL_STEP, column: Math.floor(child.column / 2), row: Math.floor(child.row / 2) })
+  if (!child) return null
+  const parent = parentUid(child.uid)
+  return parent === null
+    ? null
+    : formatWorldAddress({ ...child, level: child.level - WORLD_LEVEL_STEP, uid: parent })
 }
 
 export function createWorldGrid(address: string, name = 'Untitled grid'): WorldGridDocument {
@@ -72,7 +91,7 @@ export function createWorldGrid(address: string, name = 'Untitled grid'): WorldG
   return { id: `grid-${address.toLowerCase()}`, name, address, buffer: createBuffer(WORLD_GRID_COLS, WORLD_GRID_ROWS), visible: true, locked: false }
 }
 
-export function createWorldStack(rootAddress = 'L200-5533'): WorldStackDocument {
+export function createWorldStack(rootAddress = 'EARTH:L200'): WorldStackDocument {
   const root = createWorldGrid(rootAddress, 'World overview')
   return {
     format: WORLD_STACK_FORMAT, version: WORLD_STACK_VERSION, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
@@ -156,6 +175,9 @@ export function deserializeWorldStack(value: unknown): WorldStackDocument {
   if (format === 'ucode-world-stack-v2') {
     throw new Error('v2 world stack must be adopted with adoptWorldStackV2')
   }
+  if (format === 'ucode-world-stack-v3') {
+    throw new Error('v3 world stack must be adopted with adoptWorldStackV3')
+  }
   if (format !== WORLD_STACK_FORMAT) throw new Error('Unsupported world stack format')
   const stack = value as Partial<WorldStackDocument>
   if (stack.version !== WORLD_STACK_VERSION) throw new Error('Unsupported world stack version')
@@ -167,13 +189,33 @@ export function deserializeWorldStack(value: unknown): WorldStackDocument {
 }
 
 /** What an adoption did, so a caller can write a receipt and archive the original. */
+/**
+ * Re-root a legacy stack's addresses onto the UID model.
+ *
+ * A base-36 column and row were a tile index in the retired doubling scheme, so there is no
+ * faithful translation to a position. Re-rooting preserves each grid's identity and records the
+ * loss; a stack with several grids would collapse them onto one reference, so it is refused by
+ * name rather than silently merged.
+ */
+function reRootGrids(grids: WorldGridDocument[], from: string): WorldGridDocument[] {
+  if (grids.length !== 1) {
+    throw new Error(
+      `${from} addresses carry no position in the UID model, and re-rooting ${grids.length} grids ` +
+      `would collapse them onto one reference; map this stack's addresses by hand`,
+    )
+  }
+  const root = `EARTH:L${WORLD_LEVEL_STEP * 2}`
+  return grids.map(grid => ({ ...grid, address: root }))
+}
+
+/** What an adoption did, so a caller can write a receipt and archive the original. */
 export interface WorldStackAdoption {
   stack: WorldStackDocument
   migration: {
     from: 'ucode-world-stack-v1'
-    to: 'ucode-world-stack-v3'
+    to: 'ucode-world-stack-v4'
     grids: number
-    /** Cell count before (40 × 25 per grid) and after (80 × 75). */
+    /** Cell count before (40 × 25 per grid) and after (80 × 96). */
     cellsBefore: number
     cellsAfter: number
     scale: { cols: number; rows: number }
@@ -219,8 +261,8 @@ export function adoptWorldStackV1(value: unknown): WorldStackAdoption {
     version: WORLD_STACK_VERSION,
     cols: WORLD_GRID_COLS,
     rows: WORLD_GRID_ROWS,
-    activeAddress: String(legacy.activeAddress ?? ''),
-    grids,
+    activeAddress: `EARTH:L${WORLD_LEVEL_STEP * 2}`,
+    grids: reRootGrids(grids, 'v1'),
     links: [],
   }
   if (!validateWorldStack(stack)) throw new Error('Invalid world stack document')
@@ -229,7 +271,7 @@ export function adoptWorldStackV1(value: unknown): WorldStackAdoption {
     stack,
     migration: {
       from: 'ucode-world-stack-v1',
-      to: 'ucode-world-stack-v3',
+      to: 'ucode-world-stack-v4',
       grids: grids.length,
       cellsBefore: PAGE_CELLS.cols * PAGE_CELLS.rows * grids.length,
       cellsAfter: WORLD_GRID_COLS * WORLD_GRID_ROWS * grids.length,
@@ -243,7 +285,7 @@ export interface WorldStackLinksAdoption {
   stack: WorldStackDocument
   migration: {
     from: 'ucode-world-stack-v2'
-    to: 'ucode-world-stack-v3'
+    to: 'ucode-world-stack-v4'
     grids: number
     /** v2 had no seam, so an adopted document always starts with none. */
     links: 0
@@ -280,15 +322,15 @@ export function adoptWorldStackV2(value: unknown): WorldStackLinksAdoption {
     version: WORLD_STACK_VERSION,
     cols: WORLD_GRID_COLS,
     rows: WORLD_GRID_ROWS,
-    activeAddress: String(legacy.activeAddress ?? ''),
-    grids: grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })),
+    activeAddress: `EARTH:L${WORLD_LEVEL_STEP * 2}`,
+    grids: reRootGrids(grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })), 'v2'),
     links: [],
   }
   if (!validateWorldStack(stack)) throw new Error('Invalid world stack document')
 
   return {
     stack,
-    migration: { from: 'ucode-world-stack-v2', to: 'ucode-world-stack-v3', grids: grids.length, links: 0 },
+    migration: { from: 'ucode-world-stack-v2', to: 'ucode-world-stack-v4', grids: grids.length, links: 0 },
   }
 }
 
@@ -306,4 +348,56 @@ function expandMosaic(buffer: GridBuffer): GridBuffer {
     }
   }
   return out
+}
+/** What a v3 → v4 adoption did. */
+export interface WorldStackAddressAdoption {
+  stack: WorldStackDocument
+  migration: {
+    from: 'ucode-world-stack-v3'
+    to: 'ucode-world-stack-v4'
+    grids: number
+    /** A v3 stack with links has more than one grid, so re-rooting it is refused. */
+    links: 0
+  }
+}
+
+/**
+ * Adopt a v3 world stack as v4.
+ *
+ * v3 stored base-36 column/row addresses, which were a tile index in the retired doubling scheme
+ * and carry no position in the UID model. The grids therefore cannot be *translated*; they are
+ * re-rooted, which is only faithful while there is a single grid — a linked stack has at least
+ * two, and collapsing them onto one reference would silently merge distinct places. Such a stack
+ * is refused by name, and its addresses have to be mapped by hand.
+ */
+export function adoptWorldStackV3(value: unknown): WorldStackAddressAdoption {
+  const legacy = value as {
+    format?: unknown; version?: unknown; cols?: unknown; rows?: unknown; grids?: unknown
+  }
+  if (!legacy || typeof legacy !== 'object') throw new Error('Invalid world stack')
+  if (legacy.format !== 'ucode-world-stack-v3') throw new Error('Unsupported world stack format')
+  if (legacy.version !== 3) throw new Error('Unsupported world stack version')
+  if (legacy.cols !== WORLD_GRID_COLS || legacy.rows !== WORLD_GRID_ROWS) {
+    throw new Error(`v3 world stack must be ${WORLD_GRID_COLS}×${WORLD_GRID_ROWS} sub-cells`)
+  }
+  const grids = legacy.grids as WorldGridDocument[]
+  if (!Array.isArray(grids) || grids.length === 0) throw new Error('Invalid world stack document')
+  if (grids.length > MAX_WORLD_STACK_GRIDS) {
+    throw new Error(`World stack exceeds ${MAX_WORLD_STACK_GRIDS} grid limit`)
+  }
+
+  const stack: WorldStackDocument = {
+    format: WORLD_STACK_FORMAT,
+    version: WORLD_STACK_VERSION,
+    cols: WORLD_GRID_COLS,
+    rows: WORLD_GRID_ROWS,
+    activeAddress: `EARTH:L${WORLD_LEVEL_STEP * 2}`,
+    grids: reRootGrids(grids.map(grid => ({ ...grid, buffer: cloneBuffer(grid.buffer) })), 'v3'),
+    links: [],
+  }
+  if (!validateWorldStack(stack)) throw new Error('Invalid world stack document')
+  return {
+    stack,
+    migration: { from: 'ucode-world-stack-v3', to: 'ucode-world-stack-v4', grids: grids.length, links: 0 },
+  }
 }

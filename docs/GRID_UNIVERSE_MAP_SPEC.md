@@ -176,9 +176,9 @@ and no daemon.
   1. `WorldAddress` becomes `{ anchor, level, uid }`; `formatWorldAddress` emits
      `ANCHOR:L{level}[-uid]`; `parseWorldAddress` validates anchor, level multiple of 100, and
      `isUid`. Uniqueness is then per address string, which already carries the anchor.
-  2. `childWorldAddresses` appends one quadrant digit (four children, one step), and
-     `parentWorldAddress` drops one; both keep the level unchanged, because the level is an
-     advisory label and the UID carries the depth.
+  2. `childWorldAddresses` appends one quadrant digit and raises the level by 100 — four children,
+     one step; `parentWorldAddress` drops a digit and lowers the level. The two move together
+     because a level step, a character and a 2 × 2 quadrant are the same unit.
   3. The document becomes `ucode-world-stack-v4`, with `adoptWorldStackV3` re-rooting a stack
      that has one grid and refusing — by name — one that has several, since re-rooting many
      grids to the same reference would collide.

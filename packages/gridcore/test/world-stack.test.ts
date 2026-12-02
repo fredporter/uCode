@@ -22,19 +22,26 @@ function legacyStack() {
 }
 
 describe('fixed Grid world stack', () => {
-  it('parses native discrete addresses without geographic coordinates', () => {
-    expect(parseWorldAddress('L200-AA33')).toEqual({ level: 200, column: 370, row: 111 })
-    expect(formatWorldAddress({ level: 200, column: 370, row: 111 })).toBe('L200-AA33')
-    expect(parseWorldAddress('L250-AA33')).toBeNull()
+  it('parses an anchor and a quadrant UID, and refuses the retired pair syntax', () => {
+    expect(parseWorldAddress('EARTH:L200-2013')).toEqual({ anchor: 'EARTH', level: 200, uid: '2013' })
+    expect(formatWorldAddress({ anchor: 'EARTH', level: 200, uid: '2013' })).toBe('EARTH:L200-2013')
+    expect(parseWorldAddress('EARTH:L200')).toEqual({ anchor: 'EARTH', level: 200, uid: '' })
+    // A level that is not a scale band, and a legacy base-36 pair, are both refused.
+    expect(parseWorldAddress('EARTH:L250-2013')).toBeNull()
+    expect(parseWorldAddress('L200-5533')).toBeNull()
+    expect(parseWorldAddress('EARTH:L200-2015')).toBeNull()
   })
-  it('uses an exact 2×2 parent/child scale at each 100-level step', () => {
-    const children = childWorldAddresses('L200-AA33')
-    expect(children).toEqual(['L300-KK66', 'L300-KL66', 'L300-KK67', 'L300-KL67'])
-    expect(children.map(parentWorldAddress)).toEqual(Array(4).fill('L200-AA33'))
+  it('divides a grid into exactly four children, one quadrant digit deeper and one level finer', () => {
+    const children = childWorldAddresses('EARTH:L200-2')
+    expect(children).toEqual(['EARTH:L300-20', 'EARTH:L300-21', 'EARTH:L300-22', 'EARTH:L300-23'])
+    expect(children.map(parentWorldAddress)).toEqual(Array(4).fill('EARTH:L200-2'))
+    // Level and character move together: they are the same 2 × 2 step.
+    expect(parseWorldAddress(children[0])?.level).toBe(300)
+    expect(parentWorldAddress('EARTH:L200')).toBeNull()
   })
-  it('creates only fixed 80 × 75 flat grids inside a world stack', () => {
+  it('creates only fixed 80 × 96 flat grids inside a world stack', () => {
     const stack = createWorldStack()
-    expect(stack.format).toBe('ucode-world-stack-v3')
+    expect(stack.format).toBe('ucode-world-stack-v4')
     expect(stack.links).toEqual([])
     expect(WORLD_GRID_COLS).toBe(80)
     expect(WORLD_GRID_ROWS).toBe(96)
@@ -52,21 +59,25 @@ describe('fixed Grid world stack', () => {
   })
   it('rejects unsupported, partial, and inconsistent documents', () => {
     const stack = createWorldStack()
-    expect(() => deserializeWorldStack({ ...stack, version: 4 })).toThrow('Unsupported world stack version')
-    expect(() => deserializeWorldStack({ ...stack, activeAddress: 'L200-0000' })).toThrow('Invalid world stack document')
+    expect(() => deserializeWorldStack({ ...stack, version: 5 })).toThrow('Unsupported world stack version')
+    expect(() => deserializeWorldStack({ ...stack, activeAddress: 'EARTH:L200-0' })).toThrow('Invalid world stack document')
     expect(() => deserializeWorldStack({ ...stack, grids: [{ ...stack.grids[0], buffer: [[]] }] })).toThrow('Invalid world stack document')
   })
-  it('refuses v1 and v2 documents instead of reinterpreting or extending them', () => {
+  it('refuses legacy documents instead of reinterpreting or extending them', () => {
     expect(() => deserializeWorldStack(legacyStack())).toThrow(/adoptWorldStackV1/)
     expect(() => deserializeWorldStack({
       format: 'ucode-world-stack-v2', version: 2, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
       activeAddress: 'L200-5533', grids: [createWorldStack().grids[0]],
     })).toThrow(/adoptWorldStackV2/)
+    expect(() => deserializeWorldStack({
+      format: 'ucode-world-stack-v3', version: 3, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
+      activeAddress: 'L200-5533', grids: [createWorldStack().grids[0]], links: [],
+    })).toThrow(/adoptWorldStackV3/)
   })
   it('rejects oversized stack records before cloning buffers', () => {
     expect(() => deserializeWorldStack({
-      format: 'ucode-world-stack-v3', version: 3, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
-      activeAddress: 'L200-5533', grids: Array.from({ length: MAX_WORLD_STACK_GRIDS + 1 }, () => ({})), links: [],
+      format: 'ucode-world-stack-v4', version: 4, cols: WORLD_GRID_COLS, rows: WORLD_GRID_ROWS,
+      activeAddress: 'EARTH:L200', grids: Array.from({ length: MAX_WORLD_STACK_GRIDS + 1 }, () => ({})), links: [],
     })).toThrow(`World stack exceeds ${MAX_WORLD_STACK_GRIDS} grid limit`)
   })
 })
@@ -74,7 +85,7 @@ describe('fixed Grid world stack', () => {
 describe('v1 → v2 adoption', () => {
   it('expands every character cell into its 2 × 3 mosaic block', () => {
     const { stack, migration } = adoptWorldStackV1(legacyStack())
-    expect(stack.format).toBe('ucode-world-stack-v3')
+    expect(stack.format).toBe('ucode-world-stack-v4')
     expect(stack.links).toEqual([])
     expect(stack.cols).toBe(80)
     expect(stack.rows).toBe(96)
@@ -90,7 +101,7 @@ describe('v1 → v2 adoption', () => {
     }
 
     expect(migration).toEqual({
-      from: 'ucode-world-stack-v1', to: 'ucode-world-stack-v3', grids: 1,
+      from: 'ucode-world-stack-v1', to: 'ucode-world-stack-v4', grids: 1,
       cellsBefore: 1_000, cellsAfter: 7_680, scale: { cols: 2, rows: 3 },
     })
     expect(validateWorldStack(stack)).toBe(true)
@@ -200,10 +211,10 @@ describe('v2 → v3 adoption', () => {
     const v3 = createWorldStack()
     const v2 = { ...v3, format: 'ucode-world-stack-v2', version: 2, links: undefined }
     const { stack, migration } = adoptWorldStackV2(v2)
-    expect(stack.format).toBe('ucode-world-stack-v3')
+    expect(stack.format).toBe('ucode-world-stack-v4')
     expect(stack.links).toEqual([])
     expect(stack.grids[0].address).toBe(v3.grids[0].address)
-    expect(migration).toEqual({ from: 'ucode-world-stack-v2', to: 'ucode-world-stack-v3', grids: 1, links: 0 })
+    expect(migration).toEqual({ from: 'ucode-world-stack-v2', to: 'ucode-world-stack-v4', grids: 1, links: 0 })
     expect(deserializeWorldStack(JSON.parse(JSON.stringify(stack)))).toEqual(stack)
   })
 

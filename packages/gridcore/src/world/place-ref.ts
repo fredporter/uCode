@@ -12,7 +12,7 @@
  * @see docs/GRID_UNIVERSE_MAP_SPEC.md
  */
 import { isUid, UID_ALPHABET, UID_MAX_LENGTH } from './uid'
-import { WORLD_LEVEL_STEP } from './world-stack'
+import { WORLD_LEVEL_STEP } from './levels'
 
 /** Surface: a body's real ground. */
 export const SPACE_SURFACE = 'SUR' as const
