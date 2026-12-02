@@ -15,6 +15,9 @@ export interface TabHostOptions {
   width?: number
   height?: number
   target?: HTMLElement
+  /** Directory URL of the exported After Hours edition, mounted at P700. */
+  afterHoursUrl?: string
+  afterHoursPage?: number
 }
 
 /**
@@ -82,6 +85,8 @@ export class TabHost {
       displayMode: 'teletext',
       palette: 'teletext',
       font: 'teletext50',
+      afterHoursUrl: options.afterHoursUrl,
+      afterHoursPage: options.afterHoursPage,
     })
     this.preview = new CanvasViewport({
       width,

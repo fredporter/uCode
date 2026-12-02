@@ -4,6 +4,7 @@ import {
   TeletextSurface,
   TeletextPageProvider,
   composePageLoaders,
+  loadAfterHoursEdition,
   type AfterHoursEdition,
   type TeletextPage,
 } from '@udos/gridcore'
@@ -16,10 +17,12 @@ export interface TeletextWidgetOptions extends CanvasViewportOptions {
   /**
    * After Hours pages exported by the uCodePlus engine. Mounted at
    * `afterHoursPage` (P700 by default) beside the catalogue, which keeps
-   * P300–P310 for courses. An artwork is 80 columns wide, so mount it on an
-   * 80-column surface (`surface` or a width that yields 80 columns).
+   * P300–P310 for courses. An artwork is 80 columns wide, so a mounted edition
+   * opens the surface at 80 columns whatever the viewport width is.
    */
   afterHours?: AfterHoursEdition[]
+  /** Fetch the edition from a directory URL instead of passing the pages in. */
+  afterHoursUrl?: string
   afterHoursPage?: number
   onNavigateBack?: () => void
 }
@@ -43,8 +46,10 @@ export class TeletextWidget extends ViewportWidget {
       },
     })
 
+    const artEdition = Boolean(options.afterHours?.length || options.afterHoursUrl)
     this.surface = options.surface ?? new TeletextSurface({
-      cols: options.width ? Math.floor(options.width / 24) : 40,
+      // An After Hours artwork is 80 columns wide; the reader's default is 40.
+      cols: artEdition ? 80 : options.width ? Math.floor(options.width / 24) : 40,
       rows: options.height ? Math.floor(options.height / 24) : 25,
     })
 
@@ -63,6 +68,11 @@ export class TeletextWidget extends ViewportWidget {
           )
         : catalogue,
     )
+
+    if (options.afterHoursUrl) {
+      // Fetching is async; the catalogue serves pages until it resolves.
+      void this.mountAfterHours(options.afterHoursUrl, options.afterHoursPage ?? 700)
+    }
 
     // Wire surface changes to viewport re-render
     this.surface.onDisplayChange(() => {
@@ -84,6 +94,23 @@ export class TeletextWidget extends ViewportWidget {
   async navigateToPage(pageNumber: number): Promise<void> {
     this.numberBuffer = ''
     await this.surface.navigateTo(pageNumber)
+  }
+
+  /**
+   * Fetch a mounted edition and add it to the loader, then redraw whatever page
+   * is open. A missing edition must not break the Reader, so failures only warn.
+   */
+  private async mountAfterHours(url: string, firstPage: number): Promise<void> {
+    try {
+      const { provider } = await loadAfterHoursEdition(url, { firstPage })
+      this.surface.setPageLoader(
+        composePageLoaders(provider, this.provider.createPageLoader()),
+      )
+      const current = this.surface.getCurrentPage()
+      if (current) await this.surface.loadPage(current.page)
+    } catch (error) {
+      console.warn(`After Hours unavailable at ${url}: ${String(error)}`)
+    }
   }
 
   /** Navigate back to previous page */

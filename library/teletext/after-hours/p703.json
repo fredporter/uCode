@@ -2,7 +2,7 @@
   "version": 1,
   "task": "after-hours-teletext",
   "runner": "teletext-grid",
-  "page": 303,
+  "page": 703,
   "columns": 80,
   "rows": 24,
   "mosaic": {
@@ -27,7 +27,7 @@
           "x": 1,
           "y": 0,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -157,7 +157,7 @@
           "x": 21,
           "y": 0,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 7,
             "bg": 0,
             "mosaic": false

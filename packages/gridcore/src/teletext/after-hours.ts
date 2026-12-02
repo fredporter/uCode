@@ -46,10 +46,14 @@ export interface AfterHoursEdition {
 
 export interface AfterHoursPageEntry {
   page: number
+  /** The fixture this page was rendered from, before any renumbering. */
+  authored_page?: number
   file: string
   sha256: string
   bytes: number
   fixture_sha256: string
+  /** How many page numbers the export rewrote inside the artwork. */
+  renumbered_text?: number
 }
 
 /** The edition manifest written by uCodePlus/scripts/export_edition.py. */
@@ -60,6 +64,8 @@ export interface AfterHoursManifest {
   runner: string
   engine: { repository: string; revision: string }
   exported_at: string
+  /** The number the edition's index was exported at. */
+  page_base?: number
   columns: number
   rows: number
   pages: AfterHoursPageEntry[]
@@ -116,10 +122,15 @@ function clockFromRow(row: string): string {
 export class AfterHoursProvider {
   private readonly editions = new Map<number, AfterHoursEdition>()
   private readonly rows = new Map<number, string[]>()
+  private readonly base: number
   private readonly offset: number
 
   constructor(editions: AfterHoursEdition[], options: AfterHoursMountOptions = {}) {
-    this.offset = (options.firstPage ?? AFTER_HOURS_INDEX_PAGE) - AFTER_HOURS_INDEX_PAGE
+    // The artifacts decide their own numbering; mounting shifts from there.
+    this.base = editions.length
+      ? Math.min(...editions.map((edition) => edition.page))
+      : AFTER_HOURS_INDEX_PAGE
+    this.offset = (options.firstPage ?? this.base) - this.base
     for (const edition of editions) {
       if (this.editions.has(edition.page)) {
         throw new Error(`After Hours page ${edition.page} is declared twice`)
@@ -131,7 +142,7 @@ export class AfterHoursProvider {
 
   /** The number this collection's index is served at. */
   get indexPage(): number {
-    return AFTER_HOURS_INDEX_PAGE + this.offset
+    return this.base + this.offset
   }
 
   get pageNumbers(): number[] {
@@ -196,6 +207,48 @@ function renumberMasthead(masthead: string, mounted: number): string {
   writeField(row, SLOT_SELECTOR, SLOT_SELECTOR_WIDTH, `P${mounted}`)
   writeField(row, SLOT_PAGE, SLOT_PAGE_WIDTH, String(mounted))
   return row.join('')
+}
+
+/** How many page numbers the artwork of a fixture names. */
+
+const MANIFEST_FILE = 'manifest.json'
+
+/**
+ * Fetch an exported edition directory and build its provider.
+ *
+ * The host supplies the base URL (for example `/library/teletext/after-hours`), so
+ * the packages make no assumption about where artifacts live. Integrity is not
+ * re-checked here — `export_edition.py --check` re-renders the pages and is the
+ * gate that proves the copy still matches the engine.
+ */
+export async function loadAfterHoursEdition(
+  baseUrl: string,
+  options: AfterHoursMountOptions & { fetch?: typeof fetch } = {},
+): Promise<{ manifest: AfterHoursManifest; provider: AfterHoursProvider }> {
+  const request = options.fetch ?? fetch
+  const root = baseUrl.replace(/\/+$/, '')
+
+  const manifestResponse = await request(`${root}/${MANIFEST_FILE}`)
+  if (!manifestResponse.ok) {
+    throw new Error(`After Hours manifest unavailable at ${root}: ${manifestResponse.status}`)
+  }
+  const manifest = (await manifestResponse.json()) as AfterHoursManifest
+  if (manifest.schema !== 'ucode.teletext.edition/1') {
+    throw new Error(`unexpected After Hours edition schema: ${String(manifest.schema)}`)
+  }
+
+  const editions = await Promise.all(
+    manifest.pages.map(async (entry) => {
+      const response = await request(`${root}/${entry.file}`)
+      if (!response.ok) throw new Error(`${entry.file} unavailable: ${response.status}`)
+      return (await response.json()) as AfterHoursEdition
+    }),
+  )
+
+  return {
+    manifest,
+    provider: new AfterHoursProvider(editions, { firstPage: options.firstPage }),
+  }
 }
 
 /** Page numbers present in both collections. */

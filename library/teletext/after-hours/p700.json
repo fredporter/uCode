@@ -2,7 +2,7 @@
   "version": 1,
   "task": "after-hours-teletext",
   "runner": "teletext-grid",
-  "page": 300,
+  "page": 700,
   "columns": 80,
   "rows": 24,
   "mosaic": {
@@ -27,7 +27,7 @@
           "x": 1,
           "y": 0,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -157,7 +157,7 @@
           "x": 21,
           "y": 0,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 7,
             "bg": 0,
             "mosaic": false
@@ -2807,7 +2807,7 @@
           "x": 42,
           "y": 7,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -2937,7 +2937,7 @@
           "x": 42,
           "y": 9,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -3077,7 +3077,7 @@
           "x": 42,
           "y": 11,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -3207,7 +3207,7 @@
           "x": 42,
           "y": 13,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false
@@ -3337,7 +3337,7 @@
           "x": 42,
           "y": 15,
           "cell": {
-            "char": "3",
+            "char": "7",
             "fg": 3,
             "bg": 0,
             "mosaic": false

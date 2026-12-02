@@ -30,6 +30,7 @@ export {
   AfterHoursProvider,
   composeAfterHoursRows,
   composePageLoaders,
+  loadAfterHoursEdition,
   overlappingPages,
 } from './after-hours'
 export type {
