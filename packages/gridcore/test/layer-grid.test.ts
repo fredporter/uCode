@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CELL_DOTS,
+  LAYER_DOTS,
+  LAYER_GRID,
+  LAYER_PX,
+  MOSAIC,
+  PAGE_CELLS,
+  dotRectFitsLayer,
+  glyphFootprintDots,
+  isLayerDots,
+  isLayerGrid,
+  layerCellDotRect,
+  layerCellMosaicRect,
+  layerDotsFor,
+  layerGridFor,
+  mosaicSubCellDots,
+} from '../src/layers/layer-grid'
+
+describe('layer lattice', () => {
+  it('derives 80 × 75 sub-cells and 120 × 125 dots from a 40 × 25 page', () => {
+    expect(PAGE_CELLS).toEqual({ cols: 40, rows: 25 })
+    expect(MOSAIC).toEqual({ cols: 2, rows: 3 })
+    expect(LAYER_GRID).toEqual({ cols: 80, rows: 75 })
+    expect(CELL_DOTS).toEqual({ w: 3, h: 5 })
+    expect(LAYER_DOTS).toEqual({ cols: 120, rows: 125 })
+    expect(LAYER_PX).toEqual({ w: 480, h: 500 })
+  })
+
+  it('maps a cell to 2 × 3 sub-cells and 3 × 5 dots', () => {
+    expect(layerCellMosaicRect(0, 0)).toEqual({ x: 0, y: 0, w: 2, h: 3 })
+    expect(layerCellMosaicRect(39, 24)).toEqual({ x: 78, y: 72, w: 2, h: 3 })
+    expect(layerCellDotRect(0, 0)).toEqual({ x: 0, y: 0, w: 3, h: 5 })
+    expect(layerCellDotRect(39, 24)).toEqual({ x: 117, y: 120, w: 3, h: 5 })
+  })
+
+  it('keeps every cell inside both extents', () => {
+    for (let col = 0; col < PAGE_CELLS.cols; col++) {
+      for (let row = 0; row < PAGE_CELLS.rows; row++) {
+        const mosaic = layerCellMosaicRect(col, row)
+        expect(mosaic.x + mosaic.w).toBeLessThanOrEqual(LAYER_GRID.cols)
+        expect(mosaic.y + mosaic.h).toBeLessThanOrEqual(LAYER_GRID.rows)
+        expect(dotRectFitsLayer(layerCellDotRect(col, row))).toBe(true)
+      }
+    }
+  })
+
+  it('states that a mosaic sub-cell is fractional in dots', () => {
+    // 2 and 3 do not divide 3 and 5, so the grids are not commensurable: mosaic art
+    // is rasterised, never used to place a glyph.
+    const sub = mosaicSubCellDots()
+    expect(sub).toEqual({ w: 1.5, h: 5 / 3 })
+    expect(Number.isInteger(sub.w)).toBe(false)
+    expect(Number.isInteger(sub.h)).toBe(false)
+  })
+
+  it('sizes glyphs by their own register', () => {
+    expect(glyphFootprintDots({ width: 8, height: 8 })).toEqual({ w: 2, h: 2 })
+    expect(glyphFootprintDots({ width: 12, height: 12 })).toEqual({ w: 3, h: 3 })
+    expect(glyphFootprintDots({ width: 12, height: 20 })).toEqual({ w: 3, h: 5 })
+    expect(() => glyphFootprintDots({ width: 10, height: 10 })).toThrow(/not a whole number/)
+  })
+
+  it('recognises its own extents only', () => {
+    expect(isLayerGrid(80, 75)).toBe(true)
+    expect(isLayerGrid(80, 24)).toBe(false)
+    expect(isLayerDots(120, 125)).toBe(true)
+    expect(isLayerDots(80, 75)).toBe(false)
+  })
+
+  it('generalises to other page sizes', () => {
+    expect(layerGridFor({ cols: 40, rows: 24 })).toEqual({ cols: 80, rows: 72 })
+    expect(layerDotsFor({ cols: 40, rows: 24 })).toEqual({ cols: 120, rows: 120 })
+  })
+})
