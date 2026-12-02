@@ -155,12 +155,38 @@ and no daemon.
 - **P1** `world/uid.ts`: prefix encode/decode, truncation, `ancestor()`; round-trip at every
   length 1–10.
 - **P2** PlaceRef parse/format with anchors; reject a vertical suffix in uCode addresses.
-- **P3** Adopt the three live addresses (`L200-5533`, `L200-0A33`, `L200-0033`) with a receipt
-  naming the semantic change; migrate seeds to `rows: 96`. **Blocked on one decision:** whether
-  level or UID carries the depth, because `world-stack.ts` still implements the retired absolute
-  scheme (`column * 2 + dx`) alongside the new prefix UID, and its output can no longer be fed to
-  the decoder — `childWorldAddresses` returns strings containing `K`, which is not a UID
-  character.
+- **P3 — adoption receipt: done.** `seeds/gridcore/layers/archive/address-adoption-<stamp>/manifest.json`
+  records each live address re-rooted to the reference that contains it, derived from the seed
+  bounds and containment-checked:
+
+  | Legacy | Reference | Why |
+  | --- | --- | --- |
+  | `L200-5533` (world) | `EARTH:SUR:L200` | covers the whole surface, so it is the anchor's root |
+  | `L200-0A33` (Australia) | `EARTH:SUR:L300-3` | the south-east L300 quadrant contains it; coarsest level wins |
+  | `L200-0033` (Moon) | `MOON:SUR:L200` | a body is an **anchor**, not a level — the March note's `BODY:{planet}` |
+
+  The receipt states the loss rather than hiding it: a legacy base-36 column and row were a tile
+  index in the retired doubling scheme, so re-rooting preserves identity but not position. It
+  also records that the world tile's bounds stop at lat −60..85, so the poles are outside the
+  tile even though the anchor reaches them.
+
+- **P3 — code refit: next, and it must land in one piece.** `world-stack.ts` still speaks base-36
+  pairs, so its `childWorldAddresses` emits strings the decoder rejects. The refit is:
+
+  1. `WorldAddress` becomes `{ anchor, level, uid }`; `formatWorldAddress` emits
+     `ANCHOR:L{level}[-uid]`; `parseWorldAddress` validates anchor, level multiple of 100, and
+     `isUid`. Uniqueness is then per address string, which already carries the anchor.
+  2. `childWorldAddresses` appends one quadrant digit (four children, one step), and
+     `parentWorldAddress` drops one; both keep the level unchanged, because the level is an
+     advisory label and the UID carries the depth.
+  3. The document becomes `ucode-world-stack-v4`, with `adoptWorldStackV3` re-rooting a stack
+     that has one grid and refusing — by name — one that has several, since re-rooting many
+     grids to the same reference would collide.
+  4. uCore: the three constants become `EARTH:L200`, `EARTH:L300-3`, `MOON:L200`; the Australia
+     locator replaces its `column`/`row` scaling with the UID suffix fraction; the layer row
+     shows the anchor instead of splitting on `-`, which no longer exists.
+  5. Playwright specs name the old addresses (`browses numbered map levels…`), so they move in
+     the same commit or they will be testing strings the app no longer produces.
 - **P4** Observer-relative universe resolver over `celestial_parameters`.
 - **P5** Elevation raster dataset and sampler, feeding the existing optional cell `z` and the
   `layers/relief.ts` hillshade.

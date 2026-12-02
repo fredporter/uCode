@@ -1,0 +1,29 @@
+{
+  "schema": "ucore.world.address-adoption/1",
+  "adopted_at": "2026-12-02T09:51:37.802242+00:00",
+  "decision": "the UID carries depth; level is a scale label",
+  "loss": "A legacy base-36 column and row encoded a tile index in the retired doubling scheme, so there is no faithful translation to a position. Re-rooting keeps each tile identifiable and records that its old address no longer refers to the same thing.",
+  "adoptions": [
+    {
+      "file": "world-map.json",
+      "legacy_address": "L200-5533",
+      "reference": "EARTH:SUR:L200",
+      "reason": "covers the whole surface, so it is the root of the anchor rather than a cell in it",
+      "note": "its bounds stop at lat -60..85, so the poles are outside the tile even though the anchor reaches them"
+    },
+    {
+      "file": "region.json",
+      "legacy_address": "L200-0A33",
+      "reference": "EARTH:SUR:L300-3",
+      "reason": "the L300 quadrant 3 of EARTH contains its bounds; the coarsest level wins",
+      "note": "the tile is smaller than its quadrant, so the quadrant's extent and the tile's bounds are both kept"
+    },
+    {
+      "file": "moon.json",
+      "legacy_address": "L200-0033",
+      "reference": "MOON:SUR:L200",
+      "reason": "a body is an anchor, not a level: MOON shares the geometry of EARTH and none of its data",
+      "note": "this is what the March 2026 note's BODY:{planet} was reaching for"
+    }
+  ]
+}
