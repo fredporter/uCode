@@ -3,6 +3,7 @@ import {
   CELL_DOTS,
   LAYER_DOTS,
   LAYER_GRID,
+  LAYER_HUD_PAGE_ROWS,
   LAYER_PX,
   MOSAIC,
   PAGE_CELLS,
@@ -21,13 +22,15 @@ import {
 } from '../src/layers/layer-grid'
 
 describe('layer lattice', () => {
-  it('derives 80 × 75 sub-cells and 120 × 125 dots from a 40 × 25 page', () => {
+  it('declares an 80 × 96 canvas and 120 × 160 dots', () => {
     expect(PAGE_CELLS).toEqual({ cols: 40, rows: 25 })
     expect(MOSAIC).toEqual({ cols: 2, rows: 3 })
-    expect(LAYER_GRID).toEqual({ cols: 80, rows: 75 })
+    expect(LAYER_GRID).toEqual({ cols: 80, rows: 96 })
     expect(CELL_DOTS).toEqual({ w: 3, h: 5 })
-    expect(LAYER_DOTS).toEqual({ cols: 120, rows: 125 })
-    expect(LAYER_PX).toEqual({ w: 480, h: 500 })
+    expect(LAYER_DOTS).toEqual({ cols: 120, rows: 160 })
+    expect(LAYER_PX).toEqual({ w: 480, h: 640 })
+    // The bottom rows are reserved for a HUD, not content: 32 page rows less a 25-row page.
+    expect(LAYER_HUD_PAGE_ROWS).toBe(7)
   })
 
   it('maps a cell to 2 × 3 sub-cells and 3 × 5 dots', () => {
@@ -84,9 +87,9 @@ describe('layer lattice', () => {
   })
 
   it('recognises its own extents only', () => {
-    expect(isLayerGrid(80, 75)).toBe(true)
+    expect(isLayerGrid(80, 96)).toBe(true)
     expect(isLayerGrid(80, 24)).toBe(false)
-    expect(isLayerDots(120, 125)).toBe(true)
+    expect(isLayerDots(120, 160)).toBe(true)
     expect(isLayerDots(80, 75)).toBe(false)
   })
 

@@ -1,24 +1,27 @@
 /**
  * Layer lattice — the single derivation every layer size comes from.
  *
- * A teletext page is 40 × 25 character cells. Two lattices are derived from it,
- * and they are **not** the same grid:
+ * A **teletext page** is 40 × 25 character cells. A **layer** is the canvas a page is drawn
+ * into, and it is deliberately larger than a page: 40 × 32 cells.
  *
- *  1. **Mosaic sub-cells** — each cell is 2 × 3 sub-cells, so a layer is
- *     **80 × 75** (the teletext 2:3 dimension). This is the layout grid for mosaic
- *     art.
- *  2. **Dots** — each cell is 3 × 5 dots (12 × 20 px ÷ DOT_PX 4), so a layer is
- *     **120 × 125 dots**. This is the geometry authority: every glyph register is
- *     an integer dot rectangle (8×8 px → 2×2 dots, 12×12 → 3×3, 12×20 → 3×5), so
- *     placement maths happens here and layout survives between different cell
- *     sizes.
+ *  1. **Mosaic sub-cells** — each cell is 2 × 3 sub-cells, so the canvas is **80 × 96**.
+ *     This is the layout grid for mosaic art.
+ *  2. **Dots** — each cell is 3 × 5 dots (12 × 20 px ÷ DOT_PX 4), so the canvas is
+ *     **120 × 160 dots**. This is the geometry authority: every glyph register is an integer
+ *     dot rectangle, so placement maths happens here and layout survives between cell sizes.
  *
- * One mosaic sub-cell is therefore **1.5 × 1.67 dots** — fractional, by
- * construction, because 2 and 3 do not divide 3 and 5. Anything that mixes the two
- * grids must convert deliberately; `mosaicSubCellDots()` returns the fractions so
- * a caller cannot assume otherwise.
+ * Why 96 and not the 75 a 25-row page would give: 160 divides by both the 2-dot square pitch
+ * (80) and the 10-dot super-cell pitch (16), while 125 divides by neither — the canvas could
+ * not be tiled by either register. 80 × 96 also carries four clean 2 × 2 halvings where 75
+ * carried none, and it grows the canvas without invalidating a single existing cell. The
+ * bottom 7–8 rows are reserved for a HUD or legend below a 24–25 row page, which is exactly
+ * why the canvas is no longer derived from the page.
  *
- * @see docs/GRID_CELL_ALGEBRA.md
+ * One mosaic sub-cell is therefore **1.5 × 1.67 dots** — fractional, by construction, because
+ * 2 and 3 do not divide 3 and 5. Anything that mixes the two grids must convert deliberately;
+ * `mosaicSubCellDots()` returns the fractions so a caller cannot assume otherwise.
+ *
+ * @see docs/GRID_UNIVERSE_MAP_SPEC.md
  */
 import {
   DOT_PX,
@@ -44,17 +47,24 @@ export const CELL_DOTS = {
   h: registerDotsH(TALL_CELL),
 } as const
 
-/** Layer size in mosaic sub-cells — the teletext 2:3 dimension: 80 × 75. */
-export const LAYER_GRID = {
-  cols: PAGE_CELLS.cols * MOSAIC.cols,
-  rows: PAGE_CELLS.rows * MOSAIC.rows,
-} as const
+/**
+ * Canvas size in mosaic sub-cells: 40 × 32 page cells at a 2 × 3 mosaic.
+ *
+ * Declared, not derived from a page size — see the header. This is the singular grid.
+ */
+export const LAYER_GRID = { cols: 80, rows: 96 } as const
 
-/** Layer size in dots — the geometry authority: 120 × 125. */
-export const LAYER_DOTS = {
-  cols: PAGE_CELLS.cols * CELL_DOTS.w,
-  rows: PAGE_CELLS.rows * CELL_DOTS.h,
-} as const
+/** Canvas size in dots — the geometry authority: 120 × 160. */
+export const LAYER_DOTS = { cols: 120, rows: 160 } as const
+
+/** Page rows a teletext page occupies at the top of the canvas. */
+export const LAYER_CONTENT_PAGE_ROWS = PAGE_CELLS.rows
+
+/**
+ * Reserved HUD/legend rows below content: 7 beside a 25-row page, 8 beside a 24-row one.
+ * Reserved rather than spare — a surface may not draw content here.
+ */
+export const LAYER_HUD_PAGE_ROWS = LAYER_GRID.rows / MOSAIC.rows - LAYER_CONTENT_PAGE_ROWS
 
 /** Layer size in device pixels at DOT_PX. */
 export const LAYER_PX = {

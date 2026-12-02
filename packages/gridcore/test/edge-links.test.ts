@@ -14,8 +14,8 @@ describe('edge geometry', () => {
   it('spans rows on horizontal edges and columns on vertical ones', () => {
     expect(edgeLength('north', grid)).toBe(80)
     expect(edgeLength('south', grid)).toBe(80)
-    expect(edgeLength('east', grid)).toBe(75)
-    expect(edgeLength('west', grid)).toBe(75)
+    expect(edgeLength('east', grid)).toBe(96)
+    expect(edgeLength('west', grid)).toBe(96)
   })
 
   it('pairs each edge with its opposite', () => {
@@ -45,12 +45,12 @@ describe('edge link validation', () => {
   })
 
   it('rejects an offset that leaves no shared edge', () => {
-    // East/west edges are 75 rows long, so an offset of 75 shares nothing.
-    expect(validateEdgeLink({ ...eastWest, offset: 75 }, grid, layers)).toEqual([
-      'offset 75 leaves no shared edge (length 75)',
+    // East/west edges span the 96 rows, so an offset of 96 shares nothing.
+    expect(validateEdgeLink({ ...eastWest, offset: 96 }, grid, layers)).toEqual([
+      'offset 96 leaves no shared edge (length 96)',
     ])
-    expect(validateEdgeLink({ ...eastWest, offset: 74 }, grid, layers)).toEqual([])
-    expect(validateEdgeLink({ ...eastWest, offset: -74 }, grid, layers)).toEqual([])
+    expect(validateEdgeLink({ ...eastWest, offset: 95 }, grid, layers)).toEqual([])
+    expect(validateEdgeLink({ ...eastWest, offset: -95 }, grid, layers)).toEqual([])
   })
 
   it('rejects an edge used by two links', () => {

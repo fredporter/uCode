@@ -9,7 +9,7 @@
     "lonMax": 180
   },
   "cols": 80,
-  "rows": 75,
+  "rows": 96,
   "layers": [
     {
       "id": "terrain",

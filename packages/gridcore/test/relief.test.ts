@@ -16,7 +16,7 @@ function slopeMap(step = 200): LayerMap {
     projection: 'equirectangular',
     bounds: { latMin: -10, latMax: 10, lonMin: -10, lonMax: 10 },
     cols: 80,
-    rows: 75,
+    rows: 96,
     layers: [{ id: 'terrain', name: 'Terrain', colour: 2, cells }],
   }
 }

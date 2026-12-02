@@ -21,11 +21,11 @@ function v1Map(): LayerMap {
 }
 
 describe('layer map grid', () => {
-  it('pins maps to 80 × 75', () => {
-    expect(LAYER_MAP_GRID).toEqual({ cols: 80, rows: 75 })
-    expect(isLayerMapGrid({ cols: 80, rows: 75 })).toBe(true)
+  it('pins maps to 80 × 96', () => {
+    expect(LAYER_MAP_GRID).toEqual({ cols: 80, rows: 96 })
+    expect(isLayerMapGrid({ cols: 80, rows: 96 })).toBe(true)
     expect(isLayerMapGrid({ cols: 40, rows: 25 })).toBe(false)
-    expect(() => assertLayerMapGrid(v1Map())).toThrow(/the layer grid is 80×75/)
+    expect(() => assertLayerMapGrid(v1Map())).toThrow(/the layer grid is 80×96/)
   })
 })
 
@@ -33,7 +33,7 @@ describe('v1 → v2 layer map adoption', () => {
   it('expands each sextant cell into single-dot cells', () => {
     const { map, migration } = adoptLayerMapV1(v1Map())
     expect(map.cols).toBe(80)
-    expect(map.rows).toBe(75)
+    expect(map.rows).toBe(96)
     expect(assertLayerMapGrid(map)).toBeUndefined()
 
     const cells = map.layers[0].cells
@@ -81,7 +81,7 @@ function v2Map(): LayerMap {
     projection: 'equirectangular',
     bounds: { latMin: -10, latMax: 10, lonMin: -10, lonMax: 10 },
     cols: 80,
-    rows: 75,
+    rows: 96,
     layers: [{
       id: 'terrain',
       name: 'Terrain',
@@ -121,7 +121,7 @@ describe('v2 → v3 layer map adoption', () => {
   it('refuses v1, a v3 document, and one that is not pinned to the grid', () => {
     expect(() => adoptLayerMapV2(v1Map())).toThrow(/adoptLayerMapV1/)
     expect(() => adoptLayerMapV2({ ...v2Map(), format: LAYER_MAP_FORMAT })).toThrow(/Unsupported layer map format/)
-    expect(() => adoptLayerMapV2({ ...v2Map(), cols: 40, rows: 25 })).toThrow(/80×75/)
+    expect(() => adoptLayerMapV2({ ...v2Map(), cols: 40, rows: 25 })).toThrow(/80×96/)
   })
 })
 

@@ -19,7 +19,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 SEEDS = REPO / "seeds" / "gridcore"
 MIRROR = REPO.parent / "uCore" / "frontend-vue" / "src" / "grid-core" / "seeds"
 
-LAYER_COLS, LAYER_ROWS = 80, 75
+LAYER_COLS, LAYER_ROWS = 80, 96
 EXPECTED_FORMATS = {
     "layer-map": "ucode-layer-map-v3",
     "grid-seed": "ucode-grid-seed-v1",

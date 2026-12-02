@@ -37,7 +37,7 @@ describe('fixed Grid world stack', () => {
     expect(stack.format).toBe('ucode-world-stack-v3')
     expect(stack.links).toEqual([])
     expect(WORLD_GRID_COLS).toBe(80)
-    expect(WORLD_GRID_ROWS).toBe(75)
+    expect(WORLD_GRID_ROWS).toBe(96)
     expect(stack.grids[0].buffer).toHaveLength(WORLD_GRID_ROWS)
     expect(stack.grids[0].buffer[0]).toHaveLength(WORLD_GRID_COLS)
     expect(validateWorldStack(stack)).toBe(true)
@@ -77,8 +77,8 @@ describe('v1 → v2 adoption', () => {
     expect(stack.format).toBe('ucode-world-stack-v3')
     expect(stack.links).toEqual([])
     expect(stack.cols).toBe(80)
-    expect(stack.rows).toBe(75)
-    expect(stack.grids[0].buffer).toHaveLength(75)
+    expect(stack.rows).toBe(96)
+    expect(stack.grids[0].buffer).toHaveLength(96)
     expect(stack.grids[0].buffer[0]).toHaveLength(80)
 
     // A at cell (0,0) fills sub-cells (0..1, 0..2); Z at (39,24) fills (78..79, 72..74).
@@ -91,7 +91,7 @@ describe('v1 → v2 adoption', () => {
 
     expect(migration).toEqual({
       from: 'ucode-world-stack-v1', to: 'ucode-world-stack-v3', grids: 1,
-      cellsBefore: 1_000, cellsAfter: 6_000, scale: { cols: 2, rows: 3 },
+      cellsBefore: 1_000, cellsAfter: 7_680, scale: { cols: 2, rows: 3 },
     })
     expect(validateWorldStack(stack)).toBe(true)
   })
