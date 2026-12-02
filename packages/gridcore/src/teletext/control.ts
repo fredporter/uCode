@@ -4,7 +4,7 @@
 // teletext character set. They set state (colour, double-height, flash,
 // graphics mode) and do not advance the cursor.
 
-import { patternToChar } from "../seeds";
+import { patternToChar } from "../seeds/render-seed";
 
 // Alphanumeric foreground colours (0x00-0x07)
 export const ALPHA_BLACK = 0x00;

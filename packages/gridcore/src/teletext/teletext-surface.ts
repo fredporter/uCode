@@ -6,11 +6,16 @@ import {
   SEPARATED_GRAPHICS,
   STEADY,
 } from "./control";
+import { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "./page";
 
 // ── Constants ─────────────────────────────────────────────────────
+//
+// The page geometry is a leaf constant (`./page`) so layer-grid can measure a
+// page without importing this interpreter. Re-exported here to keep the
+// teletext surface's public API unchanged.
 
-export const DEFAULT_TELETEXT_COLS = 40;
-export const DEFAULT_TELETEXT_ROWS = 25;
+export { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "./page";
+
 
 // ── Types ─────────────────────────────────────────────────────────
 

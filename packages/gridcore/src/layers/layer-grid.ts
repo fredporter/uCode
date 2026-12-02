@@ -27,7 +27,7 @@ import {
   registerDotsW,
   type DotRect,
 } from "../coordinates/dot"
-import { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "../teletext/teletext-surface"
+import { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "../teletext/page"
 
 /** Mosaic subdivision of one character cell. */
 export const MOSAIC = { cols: 2, rows: 3 } as const

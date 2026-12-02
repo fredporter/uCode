@@ -1,5 +1,5 @@
 import type { Cell } from "../geometry/cell";
-import { charToPattern } from "../seeds";
+import { charToPattern } from "../seeds/render-seed";
 import { createEmptyBlock2x3, type Block2x3 } from "./block2x3";
 
 /** Convert a 6-bit mosaic pattern to a Block2x3. */

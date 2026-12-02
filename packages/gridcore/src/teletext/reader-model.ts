@@ -5,7 +5,7 @@
 // separate "control-code interpreter" model; unification is E2-E4.
 // ────────────────────────────────────────────────────────────────────
 
-import { patternToChar } from "../seeds";
+import { patternToChar } from "../seeds/render-seed";
 import { segmentGraphemes } from "../characters/grapheme";
 
 // ── Constants ─────────────────────────────────────────────────────

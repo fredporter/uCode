@@ -1,43 +1,28 @@
-import type { OutputLine } from '../terminal/terminal-surface'
 import type { TeletextPage } from '../teletext/teletext-surface'
 import { PythonProcessBridge, type PythonBridgeOptions } from './python-process-bridge'
+import type {
+  BridgeMode,
+  CommandDispatcher,
+  CommandResult,
+  GridState,
+  RuntimeBridgeOptions,
+} from './types'
 
 // ── Types ─────────────────────────────────────────────────────────
+//
+// The contract types live in `./types` so the process bridge can describe the
+// commands it dispatches without importing this module, which imports it.
+// Re-exported here because `@udos/gridcore` publishes them from this entry.
 
-export type BridgeMode = 'in-process' | 'websocket' | 'mock'
-
-export interface BridgeMessage {
-  type: 'command' | 'output' | 'teletext-load' | 'teletext-page' | 'error'
-  payload: unknown
-}
-
-export interface CommandResult {
-  output: string | string[] | OutputLine[]
-  teletextPage?: number
-}
-
-export interface GridStateCell {
-  char: string
-  fg: string | number
-  bg: string | number
-}
-
-export interface GridState {
-  width: number
-  height: number
-  cells: GridStateCell[][]
-}
-
-export type CommandDispatcher = (command: string) => CommandResult | Promise<CommandResult>
-
-export interface RuntimeBridgeOptions {
-  mode?: BridgeMode
-  dispatcher?: CommandDispatcher
-  /** Optional teletext page loader for in-process/mock mode. */
-  teletextLoader?: (page: number) => TeletextPage | Promise<TeletextPage | null> | null
-}
-
-// R// R// R// R// R// R// R// R// R// R// R// R// R// R// R// RridgeOptions }
+export type {
+  BridgeMessage,
+  BridgeMode,
+  CommandDispatcher,
+  CommandResult,
+  GridState,
+  GridStateCell,
+  RuntimeBridgeOptions,
+} from './types'
 
 // ── Default in-process dispatcher ────────────────────────────────
 

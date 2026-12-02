@@ -10,7 +10,7 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { delimiter, dirname, join } from 'path'
 import { existsSync } from 'fs'
-import type { CommandDispatcher, CommandResult, GridState } from './runtime-bridge'
+import type { CommandDispatcher, CommandResult, GridState } from './types'
 import type { TeletextPage } from '../teletext/teletext-surface'
 
 export interface PythonBridgeOptions {
