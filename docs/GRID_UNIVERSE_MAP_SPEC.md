@@ -140,6 +140,18 @@ what is above the observer, using parameters the canon already holds
 `celestial_parameters`). The host supplies clock and location; this spec adds no second clock
 and no daemon.
 
+**Implemented** as `world/sky.ts` (`uCode`): `skyAt({ place, time, extent?, planets? })` returns
+the observer's latitude, longitude and canvas cell, the sun's declination, hour angle, altitude,
+azimuth and whether it is day, and the moon's age, illuminated fraction and phase. `time` is a
+parameter — the module never reads a clock — so a report is reproducible from its inputs.
+
+The sun is a mean-solar-time model (no equation of time), good to a fraction of a degree; the moon
+is measured from a real new-moon epoch. **Planets report a period derived from their semi-major
+axis, and no position**, because a position needs orbital elements the dataset does not carry.
+That is recorded in the report itself (`position: 'requires orbital elements the dataset does not
+carry'`) rather than papered over with an invented longitude — and it is a concrete entry for the
+dataset work in P5.
+
 ## 6. What this supersedes
 
 | Document | Claim it made | Now |
@@ -187,7 +199,8 @@ and no daemon.
      shows the anchor instead of splitting on `-`, which no longer exists.
   5. Playwright specs name the old addresses (`browses numbered map levels…`), so they move in
      the same commit or they will be testing strings the app no longer produces.
-- **P4** Observer-relative universe resolver over `celestial_parameters`.
+- **P4 — observer universe: done.** `world/sky.ts` resolves sun, moon and day/night from a place and
+  a supplied time; planet *positions* wait on orbital elements (see §5).
 - **P5** Elevation raster dataset and sampler, feeding the existing optional cell `z` and the
-  `layers/relief.ts` hillshade.
+  `layers/relief.ts` hillshade. Orbital elements belong in the same gathering pass.
 
