@@ -82,10 +82,15 @@ describe('resolution', () => {
     expect(span('5533112233')).toBeCloseTo(360 / 1_048_576, 9)
   })
 
-  it('halfes the extent with each level', () => {
+  it('only knows an extent for L200, because a deeper level is whichever quadrant the UID picks', () => {
     expect(levelExtent(200)).toEqual({ lonMin: -180, lonMax: 180, latMin: -90, latMax: 90 })
-    expect(levelExtent(300)).toEqual({ lonMin: -90, lonMax: 90, latMin: -45, latMax: 45 })
-    expect(levelExtent(400)).toEqual({ lonMin: -45, lonMax: 45, latMin: -22.5, latMax: 22.5 })
+    // A tidy 360/2^n box here would have put every L300 address in the north-east quadrant,
+    // which excludes Australia (lon 110-155).
+    expect(() => levelExtent(300)).toThrow(/quadrant of L200/)
+    expect(() => decodeUid('5', { level: 300 })).toThrow(/pass it explicitly/)
+    // With the parent tile supplied, a deep address decodes normally.
+    const australia = { lonMin: 110, lonMax: 155, latMin: -45, latMax: -10 }
+    expect(decodeUid('5', { level: 300, extent: australia }).bounds.lonMin).toBeGreaterThanOrEqual(110)
   })
 
   it('refuses a level that is not a scale band, and L100 without an extent', () => {

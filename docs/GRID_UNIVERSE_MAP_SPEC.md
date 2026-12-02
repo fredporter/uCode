@@ -93,6 +93,12 @@ UID that simply claims eight fractal steps of detail.
 `(x, y)` → `col`/`row` in the 80 × 96 grid → `dotX`/`dotY` in the 120 × 160 dot grid →
 lon/lat. It is a pure function: no clock, no network, no registry lookup.
 
+**A level's extent belongs to its tile, not to the level.** Only L200 — a body's surface — has
+an extent the level alone determines. At L300 and deeper the extent is one quadrant of the
+parent, and the UID's first step chooses which, so deriving it as `360 / 2ⁿ` silently files
+every deep address in the north-east quadrant and excludes, for one, Australia (lon 110–155).
+`levelExtent` therefore answers for L200 only and requires the tile's bounds at any depth.
+
 **Two invariants that keep it honest:**
 
 - **Length is precision, and precision is not accuracy.** A ten-character UID resolves to ~38 m
@@ -143,7 +149,11 @@ and no daemon.
   length 1–10.
 - **P2** PlaceRef parse/format with anchors; reject a vertical suffix in uCode addresses.
 - **P3** Adopt the three live addresses (`L200-5533`, `L200-0A33`, `L200-0033`) with a receipt
-  naming the semantic change; migrate seeds to `rows: 96`.
+  naming the semantic change; migrate seeds to `rows: 96`. **Blocked on one decision:** whether
+  level or UID carries the depth, because `world-stack.ts` still implements the retired absolute
+  scheme (`column * 2 + dx`) alongside the new prefix UID, and its output can no longer be fed to
+  the decoder — `childWorldAddresses` returns strings containing `K`, which is not a UID
+  character.
 - **P4** Observer-relative universe resolver over `celestial_parameters`.
 - **P5** Elevation raster dataset and sampler, feeding the existing optional cell `z` and the
   `layers/relief.ts` hillshade.

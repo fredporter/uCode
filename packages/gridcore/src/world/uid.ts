@@ -93,7 +93,17 @@ export interface UidDecode {
   dot: { x: number; y: number }
 }
 
-/** The extent a level covers on a body, 360° × 180° at L200 and halving each step. */
+/**
+ * The extent a level covers, when the level alone is enough to say so.
+ *
+ * Only L200 has an extent independent of its address: a body's surface. At L300 and deeper the
+ * extent is one quadrant of the parent, and **which** quadrant is chosen by the UID — so the
+ * extent cannot be computed from the level alone. Passing it is the caller's job.
+ *
+ * This used to return a tidy `360 / 2^halvings` box, which silently asserted that every deep
+ * address sits in the north-east quadrant: it put L300 at lon −90..90 and therefore excluded
+ * Australia (lon 110–155), one of the addresses that actually needs adopting.
+ */
 export function levelExtent(level: number): Extent {
   if (!Number.isInteger(level) || level % WORLD_LEVEL_STEP !== 0) {
     throw new Error(`level must be a multiple of ${WORLD_LEVEL_STEP}`)
@@ -101,10 +111,13 @@ export function levelExtent(level: number): Extent {
   if (level < FIRST_SURFACE_LEVEL) {
     throw new Error(`L${level} is the system band and has no single surface extent; pass one explicitly`)
   }
-  const halvings = (level - FIRST_SURFACE_LEVEL) / WORLD_LEVEL_STEP
-  const lonSpan = 360 / 2 ** halvings
-  const latSpan = lonSpan / 2
-  return { lonMin: -lonSpan / 2, lonMax: lonSpan / 2, latMin: -latSpan / 2, latMax: latSpan / 2 }
+  if (level > FIRST_SURFACE_LEVEL) {
+    throw new Error(
+      `L${level} is one quadrant of L${level - WORLD_LEVEL_STEP}; its extent comes from the parent ` +
+      `tile that the UID selects, so pass it explicitly`,
+    )
+  }
+  return { lonMin: -180, lonMax: 180, latMin: -90, latMax: 90 }
 }
 
 /**
