@@ -5,9 +5,9 @@
   "runner": "teletext-grid",
   "engine": {
     "repository": "uCodePlus",
-    "revision": "dcb8475"
+    "revision": "f4cc964"
   },
-  "exported_at": "2026-12-02T05:43:34.359545+00:00",
+  "exported_at": "2026-12-02T05:55:39.781352+00:00",
   "page_base": 700,
   "columns": 80,
   "rows": 24,
@@ -27,7 +27,7 @@
       "file": "p701.json",
       "sha256": "71b3fcb92bd47d5db405d9373b53bbf6c7974999f25da3d510030edde21084b6",
       "bytes": 45111,
-      "fixture_sha256": "4828e685395e1cdc30c97861f1b8fc76659fddd4deb3a27874be00dc5e4a4d9f",
+      "fixture_sha256": "b1f44a3a9b655714b972eba8b9868bbcf4029863f1a2b6c635cec93f7632e7a6",
       "renumbered_text": 2
     },
     {
@@ -36,7 +36,7 @@
       "file": "p702.json",
       "sha256": "f9086290920fe4028b9d56390f50246a2c3449f581d6f5921ebd0f9fef952992",
       "bytes": 54310,
-      "fixture_sha256": "59e52905c73a1a19e9d2905aa67b34d8dda6a2a00e305f4a05e59393066f88bf",
+      "fixture_sha256": "3fe13e7ad8b65865beeeb7d183637fe69cbe69aff52eeafbfddc82cbec17e81f",
       "renumbered_text": 2
     },
     {
