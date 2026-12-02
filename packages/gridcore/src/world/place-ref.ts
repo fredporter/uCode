@@ -11,7 +11,7 @@
  *
  * @see docs/GRID_UNIVERSE_MAP_SPEC.md
  */
-import { isUid, UID_ALPHABET } from './uid'
+import { isUid, UID_ALPHABET, UID_MAX_LENGTH } from './uid'
 import { WORLD_LEVEL_STEP } from './world-stack'
 
 /** Surface: a body's real ground. */
@@ -30,7 +30,7 @@ export interface PlaceRef {
 }
 
 const ANCHOR = /^[A-Z]{2,8}$/
-const SHAPE = /^([A-Za-z]{2,8}):([A-Za-z]{3}):L(\d+)-(.+)$/
+const SHAPE = /^([A-Za-z]{2,8}):([A-Za-z]{3}):L(\d+)(?:-(.*))?$/
 
 /** Why this string is not a PlaceRef, or null when it is one. */
 export function placeRefProblem(value: string): string | null {
@@ -41,7 +41,8 @@ export function placeRefProblem(value: string): string | null {
   }
   const match = SHAPE.exec(trimmed)
   if (!match) return 'expected ANCHOR:SPACE:L{level}-{uid}'
-  const [, anchor, space, levelText, uid] = match
+  const [, anchor, space, levelText, uidText] = match
+  const uid = uidText ?? ''
   if (!ANCHOR.test(anchor)) return `anchor ${JSON.stringify(anchor)} must be 2-8 uppercase letters`
   if (!SPACES.includes(space as Space)) return `space ${JSON.stringify(space)} must be one of ${SPACES.join(', ')}`
   const level = Number(levelText)
@@ -51,8 +52,8 @@ export function placeRefProblem(value: string): string | null {
   if (!isUid(uid)) {
     const offending = Array.from(uid).find((character) => !UID_ALPHABET.includes(character))
     return offending
-      ? `UID character ${JSON.stringify(offending)} is outside ${UID_ALPHABET}; G-Z cannot carry whole fractal steps`
-      : `UID must be 1..10 characters, given ${uid.length}`
+      ? `UID character ${JSON.stringify(offending)} is not a quadrant digit; the UID uses ${UID_ALPHABET} only`
+      : `UID must be 0..${UID_MAX_LENGTH} characters, given ${uid.length}`
   }
   return null
 }
@@ -60,13 +61,13 @@ export function placeRefProblem(value: string): string | null {
 /** Parse, or null when the string is not a PlaceRef. */
 export function parsePlaceRef(value: string): PlaceRef | null {
   if (placeRefProblem(value) !== null) return null
-  const [, anchor, space, levelText, uid] = SHAPE.exec(value.trim())!
-  return { anchor, space: space as Space, level: Number(levelText), uid }
+  const [, anchor, space, levelText, uidText] = SHAPE.exec(value.trim())!
+  return { anchor, space: space as Space, level: Number(levelText), uid: uidText ?? '' }
 }
 
-/** Format, refusing to produce a string that would not parse. */
+/** Format, refusing to produce a string that would not parse. An empty UID is the root. */
 export function formatPlaceRef(ref: PlaceRef): string {
-  const value = `${ref.anchor}:${ref.space}:L${ref.level}-${ref.uid}`
+  const value = `${ref.anchor}:${ref.space}:L${ref.level}${ref.uid ? `-${ref.uid}` : ''}`
   const problem = placeRefProblem(value)
   if (problem !== null) throw new Error(`invalid PlaceRef: ${problem}`)
   return value

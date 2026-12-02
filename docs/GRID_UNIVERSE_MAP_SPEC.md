@@ -60,34 +60,41 @@ also drops the world seed's habit of omitting the poles.
 
 ## 3. The address and the UID
 
-    PlaceRef := ANCHOR ':' SPACE ':' 'L' LEVEL '-' UID
+    PlaceRef := ANCHOR ':' SPACE ':' 'L' LEVEL [ '-' UID ]
     ANCHOR   := 'EARTH' | 'GAME' | ...            (extensible, uppercase)
     SPACE    := 'SUR' | 'VRT'                     (surface / virtual)
     LEVEL    := 100 | 200 | ... | 800             (scale; 2×2 fractal step)
-    UID      := [0-9A-F]{1,10}                    (prefix code; shorter = coarser)
+    UID      := [0-3]{0,20}                       (prefix code; empty = the root)
 
-The alphabet is sixteen characters, not thirty-six. Whole-step truncation needs exactly four
-bits per character (two per axis), and a base-36 digit carries 5.17 bits — enough to cut the
-fractal path mid-step, so truncation would stop meaning "the enclosing area". `G`–`Z` are
-therefore not valid UID characters; a legacy address that contains them is adopted in P3 rather
-than reinterpreted.
+**The UID carries the depth, and one character is one fractal step.** Each character is a
+quadrant — `0` north-west, `1` north-east, `2` south-west, `3` south-east, bits ordered
+`y * 2 + x` — so appending a character descends one level, dropping the last climbs to the
+parent, and a level step (+100), a character and a 2 × 2 quadrant are the *same unit*.
 
-**One base-36 character carries 4 bits = 2 bits per axis = two fractal steps.** So each
-character divides each axis by 4, and a UID's length is exactly its precision. At L200
-(planet scale, 360° across):
+That is why the alphabet is four characters and not sixteen or thirty-six. A wider alphabet is
+denser, but one glyph would span more than one step, so a single 2 × 2 step could not be written
+and the level ladder and the UID ladder would disagree about what one step is.
+
+**An empty UID is the root**: the whole of the level's extent, which is how a body's surface is
+named before any subdivision — `EARTH:SUR:L200`.
+
+At L200 (a planet's surface, 360° across), each character halves the cell:
 
 | UID length | Per-axis divisions | Cell span |
 | --- | --- | --- |
-| 1 | 4 | ≈ 90° |
-| 3 | 64 | ≈ 5.6° (~625 km) |
-| 5 | 1,024 | ≈ 0.35° (~39 km) |
-| 6 | 4,096 | ≈ 0.088° (~9.8 km) |
-| 8 | 65,536 | ≈ 0.0055° (~610 m) |
-| 10 | 1,048,576 | ≈ 0.00034° (~38 m) |
+| 0 (root) | 1 | 360° |
+| 1 | 2 | 180° |
+| 3 | 8 | 45° |
+| 5 | 32 | 11.25° (~1,250 km) |
+| 6 | 64 | 5.6° (~625 km) |
+| 8 | 256 | 1.41° (~156 km) |
+| 10 | 1,024 | 0.35° (~39 km) |
+| 20 | 1,048,576 | 0.00034° (~38 m) |
 
-Truncating a UID yields its ancestor. There is no fixed field width, so there is no headroom
-wall: precision is expressed by stopping early, and `L200-5533` is a legitimate four-character
-UID that simply claims eight fractal steps of detail.
+There is no fixed field width, so there is no headroom wall: precision is expressed by stopping
+early, and detail beyond a level's reach comes from a deeper level rather than a longer UID.
+Legacy strings such as `L200-5533` are **not** UIDs — `5` is not a quadrant — and are adopted in
+P3 rather than reinterpreted.
 
 **Decoding returns, in this order:** anchor and space → level extent → de-interleaved
 `(x, y)` → `col`/`row` in the 80 × 96 grid → `dotX`/`dotY` in the 120 × 160 dot grid →
