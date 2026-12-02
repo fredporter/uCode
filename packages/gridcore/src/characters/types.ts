@@ -22,7 +22,7 @@ export interface GlyphRef {
   grapheme?: Grapheme;
   family?: string;
   metrics: GlyphMetrics;
-  tags?: string[];
+  tags: string[];
 }
 
 export interface MosaicPattern {
