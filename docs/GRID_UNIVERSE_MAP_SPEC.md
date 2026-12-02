@@ -64,7 +64,13 @@ also drops the world seed's habit of omitting the poles.
     ANCHOR   := 'EARTH' | 'GAME' | ...            (extensible, uppercase)
     SPACE    := 'SUR' | 'VRT'                     (surface / virtual)
     LEVEL    := 100 | 200 | ... | 800             (scale; 2×2 fractal step)
-    UID      := [0-9A-Z]{1,10}                    (prefix code; shorter = coarser)
+    UID      := [0-9A-F]{1,10}                    (prefix code; shorter = coarser)
+
+The alphabet is sixteen characters, not thirty-six. Whole-step truncation needs exactly four
+bits per character (two per axis), and a base-36 digit carries 5.17 bits — enough to cut the
+fractal path mid-step, so truncation would stop meaning "the enclosing area". `G`–`Z` are
+therefore not valid UID characters; a legacy address that contains them is adopted in P3 rather
+than reinterpreted.
 
 **One base-36 character carries 4 bits = 2 bits per axis = two fractal steps.** So each
 character divides each axis by 4, and a UID's length is exactly its precision. At L200
