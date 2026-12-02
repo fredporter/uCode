@@ -1,5 +1,5 @@
 {
-  "format": "ucode-layer-map-v2",
+  "format": "ucode-layer-map-v3",
   "name": "World Map",
   "projection": "equirectangular",
   "bounds": {

@@ -1,5 +1,5 @@
 {
-  "format": "ucode-layer-map-v2",
+  "format": "ucode-layer-map-v3",
   "name": "Moon",
   "projection": "equirectangular",
   "bounds": {

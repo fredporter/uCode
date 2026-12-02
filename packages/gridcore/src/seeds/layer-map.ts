@@ -13,6 +13,7 @@
  * @see load-layer-map.ts
  */
 import { LAYER_GRID, MOSAIC } from "../layers/layer-grid"
+import type { BlendMode } from "../layers/LayerComposer"
 
 /** Geographic bounds of the map (equirectangular projection). */
 export interface LayerMapBounds {
@@ -34,6 +35,14 @@ export interface LayerMapCell {
   fg?: number;
   /** Optional background colour override (palette index 0-7). */
   bg?: number;
+  /**
+   * Elevation in metres above the map's datum, for relief shading and collision.
+   *
+   * Optional rather than defaulted to 0: a map that was never surveyed and a map surveyed
+   * flat are different facts, and a v2 document must not gain a `z` it never had by being
+   * written out again.
+   */
+  z?: number;
 }
 
 /** A named layer of sparse cells. */
@@ -42,10 +51,35 @@ export interface LayerMapLayer {
   name: string;
   /** Default palette colour for this layer's cells. */
   colour: number;
+  /**
+   * Presentation state. A seed may omit all of it, in which case the composer's defaults
+   * apply; an edited project carries it so a saved map reopens looking like it was left.
+   */
+  visible?: boolean;
+  opacity?: number;
+  blendMode?: BlendMode;
+  locked?: boolean;
   cells: LayerMapCell[];
 }
 
-/** A layer map document (ucode-layer-map-v1). */
+/**
+ * The current layer map format. v3 adds optional per-cell elevation.
+ *
+ * Unlike the world stack, a layer map carries no separate `version` field: the format
+ * string is the discriminator, which is why every adoption below rewrites it.
+ */
+export const LAYER_MAP_FORMAT = 'ucode-layer-map-v3' as const
+
+/** Elevation accepted on a cell, in metres. Mariana Trench to Everest, with headroom. */
+export const ELEVATION_LIMITS = { min: -11_000, max: 9_000 } as const
+
+/**
+ * A layer map document.
+ *
+ * v1 was 40 × 25 character cells, v2 pinned 80 × 75 sub-cells, and v3 adds `z`. Earlier
+ * documents are adopted, never reinterpreted — see `adoptLayerMapV1` and
+ * `adoptLayerMapV2`.
+ */
 export interface LayerMap {
   format: string;
   name: string;
@@ -56,17 +90,28 @@ export interface LayerMap {
   layers: LayerMapLayer[];
 }
 
-/** Predicate: is this a valid ucode-layer-map-v1 document? */
+/** Is this elevation usable on a cell? */
+export function isElevation(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) &&
+    value >= ELEVATION_LIMITS.min && value <= ELEVATION_LIMITS.max
+}
+
+/** Predicate: is this a valid ucode-layer-map-v3 document? */
 export function isLayerMap(value: unknown): value is LayerMap {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== 'object' || value === null) return false;
   const map = value as Partial<LayerMap>;
-  return (
-    map.format === "ucode-layer-map-v2" &&
-    typeof map.cols === "number" &&
-    typeof map.rows === "number" &&
-    isLayerMapGrid(map as Pick<LayerMap, "cols" | "rows">) &&
-    Array.isArray(map.layers) &&
-    !!map.bounds
+  if (
+    map.format !== LAYER_MAP_FORMAT ||
+    typeof map.cols !== 'number' ||
+    typeof map.rows !== 'number' ||
+    !isLayerMapGrid(map as Pick<LayerMap, 'cols' | 'rows'>) ||
+    !Array.isArray(map.layers) ||
+    !map.bounds
+  ) return false;
+  // Elevation is checked where it appears, so a document cannot smuggle a NaN or a
+  // 40,000 m summit into a seed that a renderer will treat as real.
+  return map.layers.every(layer =>
+    Array.isArray(layer.cells) && layer.cells.every(cell => cell.z === undefined || isElevation(cell.z)),
   );
 }
 
@@ -109,6 +154,17 @@ export function isLayerMapGrid(map: Pick<LayerMap, 'cols' | 'rows'>): boolean {
   return map.cols === LAYER_MAP_GRID.cols && map.rows === LAYER_MAP_GRID.rows
 }
 
+/**
+ * Does this document store single-dot cells rather than 40 × 25 sextant cells?
+ *
+ * v2 already split each sextant into single-dot cells, so v3 reads the same way. A loader
+ * that branches on the format string keeps a copy of this knowledge and drifts; this is the
+ * one place that answers it.
+ */
+export function isExpandedLayerMap(map: Pick<LayerMap, 'format'>): boolean {
+  return map.format === LAYER_MAP_FORMAT || map.format === 'ucode-layer-map-v2'
+}
+
 /** Throw unless the map is pinned to the layer grid. */
 export function assertLayerMapGrid(map: LayerMap): void {
   if (!isLayerMapGrid(map)) {
@@ -124,7 +180,7 @@ export interface LayerMapAdoption {
   map: LayerMap
   migration: {
     from: 'ucode-layer-map-v1-40x25'
-    to: 'ucode-layer-map-v2-80x75'
+    to: 'ucode-layer-map-v3-80x75'
     cellsBefore: number
     cellsAfter: number
     scale: { cols: number; rows: number }
@@ -138,6 +194,10 @@ export interface LayerMapAdoption {
  * bit `b` lands at sub-cell `col * 2 + b % 2`, `row * 3 + floor(b / 2)` — the same
  * bit order GridCore uses everywhere (`y * 2 + x`). A cell's colour carries to all of
  * its sub-cells; a literal `char` cell lands on its top-left sub-cell.
+ *
+ * The adopted document is relabelled `ucode-layer-map-v3`. It used not to be, which left
+ * a map whose contents were 80 × 75 but whose `format` still said v1 — so a loader
+ * choosing how to read patterns by format would render it unexpanded.
  */
 export function adoptLayerMapV1(map: LayerMap): LayerMapAdoption {
   const cellsBefore = map.layers.reduce((total, layer) => total + layer.cells.length, 0)
@@ -146,7 +206,7 @@ export function adoptLayerMapV1(map: LayerMap): LayerMapAdoption {
   const layers = map.layers.map((layer) => {
     const cells: LayerMapCell[] = []
     for (const cell of layer.cells) {
-      const base = { fg: cell.fg, bg: cell.bg }
+      const base = { fg: cell.fg, bg: cell.bg, z: cell.z }
       if (cell.char) {
         cells.push({
           ...base,
@@ -174,6 +234,7 @@ export function adoptLayerMapV1(map: LayerMap): LayerMapAdoption {
   return {
     map: {
       ...map,
+      format: LAYER_MAP_FORMAT,
       cols: LAYER_MAP_GRID.cols,
       rows: LAYER_MAP_GRID.rows,
       layers,
@@ -181,11 +242,104 @@ export function adoptLayerMapV1(map: LayerMap): LayerMapAdoption {
     },
     migration: {
       from: 'ucode-layer-map-v1-40x25',
-      to: 'ucode-layer-map-v2-80x75',
+      to: 'ucode-layer-map-v3-80x75',
       cellsBefore,
       cellsAfter,
       scale: { cols: MOSAIC.cols, rows: MOSAIC.rows },
     },
   }
+}
+
+
+/** What a v2 → v3 adoption did. */
+export interface LayerMapElevationAdoption {
+  map: LayerMap
+  migration: {
+    from: 'ucode-layer-map-v2'
+    to: 'ucode-layer-map-v3'
+    layers: number
+    cells: number
+    /** Cells that actually carry elevation — usually none in a v2 document. */
+    surveyed: number
+  }
+}
+
+/**
+ * Adopt a v2 layer map as v3.
+ *
+ * v2 already pinned 80 × 75 and had nowhere to record height, so nothing is resampled:
+ * cells carry over unchanged, any `z` a hand-edited document already holds is kept, and
+ * `surveyed` reports how many cells carry elevation. A v1 document is refused rather than
+ * expanded here, because that adoption also changes the size — one at a time, and say so.
+ */
+export function adoptLayerMapV2(value: unknown): LayerMapElevationAdoption {
+  const legacy = value as Partial<LayerMap> & { format?: unknown }
+  if (!legacy || typeof legacy !== 'object') throw new Error('Invalid layer map')
+  if (legacy.format === 'ucode-layer-map-v1') {
+    throw new Error('v1 layer map must be adopted with adoptLayerMapV1')
+  }
+  if (legacy.format !== 'ucode-layer-map-v2') throw new Error('Unsupported layer map format')
+  if (legacy.cols !== LAYER_MAP_GRID.cols || legacy.rows !== LAYER_MAP_GRID.rows) {
+    throw new Error(`v2 layer map must be ${LAYER_MAP_GRID.cols}×${LAYER_MAP_GRID.rows} sub-cells`)
+  }
+  if (!Array.isArray(legacy.layers)) throw new Error('Invalid layer map')
+
+  const layers = legacy.layers.map(layer => ({ ...layer, cells: layer.cells.map(cell => ({ ...cell })) }))
+  const cells = layers.reduce((total, layer) => total + layer.cells.length, 0)
+  const surveyed = layers.reduce(
+    (total, layer) => total + layer.cells.filter(cell => cell.z !== undefined).length,
+    0,
+  )
+
+  const map: LayerMap = { ...(legacy as LayerMap), format: LAYER_MAP_FORMAT, layers }
+  if (!isLayerMap(map)) throw new Error('Invalid layer map document')
+  return {
+    map,
+    migration: {
+      from: 'ucode-layer-map-v2',
+      to: 'ucode-layer-map-v3',
+      layers: layers.length,
+      cells,
+      surveyed,
+    },
+  }
+}
+
+/**
+ * Elevation at one cell, from the first layer that surveys it.
+ *
+ * Only cells carrying `z` count. A cell that exists but was never surveyed must not read
+ * as sea level — "flat" and "unknown" are different answers for shading and for collision.
+ */
+export function elevationAt(map: LayerMap, col: number, row: number): number | null {
+  for (const layer of map.layers) {
+    for (const cell of layer.cells) {
+      if (cell.col === col && cell.row === row && cell.z !== undefined) return cell.z
+    }
+  }
+  return null
+}
+
+/** How much of a map has been surveyed, and the height range it covers. */
+export function elevationExtent(map: LayerMap): {
+  surveyed: number
+  cells: number
+  min: number | null
+  max: number | null
+} {
+  let surveyed = 0
+  let cells = 0
+  let min: number | null = null
+  let max: number | null = null
+  for (const layer of map.layers) {
+    for (const cell of layer.cells) {
+      cells += 1
+      if (cell.z === undefined) continue
+      surveyed += 1
+      min = min === null ? cell.z : Math.min(min, cell.z)
+      max = max === null ? cell.z : Math.max(max, cell.z)
+    }
+  }
+  return { surveyed, cells, min, max }
 }
 

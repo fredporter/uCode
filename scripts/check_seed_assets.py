@@ -21,7 +21,7 @@ MIRROR = REPO.parent / "uCore" / "frontend-vue" / "src" / "grid-core" / "seeds"
 
 LAYER_COLS, LAYER_ROWS = 80, 75
 EXPECTED_FORMATS = {
-    "layer-map": "ucode-layer-map-v2",
+    "layer-map": "ucode-layer-map-v3",
     "grid-seed": "ucode-grid-seed-v1",
     "glyph-atlas": "ucode-glyph-atlas-v1",
     "emoji-atlas": "ucode-emoji-atlas-v1",

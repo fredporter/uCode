@@ -40,10 +40,11 @@ describe('After Hours edition artifacts', () => {
   })
 
   it('records the page numbers the export rewrote inside the artwork', () => {
-    // P300 lists its five pages twice (master and decoder layouts); P305 names
-    // its return page. A page with only a masthead records two fields.
+    // P300 lists its five pages twice; P305 names its return page in the master subject
+    // and again in its composed decoder subject, so it rewrites one more field than a page
+    // that only carries a masthead.
     expect(manifest.pages[0].renumbered_text).toBe(12)
-    expect(manifest.pages[5].renumbered_text).toBe(3)
+    expect(manifest.pages[5].renumbered_text).toBe(4)
     expect(manifest.pages[1].renumbered_text).toBe(2)
   })
 

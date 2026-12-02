@@ -1,0 +1,34 @@
+{
+  "schema": "ucore.layer-map.elevation/1",
+  "migrated_at": "2026-12-02T08:56:22.825379+00:00",
+  "reason": "v3 adds optional per-cell elevation (z). These seeds are migrated structurally and carry no survey yet; a map without z shades as unsurveyed rather than as flat.",
+  "files": [
+    {
+      "file": "world-map.json",
+      "archived_sha256": "690a4d564d427f36f7cc990cd36f3cb7c065a5811dd1593c3ad69f3058f3b950",
+      "migrated_sha256": "f5f6124ee2cb0a0da0788a38afc890ab2aab9695d24fe0144aa96024cb92f8e6",
+      "format_before": "ucode-layer-map-v2",
+      "format_after": "ucode-layer-map-v3",
+      "cells": 1874,
+      "surveyed": 0
+    },
+    {
+      "file": "region.json",
+      "archived_sha256": "3db954ee90f7adcfae9e8a0e08030bb8c9cd1a3310fa053c375805f9d9b7123f",
+      "migrated_sha256": "619f0cfaba6d8ffd6589a68a5f9335fd4aa54dc8fba4fb3b7b2284b1e460e089",
+      "format_before": "ucode-layer-map-v2",
+      "format_after": "ucode-layer-map-v3",
+      "cells": 2660,
+      "surveyed": 0
+    },
+    {
+      "file": "moon.json",
+      "archived_sha256": "3acc57e1b742a2a1724c2a724dcb76d9a77c3f4bc00dfa32ba3901f2953cde80",
+      "migrated_sha256": "47c6c1d72eb8fce50d5c98f9eeb53332cbcaedd205ca5f3991875a4bb35d17d8",
+      "format_before": "ucode-layer-map-v2",
+      "format_after": "ucode-layer-map-v3",
+      "cells": 3576,
+      "surveyed": 0
+    }
+  ]
+}

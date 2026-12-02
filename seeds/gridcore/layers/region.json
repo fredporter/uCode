@@ -1,5 +1,5 @@
 {
-  "format": "ucode-layer-map-v2",
+  "format": "ucode-layer-map-v3",
   "name": "Region \u2014 Australia",
   "projection": "equirectangular",
   "bounds": {
