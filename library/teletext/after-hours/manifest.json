@@ -7,7 +7,7 @@
     "repository": "uCodePlus",
     "revision": "dcb8475"
   },
-  "exported_at": "2026-12-02T01:37:04.645993+00:00",
+  "exported_at": "2026-12-02T05:43:34.359545+00:00",
   "page_base": 700,
   "columns": 80,
   "rows": 24,
@@ -63,8 +63,8 @@
       "file": "p705.json",
       "sha256": "c6dc3f265d67a2b8880ba479aaaca4d40468a107f4b0880f20331216cbd6e940",
       "bytes": 43435,
-      "fixture_sha256": "a92d27b44def0b68062c80978bdc6fa9bb586c6572a59ffea51f996623834faa",
-      "renumbered_text": 3
+      "fixture_sha256": "bdbb84b1d7e4d7d0618fbc84edbefe8442bd32444aff2d1ea5f0234905b83beb",
+      "renumbered_text": 4
     }
   ]
 }
