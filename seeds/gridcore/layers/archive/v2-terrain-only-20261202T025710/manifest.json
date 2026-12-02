@@ -1,0 +1,41 @@
+{
+  "schema": "ucore.layer-map.promotion/1",
+  "promoted_at": "2026-12-02T02:57:10.769503+00:00",
+  "reason": "canonical held terrain only; the frontend copy is a strict superset",
+  "archived": {
+    "file": "world-map.json",
+    "sha256": "660022887306108624d52eb209ef0fb9cb80bb7872abc09762581905e8aa66d3",
+    "layers": [
+      "terrain"
+    ]
+  },
+  "promoted": {
+    "sha256": "690a4d564d427f36f7cc990cd36f3cb7c065a5811dd1593c3ad69f3058f3b950",
+    "layers": [
+      {
+        "id": "terrain",
+        "cells": 1796
+      },
+      {
+        "id": "details",
+        "cells": 20
+      },
+      {
+        "id": "foreground",
+        "cells": 12
+      },
+      {
+        "id": "lighting",
+        "cells": 36
+      },
+      {
+        "id": "collision",
+        "cells": 5
+      },
+      {
+        "id": "entities",
+        "cells": 5
+      }
+    ]
+  }
+}

@@ -8997,6 +8997,476 @@
           "pattern": 1
         }
       ]
+    },
+    {
+      "id": "details",
+      "name": "Geographic details",
+      "colour": 6,
+      "visible": true,
+      "cells": [
+        {
+          "char": "\u00b7",
+          "col": 0,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 10,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 20,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 30,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 40,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 50,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 60,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 70,
+          "row": 18
+        },
+        {
+          "char": "\u00b7",
+          "col": 0,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 10,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 20,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 30,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 40,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 50,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 60,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 70,
+          "row": 36
+        },
+        {
+          "char": "\u00b7",
+          "col": 0,
+          "row": 54
+        },
+        {
+          "char": "\u00b7",
+          "col": 20,
+          "row": 54
+        },
+        {
+          "char": "\u00b7",
+          "col": 40,
+          "row": 54
+        },
+        {
+          "char": "\u00b7",
+          "col": 60,
+          "row": 54
+        }
+      ]
+    },
+    {
+      "id": "foreground",
+      "name": "Labels and frame",
+      "colour": 7,
+      "visible": true,
+      "locked": true,
+      "cells": [
+        {
+          "char": "W",
+          "col": 2,
+          "row": 3
+        },
+        {
+          "char": "O",
+          "col": 4,
+          "row": 3
+        },
+        {
+          "char": "R",
+          "col": 6,
+          "row": 3
+        },
+        {
+          "char": "L",
+          "col": 8,
+          "row": 3
+        },
+        {
+          "char": "D",
+          "col": 10,
+          "row": 3
+        },
+        {
+          "char": "E",
+          "col": 2,
+          "row": 69
+        },
+        {
+          "char": "Q",
+          "col": 4,
+          "row": 69
+        },
+        {
+          "char": "U",
+          "col": 6,
+          "row": 69
+        },
+        {
+          "char": "A",
+          "col": 8,
+          "row": 69
+        },
+        {
+          "char": "T",
+          "col": 10,
+          "row": 69
+        },
+        {
+          "char": "O",
+          "col": 12,
+          "row": 69
+        },
+        {
+          "char": "R",
+          "col": 14,
+          "row": 69
+        }
+      ]
+    },
+    {
+      "id": "lighting",
+      "name": "Day/night lighting",
+      "colour": 4,
+      "visible": false,
+      "opacity": 0.35,
+      "blendMode": "overlay",
+      "cells": [
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 9,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 9,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 10,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 10,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 11,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 11,
+          "pattern": 32
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 9,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 9,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 10,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 10,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 11,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 11,
+          "pattern": 32
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 9,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 9,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 10,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 10,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 11,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 11,
+          "pattern": 32
+        },
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 12,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 12,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 13,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 13,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 62,
+          "row": 14,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 63,
+          "row": 14,
+          "pattern": 32
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 12,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 12,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 13,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 13,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 64,
+          "row": 14,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 65,
+          "row": 14,
+          "pattern": 32
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 12,
+          "pattern": 1
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 12,
+          "pattern": 2
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 13,
+          "pattern": 4
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 13,
+          "pattern": 8
+        },
+        {
+          "bg": 4,
+          "col": 66,
+          "row": 14,
+          "pattern": 16
+        },
+        {
+          "bg": 4,
+          "col": 67,
+          "row": 14,
+          "pattern": 32
+        }
+      ]
+    },
+    {
+      "id": "collision",
+      "name": "Navigation collision",
+      "colour": 1,
+      "visible": false,
+      "locked": true,
+      "cells": [
+        {
+          "char": "\u00d7",
+          "col": 22,
+          "row": 21
+        },
+        {
+          "char": "\u00d7",
+          "col": 24,
+          "row": 21
+        },
+        {
+          "char": "\u00d7",
+          "col": 40,
+          "row": 27
+        },
+        {
+          "char": "\u00d7",
+          "col": 42,
+          "row": 27
+        },
+        {
+          "char": "\u00d7",
+          "col": 60,
+          "row": 45
+        }
+      ]
+    },
+    {
+      "id": "entities",
+      "name": "Cities and entities",
+      "colour": 3,
+      "visible": true,
+      "cells": [
+        {
+          "char": "\u25c6",
+          "col": 38,
+          "row": 15
+        },
+        {
+          "char": "\u25c6",
+          "col": 16,
+          "row": 24
+        },
+        {
+          "char": "\u25c6",
+          "col": 62,
+          "row": 30
+        },
+        {
+          "char": "\u25c6",
+          "col": 44,
+          "row": 39
+        },
+        {
+          "char": "\u25c6",
+          "col": 68,
+          "row": 54
+        }
+      ]
     }
   ]
 }
