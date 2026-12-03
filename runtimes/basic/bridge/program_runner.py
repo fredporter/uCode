@@ -26,13 +26,13 @@ def load_program(path: Path) -> Optional[str]:
     return path.read_text()
 
 
-def run_program(source: str, bbcsdl_path: str = "./bbcsdl") -> bool:
+def run_program(source: str) -> bool:
     """Load and run a BASIC program via BBCSDL."""
-    process = BBCSDLProcess()
     try:
+        process = BBCSDLProcess()
         process.start()
-    except FileNotFoundError:
-        print(f"BBCSDL binary not found at {bbcsdl_path}")
+    except FileNotFoundError as exc:
+        print(str(exc))
         return False
 
     client = BBCSDLJsonClient(process)

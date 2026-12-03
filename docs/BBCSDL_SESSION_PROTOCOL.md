@@ -154,7 +154,7 @@ the message still carries their metadata.
 
 The automated fixture launches an executable process that implements the
 stdio portion of this contract. The real-engine acceptance test is separately
-marked and runs only when `UCODE_BBCSDL_PATH` points to a verified BBCSDL
+marked and runs only when Depot has a verified native BBCSDL
 installation. Passing fixture tests proves orchestration, not BBCSDL language
 compatibility.
 

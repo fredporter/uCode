@@ -603,7 +603,7 @@ def _dispatch_run(session: SessionState) -> Dict[str, Any]:
         process.start()
     except FileNotFoundError:
         return {
-            "output": "BBCSDL binary not found. Install runtimes/basic/bbcsdl/ to run programs."
+            "output": "No verified native BBCSDL artifact is available in Depot."
         }
     except Exception as exc:
         return {"output": f"Failed to start BBCSDL: {exc}"}

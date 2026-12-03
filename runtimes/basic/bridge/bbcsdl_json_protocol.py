@@ -176,8 +176,8 @@ if __name__ == "__main__":
     print("===============================")
 
     # Start process (mock mode — no real BBCSDL binary needed for protocol test)
-    process = BBCSDLProcess()
     try:
+        process = BBCSDLProcess()
         process.start()
     except FileNotFoundError:
         print("[SKIP] BBCSDL binary not found — testing protocol layer only")

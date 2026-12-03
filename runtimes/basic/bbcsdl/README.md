@@ -1,20 +1,9 @@
-# BBCSDL Engine Package
+# BBC BASIC for SDL
 
-Bundled BBCSDL interpreter and core libraries for the uCode BASIC runtime.
+Depot retains the Linux upstream archive as `bbcbasic-sdl-linux`. It is an
+offline distribution artifact. A runnable SDL installation requires a verified
+`bbcbasic-sdl-native-<os>-<architecture>` executable record targeting that
+host. Plain-text SDL programs also require a verified `bbcbasic-sdl-basrun`
+record for the tokenised `basrun.bbc` loader.
 
-## Layout
-
-```
-bbcsdl/
-  bbcsdl          -- BBCSDL executable binary
-  lib/            -- Core libraries (gfxlib, imglib, audiolib, etc.)
-  examples/       -- Sample .bbc programs
-```
-
-## Assembly
-
-The `assemble.mjs` script collects the BBCSDL binary and its companion libraries
-into a single distributable directory for the `@udos/bbcsdl-engine` package.
-
-```bash
-npm run assemble
+uCode's normal BASIC Terminal uses the native BBC BASIC Console artifact.

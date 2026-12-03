@@ -68,8 +68,8 @@ async def _run_console_probe() -> None:
 
 
 @pytest.mark.skipif(
-    not os.environ.get("UCODE_BBC_BASIC_CONSOLE_PATH"),
-    reason="set UCODE_BBC_BASIC_CONSOLE_PATH for the real-engine acceptance test",
+    not os.environ.get("UCODE_TEST_DEPOT_BASIC"),
+    reason="set UCODE_TEST_DEPOT_BASIC for the real-engine acceptance test",
 )
 def test_real_console_accepts_immediate_command() -> None:
     asyncio.run(_run_console_probe())

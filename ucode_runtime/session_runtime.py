@@ -4,22 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
-import shutil
 from pathlib import Path
 from typing import Any, Mapping, Protocol
 
 from aiohttp import WSMsgType, web
 
+from .basic_depot import resolve_artifact, resolve_bbcsdl_executable, resolve_console_executable
 from .terminal_runtime import DEFAULT_COLS, DEFAULT_ROWS, LocalPtySession
 from .software_library import launch_plan
 
 PROTOCOL = "ucode-session/1"
 VALID_SESSION_KINDS = {"shell", "bbcsdl", "capsule"}
 VALID_INPUT_CHANNELS = {"keyboard", "pointer", "touch", "controller", "control"}
-BBCSDL_BASRUN_ENV = "UCODE_BBCSDL_BASRUN_PATH"
-BBC_BASIC_CONSOLE_ENV = "UCODE_BBC_BASIC_CONSOLE_PATH"
 
 
 class SourceLoaderUnavailable(RuntimeError):
@@ -47,38 +44,6 @@ def error_message(code: str, message: str, *, recoverable: bool = True) -> dict[
     return _message("error", code=code, message=message, recoverable=recoverable)
 
 
-def resolve_bbcsdl_executable(env: Mapping[str, str] | None = None) -> Path:
-    """Resolve BBCSDL for the host route without referring to legacy repositories."""
-    resolved_env = os.environ if env is None else env
-    for name in ("UCODE_BBCSDL_PATH", "BBCSDL_PATH", "BBCOUT_BBCOUT_PATH"):
-        value = resolved_env.get(name, "").strip()
-        if not value:
-            continue
-        candidate = Path(value).expanduser()
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
-        raise FileNotFoundError(f"{name} is not an executable BBCSDL engine: {candidate}")
-
-    repo_root = Path(__file__).resolve().parents[1]
-    for candidate in (
-        repo_root / "runtimes/basic/bbcsdl/bbcsdl",
-        repo_root / "runtimes/basic/bbcsdl/BBCBasic.app/Contents/Resources/bbcsdl",
-        Path("/Applications/BBCBasic.app/Contents/Resources/bbcsdl"),
-        Path.home() / "Applications/BBCBasic.app/Contents/Resources/bbcsdl",
-    ):
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
-
-    for name in ("bbcsdl", "bbcbasic", "BBCBasic"):
-        located = shutil.which(name)
-        if located:
-            return Path(located).resolve()
-
-    raise FileNotFoundError(
-        "BBCSDL is unavailable. Set UCODE_BBCSDL_PATH or install/package BBCSDL."
-    )
-
-
 def classify_basic_source(path: Path) -> str:
     """Classify a BASIC program as plain text or internal/tokenised data."""
     if path.suffix.lower() == ".bas":
@@ -94,56 +59,11 @@ def classify_basic_source(path: Path) -> str:
 
 
 def resolve_basrun_loader(env: Mapping[str, str] | None = None) -> Path:
-    """Resolve the tokenised official-style helper used to run text sources."""
-    resolved_env = os.environ if env is None else env
-    configured = resolved_env.get(BBCSDL_BASRUN_ENV, "").strip()
-    if configured:
-        candidate = Path(configured).expanduser()
-        if candidate.is_file():
-            return candidate.resolve()
-        raise SourceLoaderUnavailable(
-            f"{BBCSDL_BASRUN_ENV} does not point to a basrun.bbc file: {candidate}"
-        )
-
-    repo_root = Path(__file__).resolve().parents[1]
-    for candidate in (
-        repo_root / "runtimes/basic/bbcsdl/basrun.bbc",
-        repo_root / "runtimes/basic/loaders/basrun.bbc",
-    ):
-        if candidate.is_file():
-            return candidate.resolve()
-    raise SourceLoaderUnavailable(
-        "Plain-text BASIC requires a tokenised basrun.bbc helper. Set "
-        f"{BBCSDL_BASRUN_ENV} or package it with the runtime."
-    )
-
-
-def resolve_console_executable(env: Mapping[str, str] | None = None) -> Path:
-    """Resolve the official BBC BASIC Console Mode executable."""
-    resolved_env = os.environ if env is None else env
-    configured = resolved_env.get(BBC_BASIC_CONSOLE_ENV, "").strip()
-    if configured:
-        candidate = Path(configured).expanduser()
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
-        raise FileNotFoundError(
-            f"{BBC_BASIC_CONSOLE_ENV} is not an executable: {candidate}"
-        )
-    repo_root = Path(__file__).resolve().parents[1]
-    for candidate in (
-        repo_root / "runtimes/basic/console/bbcbasic",
-        repo_root / "runtimes/basic/console/bbcbasic.exe",
-    ):
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
-    for name in ("bbcbasic-console", "bbcbasic"):
-        located = shutil.which(name)
-        if located:
-            return Path(located).resolve()
-    raise FileNotFoundError(
-        "BBC BASIC Console is unavailable. Set "
-        f"{BBC_BASIC_CONSOLE_ENV} or package the official console runtime."
-    )
+    """Resolve the verified tokenised helper for plain-text SDL programs."""
+    try:
+        return resolve_artifact("bbcbasic-sdl-basrun", env)
+    except FileNotFoundError as exc:
+        raise SourceLoaderUnavailable(f"Plain-text BASIC requires a verified basrun.bbc: {exc}") from exc
 
 
 def build_bbcsdl_launch(

@@ -62,14 +62,14 @@ export class PythonProcessBridge {
     const python = this.options.python ?? process.env.PYTHON ?? 'python3'
 
     // Run the adapter as a module so its relative imports resolve, with
-    // shared/src on PYTHONPATH so udos_shared is importable.
+    // the workspace packages on PYTHONPATH for shared and runtime imports.
     this.process = spawn(python, ['-m', 'bridge.gridcore_adapter'], {
       cwd: runtimeDir,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: {
         ...process.env,
         PYTHONUNBUFFERED: '1',
-        PYTHONPATH: [sharedDir, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
+        PYTHONPATH: [root, sharedDir, process.env.PYTHONPATH].filter(Boolean).join(delimiter),
       },
     })
 

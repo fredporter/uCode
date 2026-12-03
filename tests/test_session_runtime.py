@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -96,14 +98,20 @@ def test_tokenised_source_runs_directly(tmp_path: Path) -> None:
     assert source_format == "tokenised"
 
 
-def test_text_source_runs_through_configured_basrun(tmp_path: Path) -> None:
+def test_text_source_runs_through_verified_basrun(tmp_path: Path) -> None:
     engine = tmp_path / "bbcsdl"
     loader = tmp_path / "basrun.bbc"
     loader.write_bytes(b"tokenised")
+    (tmp_path / "depot_manifest.json").write_text(json.dumps({
+        "bbcbasic-sdl-basrun": {
+            "relative_path": loader.name, "size_bytes": len(b"tokenised"),
+            "sha256": hashlib.sha256(b"tokenised").hexdigest(),
+        },
+    }))
     source = tmp_path / "modern.bas"
     source.write_text("PRINT 42\n", encoding="utf-8")
     args, source_format = build_bbcsdl_launch(
-        engine, source, {"UCODE_BBCSDL_BASRUN_PATH": str(loader)}
+        engine, source, {"SONIC_DEPOT_ROOT": str(tmp_path)}
     )
     assert args == [str(engine), str(loader.resolve()), str(source)]
     assert source_format == "text"
@@ -116,13 +124,33 @@ def test_text_source_fails_clearly_without_basrun(tmp_path: Path) -> None:
         build_bbcsdl_launch(tmp_path / "bbcsdl", source, {})
 
 
-def test_console_uses_canonical_environment_variable(tmp_path: Path) -> None:
+def test_console_requires_pinned_host_artifact(tmp_path: Path, monkeypatch) -> None:
+    from ucode_runtime import basic_depot
+
+    monkeypatch.setattr(basic_depot, "host_profile", lambda: "darwin-arm64")
+    payload = b"pinned"
+    digest = hashlib.sha256(payload).hexdigest()
+    artifact_id = "console-test"
+    monkeypatch.setitem(basic_depot.CONSOLE_ARTIFACTS, "darwin-arm64", (artifact_id, digest))
     engine = tmp_path / "bbcbasic"
-    engine.write_text("#!/bin/sh\n", encoding="utf-8")
+    engine.write_bytes(payload)
     engine.chmod(0o755)
-    assert resolve_console_executable(
-        {"UCODE_BBC_BASIC_CONSOLE_PATH": str(engine)}
-    ) == engine.resolve()
+    record = {
+        "kind": "tool", "relative_path": engine.name, "size_bytes": len(payload),
+        "target_profiles": ["darwin-arm64"], "sha256": digest,
+    }
+    manifest = tmp_path / "depot_manifest.json"
+    manifest.write_text(json.dumps({artifact_id: record}))
+    env = {"SONIC_DEPOT_ROOT": str(tmp_path)}
+    assert resolve_console_executable(env) == engine.resolve()
+
+    engine.write_bytes(b"forged")
+    with pytest.raises(FileNotFoundError, match="SHA-256 differs from the Depot manifest"):
+        resolve_console_executable(env)
+    record["sha256"] = hashlib.sha256(b"forged").hexdigest()
+    manifest.write_text(json.dumps({artifact_id: record}))
+    with pytest.raises(FileNotFoundError, match="differs from the pinned build"):
+        resolve_console_executable(env)
 
 
 def test_rejects_unknown_bbc_basic_engine() -> None:

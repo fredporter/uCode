@@ -1,18 +1,17 @@
 # BBC BASIC Console Runtime
 
-This directory is the packaged host location for the official BBC BASIC
-Console Mode executable. The GridCore Terminal launches this language executable directly. It does not start a host shell or require the user to type `basic` first. Legacy shell sessions may still expose `basic`/`bbcbasic` for compatibility.
+The GridCore Terminal launches the official BBC BASIC Console Mode executable
+from Sonic Depot. The macOS ARM64 artifact ID is
+`bbcbasic-console-darwin-arm64-6c302988`. The resolver checks the target
+profile, file size, executable permission, and SHA-256 before launch.
+`SONIC_DEPOT_ROOT` selects a Depot, with `~/Code/Depot` as the default.
 
-The local macOS ARM64 build was produced from:
-
-- upstream: `https://github.com/rtrussell/BBCSDL`
-- commit: `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`
-- target: `console/macm1`
-- upstream licence: zlib licence in `BBCSDL/licence.txt`
-
-Release packaging must build the matching official Console target for each
-host platform and place the executable here. The binary is a generated runtime
-artifact, not a fork of the BBC BASIC language or interpreter.
+The retained build uses the upstream `console/macm1` target at commit
+`6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`. Provenance is recorded in the
+global-knowledge distribution catalogue. Verify the retained file with
+`sonic depot verify bbcbasic-console-darwin-arm64-6c302988 --depot ~/Code/Depot`.
+Set `UCODE_TEST_DEPOT_BASIC=1` to run the real-engine acceptance test.
+The interpreter executes as a native process under the current user.
 
 The host exposes the installed language reference and capability inventory at
 `GET /api/ucode/language`. BASIC syntax is validated by the native engine.

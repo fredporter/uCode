@@ -29,14 +29,9 @@ def _fake_engine(tmp_path: Path) -> Path:
     return engine
 
 
-def test_find_bbcsdl_uses_canonical_environment_variable(tmp_path: Path) -> None:
-    engine = _fake_engine(tmp_path)
-    assert find_bbcsdl({"UCODE_BBCSDL_PATH": str(engine)}) == engine.resolve()
-
-
-def test_find_bbcsdl_rejects_invalid_configured_path(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="UCODE_BBCSDL_PATH"):
-        find_bbcsdl({"UCODE_BBCSDL_PATH": str(tmp_path / "missing")})
+def test_find_bbcsdl_rejects_missing_depot_even_with_legacy_override(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="Depot BASIC artifact"):
+        find_bbcsdl({"SONIC_DEPOT_ROOT": str(tmp_path), "UCODE_BBCSDL_PATH": str(_fake_engine(tmp_path))})
 
 
 def test_process_streams_output_and_accepts_line_input(tmp_path: Path) -> None:

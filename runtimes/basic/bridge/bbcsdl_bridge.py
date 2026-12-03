@@ -10,76 +10,23 @@ Provides a subprocess-based IPC bridge to bbcsdl, supporting:
 
 import os
 import shlex
-import shutil
 import subprocess
 import threading
 from pathlib import Path
 from typing import Callable, Mapping, Optional, Sequence
 
 BBCOUT_CHUNK_SIZE = 4096
-BBCSDL_PATH_ENV = "UCODE_BBCSDL_PATH"
 BBCSDL_ARGS_ENV = "UCODE_BBCSDL_ARGS"
-LEGACY_BBCSDL_PATH_ENVS = ("BBCSDL_PATH", "BBCOUT_BBCOUT_PATH")
+
+
+def find_bbcsdl(env: Mapping[str, str] | None = None) -> Path:
+    from ucode_runtime.basic_depot import resolve_bbcsdl_executable
+
+    return resolve_bbcsdl_executable(env)
 
 
 def _is_executable_file(path: Path) -> bool:
     return path.is_file() and os.access(path, os.X_OK)
-
-
-def _configured_bbcsdl_path(env: Mapping[str, str]) -> Path | None:
-    for name in (BBCSDL_PATH_ENV, *LEGACY_BBCSDL_PATH_ENVS):
-        raw = env.get(name, "").strip()
-        if not raw:
-            continue
-        candidate = Path(raw).expanduser()
-        if _is_executable_file(candidate):
-            return candidate.resolve()
-        raise FileNotFoundError(
-            f"{name} points to a missing or non-executable BBCSDL engine: {candidate}"
-        )
-    return None
-
-
-def find_bbcsdl(env: Mapping[str, str] | None = None) -> Path:
-    """Locate an executable BBCSDL engine without relying on legacy repos."""
-    resolved_env = os.environ if env is None else env
-    configured = _configured_bbcsdl_path(resolved_env)
-    if configured is not None:
-        return configured
-
-    # Packaged engine beside the bridge.
-    pkg_root = Path(__file__).resolve().parent.parent / "bbcsdl"
-    packaged_candidates = (
-        pkg_root / "bbcsdl",
-        pkg_root / "bbcsdl.exe",
-        pkg_root / "BBCBasic.app" / "Contents" / "MacOS" / "BBCBasic",
-    )
-    for binary in packaged_candidates:
-        if _is_executable_file(binary):
-            return binary.resolve()
-
-    # Normal system installation.
-    for name in ("bbcsdl", "bbcbasic", "BBCBasic"):
-        candidate = shutil.which(name)
-        if candidate:
-            return Path(candidate).resolve()
-
-    # Conventional macOS application locations.
-    for binary in (
-        Path("/Applications/BBCBasic.app/Contents/MacOS/BBCBasic"),
-        Path.home() / "Applications/BBCBasic.app/Contents/MacOS/BBCBasic",
-    ):
-        if _is_executable_file(binary):
-            return binary.resolve()
-
-    raise FileNotFoundError(
-        "Cannot locate BBCSDL. Set UCODE_BBCSDL_PATH to an executable engine, "
-        "install it on PATH, or package it under runtimes/basic/bbcsdl/."
-    )
-
-
-# Backward-compatible private name for callers outside this module.
-_find_bbcsdl = find_bbcsdl
 
 
 class BBCSDLProcess:

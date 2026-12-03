@@ -121,7 +121,7 @@ def test_basic_command_resolves_canonical_engine(
     engine = tmp_path / "bbcbasic"
     engine.write_text("#!/bin/sh\n", encoding="utf-8")
     engine.chmod(engine.stat().st_mode | stat.S_IXUSR)
-    monkeypatch.setenv("UCODE_BBC_BASIC_CONSOLE_PATH", str(engine))
+    monkeypatch.setattr("ucode_runtime.terminal_runtime.resolve_console_executable", lambda _env: engine)
     assert resolve_terminal_basic_command() == engine.resolve()
 
     prompt_env = _minimal_prompt_env()

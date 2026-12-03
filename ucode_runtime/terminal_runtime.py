@@ -8,7 +8,6 @@ import json
 import os
 import pty
 import shlex
-import shutil
 import signal
 import struct
 import subprocess
@@ -19,6 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from aiohttp import WSMsgType, web
 
+from .basic_depot import resolve_console_executable
 from .prompt_ownership import PromptOwnership
 
 DEFAULT_COLS = 40
@@ -29,21 +29,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def resolve_terminal_basic_command(env: dict[str, str] | None = None) -> Path | None:
     """Find the BBC BASIC Console executable exposed as `basic` in the PTY."""
-    resolved_env = os.environ if env is None else env
-    configured = resolved_env.get("UCODE_BBC_BASIC_CONSOLE_PATH", "").strip()
-    if configured:
-        candidate = Path(configured).expanduser()
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
+    try:
+        return resolve_console_executable(env)
+    except FileNotFoundError:
         return None
-    for candidate in (
-        REPO_ROOT / "runtimes/basic/console/bbcbasic",
-        REPO_ROOT / "runtimes/basic/console/bbcbasic.exe",
-    ):
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate.resolve()
-    located = shutil.which("bbcbasic")
-    return Path(located).resolve() if located else None
 
 
 def _minimal_prompt_env() -> dict[str, str]:
@@ -64,8 +53,8 @@ def _minimal_prompt_env() -> dict[str, str]:
         )
     else:
         basic_function = (
-            "basic() { print -u2 'BBC BASIC Console is not installed; "
-            "set UCODE_BBC_BASIC_CONSOLE_PATH'; return 127 }\n"
+            "basic() { print -u2 'BBC BASIC Console is unavailable; "
+            "verify the interpreter in Depot'; return 127 }\n"
             'bbcbasic() { basic "$@" }\n'
         )
     rc_file.write_text(
