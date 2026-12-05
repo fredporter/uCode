@@ -31,6 +31,7 @@
 | File                                                              | Content                                  |
 | ----------------------------------------------------------------- | ---------------------------------------- |
 | [05-skills-framework.md](learning-pathway/05-skills-framework.md) | Skills Framework tutorial (all 6 skills) |
+| [binders-and-publishing.md](learning-pathway/binders-and-publishing.md) | Binders, Vault history and archive exercise (fixture-only; AV-03/AV-04 sync pending) |
 
 ## programs/ — Adapted Programs
 

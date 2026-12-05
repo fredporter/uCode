@@ -381,11 +381,11 @@
       {
         "file": "binders-and-publishing.md",
         "title": "Binders and Publishing",
-        "completeness": 55,
+        "completeness": 85,
         "level": "average",
         "relevance": 80,
-        "topics": ["binders", "publishing", "workflow"],
-        "notes": "Publishing workflow — relevant to snack publishing"
+        "topics": ["binders", "publishing", "workflow", "vault", "git", "archive", "restore", "checksum", "iCloud", "Google Drive"],
+        "notes": "Publishing workflow plus fixture-only Vault history and archive exercise (review/accept tied to a commit, Compare, private GitHub remote, sealed iCloud/Google Drive archive, checksum-verified restore, offline/conflict/space recovery). AV-03 connector and AV-04 governed sync remain pending."
       },
       {
         "file": "01-framework-and-boundaries.md",
