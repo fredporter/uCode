@@ -191,3 +191,25 @@ def test_configured_capsule_cannot_bypass_verification() -> None:
     assert replies[0]["message"] == (
         "Capsule is not launchable: Compatibility evidence is not recorded"
     )
+
+
+def test_rejects_unknown_event_type() -> None:
+    """Unknown event types return unsupported_event, not shell fallback."""
+    # Start a session first
+    session, _ = run({
+        "protocol": PROTOCOL,
+        "type": "start",
+        "session": "capsule",
+        "titleId": "basic-lab",
+    })
+    assert session is not None
+
+    # Send an unknown event type
+    _, replies = run({
+        "protocol": PROTOCOL,
+        "type": "unknown_event_type",
+    }, session)
+
+    assert len(replies) == 1
+    assert replies[0]["code"] == "unsupported_event"
+    assert "Unsupported event: unknown_event_type" in replies[0]["message"]
