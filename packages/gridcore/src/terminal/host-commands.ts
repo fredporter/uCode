@@ -15,12 +15,14 @@ export type HostCommand =
   | { kind: "library.run"; titleId: string }
   | { kind: "teletext.open"; page: number }
   | { kind: "sonic"; line: string }
+  | { kind: "help" }
 
 const TITLE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const TELETEXT_PAGE_PATTERN = /^\d{3}$/;
 
 export const HOST_COMMAND_HELP = [
   "uCode host commands",
+  "  HELP                      show this help and language reference",
   "  LIBRARY.LIST              catalogued editions and their status",
   "  LIBRARY.RUN <id>          launch a verified edition",
   "  TELETEXT.OPEN <page>      open a Teletext page by number",
@@ -33,6 +35,10 @@ export function parseHostCommand(line: string): HostCommand | null {
   if (!text) return null;
   const parts = text.split(/\s+/);
   const verb = parts[0].toUpperCase();
+
+  if (verb === "HELP") {
+    return parts.length === 1 ? { kind: "help" } : null;
+  }
 
   if (verb === "LIBRARY.LIST") {
     return parts.length === 1 ? { kind: "library.list" } : null;
