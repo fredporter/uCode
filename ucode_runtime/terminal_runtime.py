@@ -341,6 +341,9 @@ async def _handle_runtime_message(
         elif target == "host":
             # The line is already cancelled; the client printed its output.
             ownership.set_mode(True)
+            # Complete the prompt ownership round-trip so the frontend's
+            # promptGeneration counter increments.
+            await ws.send_json({"type": "prompt", "state": "idle"})
         else:
             await ws.send_json({"type": "error", "message": "Unknown dispatch target"})
     elif event_type == "redraw":
@@ -350,6 +353,9 @@ async def _handle_runtime_message(
         # A blank line makes the console reprint its prompt after host output.
         ownership.set_mode(True)
         session.write("\r")
+        # Complete the prompt ownership round-trip so the frontend's
+        # promptGeneration counter increments.
+        await ws.send_json({"type": "prompt", "state": "idle"})
     elif event_type == "resize":
         cols, rows = payload.get("cols", DEFAULT_COLS), payload.get("rows", DEFAULT_ROWS)
         if any(type(value) is not int or not 1 <= value <= 512 for value in (cols, rows)):
