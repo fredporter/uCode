@@ -2,6 +2,11 @@ version: "1.0.7"
 updated: "2026-08-18T13:30:00Z"
 round: "sprint-2026-08-16-glyph-atlas-through-ceefax-closed"
 
+changes_2026_12_09_sprint0_drift_guard:
+  - "Sprint 0 drift guard: scripts/check_docs_drift.py (six non-regression rules) and tests/test_docs_drift.py with negative controls"
+  - "Docs aligned to one meaning for uCode 1 / uCode 2: manual, mapping spec and superseded drafts fixed; documentation index completed"
+  - "CI: docs-drift job runs python3 scripts/check_docs_drift.py on push/PR"
+
 changes_2026_08_16_glyph_atlas:
   - "GridCore display: baked glyph-atlas seeds (96 glyphs each: PressStart2P 8x8 terminal + MODE7GX3 12x10 teletext); renderer reads bitmaps, no live fillText"
   - "Shared 64-pattern sextant table seed (bit0=TL..bit5=BR); deterministic integer scale in gcell terms (glyph-aligned, no gaps)"
