@@ -38,8 +38,9 @@ Two titles launch from the Library today: `basic-lab` and
 `nethack-basic-prototype`. Both are BBC BASIC capsules with a matching
 `entrySha256`. Every other title reports its block reason rather than a launch:
 `elite` "User-supplied media required", `nethack-upstream` and `repton`
-"Edition is not marked launchable", and the five configured titles
-"Compatibility evidence is not recorded". `nethack-upstream` also has an empty
+"Edition is not marked launchable", and the four configured titles
+"Compatibility evidence is not recorded" (two verified, four configured, three
+research). `nethack-upstream` also has an empty
 entry and a runtime (`container`) the Library cannot start, and `elite` declares
 `programs/elite/elite.ssd`, which is not in the repository; only
 `programs/elite/src/elite.bbc` exists.
