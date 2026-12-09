@@ -6,7 +6,7 @@
 
 | Program | Approach | Effort | Est. Weeks | Status |
 |---------|----------|--------|------------|--------|
-| [Elite](elite/) | Adapt 6502 source (BeebAsm) | Medium | 3 | ✅ Pipeline done, 287-line BBC BASIC |
+| [Elite](elite/) | Rewrite (inspired by 1984 Elite; no 6502 source imported) | Medium | 3 | ✅ Verified capsule: original 443-line BBC BASIC prototype, [compatibility evidence](elite/evidence/compatibility.json) |
 | [NetHack](nethack/) | Adapt C source → BBC BASIC | Medium | 3 | ✅ Verified capsule: original 290-line BBC BASIC prototype, no C code, [compatibility evidence](nethack/evidence/compatibility.json) |
 | [Repton](repton/) | Research 6502 source (Repton 1 disassembly) | Small | 2 | ✅ [Research record](repton/src/source_research.md); skeletons not runnable |
 | [Knight Orc](knight-orc/) | Rewrite (inspired by KAOS engine) | Large | 10 | ✅ Verified capsule, 414-line BBC BASIC, [compatibility evidence](knight-orc/evidence/compatibility.json) |
@@ -36,14 +36,15 @@ programs/<name>/
 1. **Repton** ✅ Research record complete; skeletons not runnable
 2. **Apple Panic** ✅ BBC BASIC skeleton with digging/trapping
 3. **Eamon** ✅ Research done, BBC BASIC skeleton generated
-4. **Elite** ✅ Pipeline complete, station economy + flight loop
+4. **Elite** ✅ Verified capsule: runnable 443-line BBC BASIC prototype (station menu, commodity table, one NPC class, combat, jump) with recorded evidence
 5. **NetHack** ✅ Verified capsule: runnable 290-line BBC BASIC prototype with recorded evidence
 6. **uConstruct** ✅ Scaffold done, BBC BASIC skeleton generated
 7. **Knight Orc** ✅ Verified capsule with recorded compatibility evidence and a runnable 414-line BBC BASIC program
 
-All 7 programs now have BBC BASIC sources via the Skills Framework pipeline. NetHack
-and Knight Orc are verified capsules: their listings play and their evidence is
-replayed against the pinned console. The rest are skeletons and research records.
+All 7 programs have BBC BASIC sources. Three of them are verified capsules — NetHack,
+Knight Orc and Elite: their listings play on the pinned console, they carry
+`evidence/compatibility.json` with a matching `entrySha256`, and their evidence is
+replayed by a test. The rest are skeletons and research records.
 
 ## Skills Required
 

@@ -179,6 +179,26 @@
       "controls": ["keyboard"]
     },
     {
+      "id": "elite-basic-prototype",
+      "title": "Elite prototype (BASIC)",
+      "summary": "An original uCode BBC BASIC space-trading prototype inspired by Elite: station menu, synthetic commodity table, one NPC class, combat, jump and a printed LENS state line. Not a port and not the 6502 game.",
+      "year": 2026,
+      "platform": "uCode / BBC BASIC",
+      "status": "verified",
+      "edition": "1.0.0",
+      "missingCapabilities": [],
+      "nextOwner": "Fred Porter / uCode maintainer",
+      "treatment": "adapted",
+      "runtime": "bbc-console",
+      "entry": "programs/elite/src/elite.bbc",
+      "evidence": "programs/elite/evidence/compatibility.json",
+      "learning": [],
+      "mediaPolicy": "catalogue-owned",
+      "lensCoverage": "state-observed",
+      "skins": ["teletext-classic", "dark-mode"],
+      "controls": ["keyboard", "pointer", "touch-equivalent"]
+    },
+    {
       "id": "elite",
       "title": "Elite",
       "summary": "A legacy-capsule research record; original media is not distributed by uCode.",

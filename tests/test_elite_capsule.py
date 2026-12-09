@@ -36,6 +36,7 @@ import yaml
 
 import ucode_runtime.software_library as software_library
 from ucode_runtime.basic_depot import resolve_console_executable
+from ucode_runtime.software_library import launch_plan, verify_capsule
 
 REPO_ROOT = software_library.REPO_ROOT
 PROGRAM_DIR = REPO_ROOT / "programs/elite"
@@ -110,6 +111,26 @@ def test_evidence_checksum_matches_the_committed_entry() -> None:
     expected = _evidence()["entrySha256"]
     actual = hashlib.sha256(ENTRY.read_bytes()).hexdigest()
     assert actual == expected, "the entry changed without the evidence record"
+
+
+def test_capsule_verifies_and_launches() -> None:
+    verification = verify_capsule(TITLE_ID)
+    assert verification["verified"] is True
+    assert verification["reason"] is None
+    assert verification["entrySha256"] == _evidence()["entrySha256"]
+
+    plan = launch_plan(TITLE_ID)
+    assert plan["launchable"] is True
+    assert plan["session"] == "capsule"
+    assert plan["entry"].endswith("programs/elite/src/elite.bbc")
+
+
+def test_the_user_supplied_edition_stays_blocked() -> None:
+    assert launch_plan("elite") == {
+        "id": "elite",
+        "launchable": False,
+        "reason": "User-supplied media required",
+    }, "the 6502 record is a research pointer; only the BASIC prototype launches"
 
 
 def test_evidence_answers_the_capsule_spec() -> None:
@@ -259,8 +280,14 @@ def test_capsule_references_only_files_that_exist() -> None:
     referenced.append(PROGRAM_DIR / capsule["lens"]["connector"])
     referenced.append(PROGRAM_DIR / capsule["media"]["verification"])
 
+    catalogue = software_library.catalogue_title(TITLE_ID)
+    referenced.append(REPO_ROOT / str(catalogue["entry"]))
+    referenced.append(REPO_ROOT / str(catalogue["evidence"]))
+    referenced += [REPO_ROOT / str(path) for path in catalogue.get("learning", [])]
+
     missing = [str(path.relative_to(REPO_ROOT)) for path in referenced if not path.is_file()]
     assert missing == [], f"the capsule references files that were never authored: {missing}"
+    assert catalogue["skins"][0] == _capsule()["skin"]["default"]
 
 
 def test_the_python_mirror_test_is_gone() -> None:

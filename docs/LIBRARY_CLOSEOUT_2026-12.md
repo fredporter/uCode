@@ -31,28 +31,29 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | `knight-orc` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/knight-orc/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `uconstruct` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
 | `repton` | `1.0` (adaptation; no legacy edition selected) | `bbc-console` | `research-only` | **not recorded** | 3 — evidence, exact legacy edition, no distribution path | Fred Porter / uCode maintainer | 601–609 |
+| `elite-basic-prototype` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/elite/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `elite` | `1.0` (adaptation; no media edition selected) | `bbc-emulator` | `user-supplied` | **not recorded** | 4 — evidence, exact media edition, absent `elite.ssd`, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 | `nethack-upstream` | `3.6.x` console build; build and image digest **not pinned** | `container` | `catalogue-owned` | **not recorded** | 5 — digest, empty entry, evidence, no container lifecycle API, save across recreate | Fred Porter (uCore card `ac963`) | 601–609 |
 
-Three titles launch from the Library today: `basic-lab`,
-`nethack-basic-prototype` and `knight-orc`. All three are BBC BASIC capsules with
-a matching `entrySha256`. Every other title reports its block reason rather than
-a launch: `elite` "User-supplied media required", `nethack-upstream` and
-`repton` "Edition is not marked launchable", and the three configured titles
-`apple-panic`, `eamon` and `uconstruct` "Compatibility evidence is not recorded"
-(three verified, three configured, three research). `nethack-upstream` also has
-an empty entry and a runtime (`container`) the Library cannot start, and `elite`
-declares `programs/elite/elite.ssd`, which is not in the repository; only
-`programs/elite/src/elite.bbc` exists.
+Four titles launch from the Library today: `basic-lab`,
+`nethack-basic-prototype`, `knight-orc` and `elite-basic-prototype`. All four are
+BBC BASIC capsules with a matching `entrySha256`. Every other title reports its
+block reason rather than a launch: `elite` "User-supplied media required",
+`nethack-upstream` and `repton` "Edition is not marked launchable", and the three
+configured titles `apple-panic`, `eamon` and `uconstruct` "Compatibility
+evidence is not recorded" (four verified, three configured, three research).
+`nethack-upstream` also has an empty entry and a runtime (`container`) the
+Library cannot start, and `elite` declares `programs/elite/elite.ssd`, which is
+not in the repository; only `programs/elite/src/elite.bbc` exists.
 
 ### P600 and P601–609
 
 `packages/gridcore/src/teletext/page-provider.ts` renders the software index on
 **P600** and title pages on **P601–609**, six titles per index page, in Depot
-library-snapshot order. The reservation is nine slots and the catalogue holds
-nine titles, but the mapping is assigned by snapshot order, not pinned per title
-in this round, and no pages are published yet. Publishing them is deferred (see
-below).
+library-snapshot order. The reservation is nine slots and the catalogue now holds
+ten titles, so the index needs a second page before one page per title can be
+pinned; the mapping is assigned by snapshot order, not pinned per title in this
+round, and no pages are published yet. Publishing them is deferred (see below).
 
 ### NetHack: two identities, not one
 
@@ -63,6 +64,17 @@ tiles. They are separate catalogue records with separate evidence, and the
 prototype's evidence states this in `provenance`. The review's "current record
 points to a BASIC prototype" is closed by that separation, not by promoting the
 prototype.
+
+### Elite: two identities, not one
+
+`elite-basic-prototype` is an original BBC BASIC space-trading prototype written
+for uCode — station menu, synthetic commodity table, one NPC class, combat, jump
+and one printed `state-observed` LENS line per turn. It contains no 6502 code.
+`elite` remains the research record for the commercial BBC Micro editions and
+still requires user-supplied media, so it cannot launch. The prototype's
+`provenance.note` records that the disc and cassette repositories are cited as
+research pointers only, which is why promoting the prototype did not touch that
+record.
 
 ### Adventure Construction Set and uConstruct
 
