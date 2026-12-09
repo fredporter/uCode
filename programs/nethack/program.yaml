@@ -9,7 +9,7 @@ program:
 
   assets:
     # No teletext art ships with this capsule; title-page art belongs to
-    # uCodePlus. The generated scaffold named a text/title_page.ttx that was
+    # uCodePlus. The generated scaffold named a title-page asset that was
     # never authored, so the list is empty on purpose.
     teletext: []
 
