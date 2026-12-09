@@ -2,11 +2,14 @@
 
 **Status:** research only. No upstream code, binary, or media is stored in this
 repository. This record replaces the fabricated provenance claim in
-`programs/repton/program.yaml` (see §4).
+`programs/repton/program.yaml` (see §5).
 
 - Task: `task-049` (source store archived; only the devlog entry survives)
 - Checked: 2026-12-09
 - Scope: provenance, licensing, and what the local artefacts actually are
+- Citation form: `repton1-commented.asm:<n>` is a line in the upstream file;
+  `repton.asm:<n>` and `repton_lens.py:<n>` are file lines in this repository;
+  `repton.bbc:<n>` is also a file line, not the BASIC line number printed inside it
 
 ## 1. Sources
 
@@ -137,7 +140,7 @@ wrong: the file is 299 lines and the game cannot run.
 
 | Defect | Evidence |
 | --- | --- |
-| `PROCcheck_diamonds` is called but never defined — 17 `DEF PROC` against 23 `ENDPROC` occurrences | `repton.bbc:49` (call); no `DEF PROCcheck_diamonds` anywhere in the file |
+| `PROCcheck_diamonds` is called but never defined — 17 `DEF PROC` against 23 `ENDPROC` occurrences | `repton.bbc:49` (the call, BASIC line 490); no `DEF PROCcheck_diamonds` anywhere in the file |
 | `grid%` is only ever zeroed; no wall, earth, diamond, or trap tile is written | `repton.bbc:121` (the only assignment loop) |
 | `PROCrender` prints `#` for value 1 and `.` otherwise; diamonds and traps are never drawn | `repton.bbc:263` |
 | `diamonds%` is set to 0 and never incremented | `repton.bbc:19` (the only assignment) |
