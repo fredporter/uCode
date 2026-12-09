@@ -1,0 +1,50 @@
+format: "ucode-skin/1"
+id: "retro_pixel"
+name: "Retro Pixel"
+description: "Pixel-art style skin for Apple Panic (placeholder for future sprite integration)"
+author: "uCode"
+version: "1.0"
+
+palette:
+  background: "#000000"
+  platform: "#00AA00"
+  ladder: "#AAAAAA"
+  hole: "#000000"
+  hole_edge: "#555555"
+  player: "#0000FF"
+  player_skin: "#FFDCA0"
+  enemy_body: "#FF0000"
+  enemy_head: "#00FF00"
+  enemy_trapped: "#880000"
+  enemy_dead: "#444444"
+  score_text: "#FFFFFF"
+  lives_text: "#FF0000"
+  level_text: "#FFFF00"
+
+sprites:
+  player:
+    idle: "assets/sprites/player_idle.png"
+    walk: ["assets/sprites/player_walk1.png", "assets/sprites/player_walk2.png"]
+    climb: "assets/sprites/player_climb.png"
+    dig: "assets/sprites/player_dig.png"
+  enemy:
+    walk: ["assets/sprites/enemy_walk1.png", "assets/sprites/enemy_walk2.png"]
+    trapped: "assets/sprites/enemy_trapped.png"
+    dead: "assets/sprites/enemy_dead.png"
+
+glyphs:
+  player: "P"
+  enemy_normal: "M"
+  enemy_trapped: "E"
+  platform: "="
+  ladder: "H"
+  hole: " "
+  empty: "."
+
+sounds:
+  dig: "assets/sounds/dig.wav"
+  fill: "assets/sounds/dig.wav"
+  enemy_trap: "assets/sounds/dig.wav"
+  enemy_kill: "assets/sounds/dig.wav"
+  player_death: "assets/sounds/dig.wav"
+  level_complete: "assets/sounds/dig.wav"

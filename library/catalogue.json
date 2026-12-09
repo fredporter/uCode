@@ -29,17 +29,16 @@
       "platform": "uCode / BBC BASIC",
       "status": "configured",
       "edition": "1.0",
-      "missingCapabilities": [
-        "Compatibility evidence is not recorded"
-      ],
+      "missingCapabilities": [],
       "nextOwner": "Fred Porter / uCode maintainer",
       "treatment": "adapted",
       "runtime": "bbc-console",
       "entry": "programs/apple-panic/src/apple_panic.bbc",
+      "evidence": "programs/apple-panic/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
       "lensCoverage": "state-observed",
-      "skins": ["retro-pixel", "teletext-classic"],
+      "skins": ["retro_pixel", "teletext_classic"],
       "controls": ["keyboard", "pointer", "touch-equivalent"]
     },
     {

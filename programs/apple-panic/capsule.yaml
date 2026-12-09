@@ -1,0 +1,32 @@
+format: "ucode-capsule/1"
+id: "apple-panic"
+title: "Apple Panic"
+version: "1.0"
+runtime: "bbc-console"
+entry: "src/apple_panic.bbc"
+lens:
+  connector: "lens/apple_panic_lens.py:ApplePanicLensExtractor"
+skins:
+  - "skin/retro_pixel.skin.yaml"
+  - "skin/teletext_classic.skin.yaml"
+input:
+  profile: "arcade"
+  keyboard:
+    left: "LEFT"
+    right: "RIGHT"
+    up: "UP"
+    down: "DOWN"
+    dig: "SPACE"
+    fill: "RETURN"
+    pause: "P"
+    restart: "R"
+    level_skip: "L"
+    status: "S"
+  touch:
+    left: "LEFT"
+    right: "RIGHT"
+    up: "UP"
+    down: "DOWN"
+    dig: "TAP"
+    fill: "HOLD"
+evidence: "evidence/compatibility.json"

@@ -1,0 +1,58 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "apple-panic",
+  "edition": "1.0",
+  "engine": "BBC BASIC Console Mode",
+  "entrySha256": "3f6f7f7797977c621d0fc304a103d41a52797194ff2b8c2856df8097b15d0380",
+  "licence": "uCode-authored (licence not recorded)",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. Inspired by Space Panic (Apple II, 1981) but contains no upstream code; the original game is referenced as inspiration only."
+  },
+  "smoke": {
+    "procedure": "Start the Depot-pinned BBC BASIC Console (bbcbasic-console-darwin-arm64-6c302988, sha256 9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f, the digest pinned in ucode_runtime/basic_depot.py) and send each line of `input` followed by CR. The entry is a plain-text listing, so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'. Every line after RUN is one key press: PROCinput reads keys with INKEY(0), and the final 'q' ends the program so the interpreter returns to its prompt.",
+    "input": "LOAD \"programs/apple-panic/src/apple_panic.bbc\"\nRUN\n \n \n \nq",
+    "assertions": [
+      "Apple Panic",
+      "Score: 0",
+      "Lives: 3",
+      "Level: 1",
+      "GAME OVER",
+      "\"level\":1",
+      "\"lives\":3",
+      "\"total_score\":0"
+    ]
+  },
+  "input": {
+    "keyboard": "verified",
+    "pointer": "terminal-key mapping",
+    "touch": "terminal-key mapping"
+  },
+  "lens": {
+    "coverage": "state-observed",
+    "variables": [
+      "level",
+      "score",
+      "score_hi",
+      "total_score",
+      "lives",
+      "max_lives",
+      "enemy_count",
+      "hole_count",
+      "player_x",
+      "player_y",
+      "enemies_active"
+    ],
+    "progressionGating": false
+  },
+  "knownLimitations": [
+    "Text-mode rendering only; no BBCSDL sprites or BOB integration. The 'retro_pixel' skin is a placeholder for future sprite support.",
+    "No save or resume; the program keeps state only while it runs.",
+    "Enemy movement and hole lifetime use deterministic timers but no RNG; the program is fully deterministic given the same inputs.",
+    "Sound is not implemented; the dig.wav asset is referenced but not played by the BASIC program.",
+    "The LENS snapshot is printed by the program as a JSON line and read back from the console; programs/apple-panic/lens/apple_panic_state_lens.py parses this output. The extractor returns a fixed starting-state dict until a snapshot is observed.",
+    "No frame-rate or timing guarantee; the program is a terminal repaint loop, not an SDL title.",
+    "Level progression is not fully implemented: enemy count increases but level layout does not change."
+  ]
+}

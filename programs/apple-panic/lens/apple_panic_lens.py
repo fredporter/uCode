@@ -2,26 +2,25 @@
 
 Captures arcade game state: level, score (16-bit), lives,
 enemy count, hole state.
+
+Delegates to ApplePanicStateLens which parses the JSON snapshot
+printed by PROClens_snapshot in the BASIC program.
 """
 
 from typing import Any, Dict
 
+from .apple_panic_state_lens import ApplePanicStateLens
+
 
 class ApplePanicLensExtractor:
     def __init__(self, emu=None):
-        self._emu = emu
+        self._connector = ApplePanicStateLens(emu)
 
     def capture_all(self) -> Dict[str, Any]:
-        return {
-            "level": 1,
-            "score": 0,
-            "score_hi": 0,
-            "total_score": 0,
-            "lives": 3,
-            "max_lives": 3,
-            "enemy_count": 3,
-            "hole_count": 0,
-            "player_x": 16,
-            "player_y": 16,
-            "enemies_active": 3,
-        }
+        return self._connector.capture_all()
+
+    def is_snapshot(self, line: str) -> bool:
+        return self._connector.is_snapshot(line)
+
+    def parse_snapshot(self, line: str) -> Dict[str, Any]:
+        return self._connector.parse_snapshot(line)

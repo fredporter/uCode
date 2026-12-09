@@ -5,7 +5,7 @@ program:
   approach: "rewrite-inspired-by"
 
   entry: "src/apple_panic.bbc"
-  runtime: "bbc_basic_sdl"
+  runtime: "bbc-console"
 
   assets:
     sprites:
@@ -18,8 +18,15 @@ program:
     capture:
       - level
       - score
+      - score_hi
+      - total_score
       - lives
-      - enemy_positions
+      - max_lives
+      - enemy_count
+      - hole_count
+      - player_x
+      - player_y
+      - enemies_active
 
   skin:
     default: "retro_pixel"
@@ -30,7 +37,7 @@ program:
 
   effort: "small"
   estimated_weeks: 2
-  status: "scaffold"
+  status: "configured"
 
   references:
     source: "https://www.mobygames.com/game/apple-panic"

@@ -48,6 +48,7 @@
   480 REM Entry Point
   490 REM ====================================================
   500 PROCinit
+  505 PROClens_snapshot
   510 REPEAT
   520   PROCinput
   530   PROCmove_player
@@ -55,6 +56,7 @@
   550   PROCcheck_holes
   560   PROCcheck_collisions
   570   PROCrender
+  575   PROClens_snapshot
   580   IF lives% <= 0 THEN PROCgame_over
   590 UNTIL FALSE
   600 END
@@ -279,3 +281,28 @@
  2790   PRINT "Level: "; level%
  2800   END
  2810 ENDPROC
+ 2820
+ 2830 REM ====================================================
+ 2840 REM LENS snapshot: prints one JSON line of observable state
+ 2850 REM ====================================================
+ 2860 DEF PROClens_snapshot
+ 2870   LOCAL L$, i%
+ 2880   L$ = "{"
+ 2890   L$ = L$ + """level"":" + STR$(level%) + ","
+ 2900   L$ = L$ + """score"":" + STR$(score%(0)) + ","
+ 2910   L$ = L$ + """score_hi"":" + STR$(score%(1)) + ","
+ 2920   L$ = L$ + """total_score"":" + STR$(score%(1) * 256 + score%(0)) + ","
+ 2930   L$ = L$ + """lives"":" + STR$(lives%) + ","
+ 2940   L$ = L$ + """max_lives"":" + STR$(MAX_LIVES%) + ","
+ 2950   L$ = L$ + """enemy_count"":" + STR$(enemy_count%) + ","
+ 2960   L$ = L$ + """hole_count"":" + STR$(hole_count%) + ","
+ 2970   L$ = L$ + """player_x"":" + STR$(px%) + ","
+ 2980   L$ = L$ + """player_y"":" + STR$(py%) + ","
+ 2990   L$ = L$ + """enemies_active"":"
+ 3000   FOR i% = 0 TO enemy_count% - 1
+ 3010     IF estate%(i%) <> 3 THEN L$ = L$ + "1" ELSE L$ = L$ + "0"
+ 3020     IF i% < enemy_count% - 1 THEN L$ = L$ + ","
+ 3030   NEXT
+ 3040   L$ = L$ + "}"
+ 3050   PRINT L$
+ 3060 ENDPROC

@@ -1,0 +1,47 @@
+format: "ucode-skin/1"
+id: "teletext_classic"
+name: "Teletext Classic"
+description: "BBC MODE 7 teletext glyphs for authentic 1980s look"
+author: "uCode"
+version: "1.0"
+
+palette:
+  background: "#000000"
+  platform: "#00FF00"
+  ladder: "#FFFFFF"
+  hole: "#000000"
+  hole_edge: "#888888"
+  player: "#FF00FF"
+  enemy_body: "#FF0000"
+  enemy_head: "#00FFFF"
+  enemy_trapped: "#880000"
+  enemy_dead: "#444444"
+  score_text: "#FFFFFF"
+  lives_text: "#FF0000"
+  level_text: "#FFFF00"
+
+teletext_glyphs:
+  player: 128    # Teletext mosaic block for player
+  enemy_normal: 129
+  enemy_trapped: 130
+  platform: 95   # Underscore for platforms
+  ladder: 124    # Vertical bar for ladders
+  hole: 32       # Space for holes
+  empty: 46      # Period for empty space
+
+glyphs:
+  player: "P"
+  enemy_normal: "M"
+  enemy_trapped: "E"
+  platform: "="
+  ladder: "H"
+  hole: " "
+  empty: "."
+
+sounds:
+  dig: "assets/sounds/dig.wav"
+  fill: "assets/sounds/dig.wav"
+  enemy_trap: "assets/sounds/dig.wav"
+  enemy_kill: "assets/sounds/dig.wav"
+  player_death: "assets/sounds/dig.wav"
+  level_complete: "assets/sounds/dig.wav"
