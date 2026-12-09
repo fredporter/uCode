@@ -5,7 +5,7 @@ import type { TeletextPage } from '../src/teletext/teletext-surface'
 const PAGE: TeletextPage = {
   page: 100,
   title: 'Test Page',
-  header: 'uCode CEEFAX 100  Test',
+  header: 'uCode 100  Test',
   content: ['Line 1'],
   fasttext: [],
 }

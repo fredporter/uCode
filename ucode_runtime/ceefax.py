@@ -74,7 +74,7 @@ def _fill_row(
 def _header_bar(buf: list[list[dict]], page_num: int, title: str) -> None:
     _fill_row(buf, 0, " ", fg=7, bg=4)
     now_str = datetime.now(UTC).strftime("%a %d %b %H:%M")
-    _write_str(buf, 0, 2, f"CEETEX {page_num}", color=(7, 4), bold=True)
+    _write_str(buf, 0, 2, f"uCode {page_num}", color=(7, 4), bold=True)
     _write_str(buf, 0, 14, title[:20].upper(), color=(3, 4), bold=True)
     _write_str(buf, 0, 36, now_str, color=(7, 4))
 
@@ -145,7 +145,7 @@ class CeefaxStore:
 
     def _render_p100(self, buf: list[list[dict]]) -> None:
         _write_str(buf, 2, 4, "\u2554" + "\u2550" * 36 + "\u2557", color=(3, 0), bold=True)
-        _write_str(buf, 3, 4, "\u2551    uCODE SOVEREIGN CEEFAX PORTAL   \u2551", color=(3, 0), bold=True)
+        _write_str(buf, 3, 4, "\u2551    uCODE SOVEREIGN TELETEXT PORTAL   \u2551", color=(3, 0), bold=True)
         _write_str(buf, 4, 4, "\u255a" + "\u2550" * 36 + "\u255d", color=(3, 0), bold=True)
 
         _write_str(buf, 7, 3, "P101  SYSTEM STATUS ........ Services & Health", color=(7, 0))
@@ -206,7 +206,7 @@ class CeefaxStore:
         else:
             _write_str(buf, row, 2, "TODAY's PRIORITIES", color=(3, 0), bold=True)
             _write_str(buf, row + 2, 4, "\u2022 Consolidate satellite micro-repos into uCore", color=(7, 0))
-            _write_str(buf, row + 4, 4, "\u2022 Run offline Ceefax vault reader in Mode 7", color=(7, 0))
+            _write_str(buf, row + 4, 4, "\u2022 Run offline Teletext vault reader in Mode 7", color=(7, 0))
             _write_str(buf, row + 6, 4, "\u2022 Package Amiga NetHack tile capsule pod", color=(7, 0))
             _write_str(buf, row + 9, 2, "NEXT HORIZON", color=(6, 0), bold=True)
             _write_str(buf, row + 11, 4, "\u2022 Extended BBC BASIC verbs (VAULT.OPEN)", color=(7, 0))
@@ -268,7 +268,7 @@ class CeefaxStore:
 
     def _render_p888(self, buf: list[list[dict]]) -> None:
         _write_str(buf, 2, 2, "TELETEXT NAVIGATION & USER GUIDE", color=(4, 0), bold=True)
-        _write_str(buf, 5, 2, "HOW TO NAVIGATE CEETEX:", color=(3, 0))
+        _write_str(buf, 5, 2, "HOW TO NAVIGATE uCode:", color=(3, 0))
         _write_str(buf, 7, 4, "1. Type any 3-digit number (100-888)", color=(7, 0))
         _write_str(buf, 9, 4, "2. Use FASTEXT colour buttons (Red, Green, ...)", color=(7, 0))
         _write_str(buf, 11, 4, "3. Press 'ESC' or 'B' to return to previous page", color=(7, 0))

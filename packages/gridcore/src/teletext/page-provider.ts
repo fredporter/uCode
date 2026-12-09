@@ -170,7 +170,7 @@ export class TeletextPageProvider {
       page: 100,
       title: 'uCode Main Index',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 100  Main Index',
+      header: 'uCode 100  Main Index',
       content: [
         '    uCODE TELETEXT READER',
         '',
@@ -197,7 +197,7 @@ export class TeletextPageProvider {
       page: 101,
       title: 'uCode News',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 101  News Headlines',
+      header: 'uCode 101  News Headlines',
       content: [
         '    uCODE NEWS HEADLINES',
         '',
@@ -205,7 +205,7 @@ export class TeletextPageProvider {
         '  wired to uCode runtime OK>',
         '  prompt. Vault, doc-sites, and',
         '  User Feeds available via',
-        '  CEEFAX numeric navigation.',
+        '  TELETEXT numeric navigation.',
         '',
         '  GridSmith Agent v0.2.0 with',
         '  6 workflow skills available.',
@@ -240,7 +240,7 @@ export class TeletextPageProvider {
       page: 300,
       title: 'Course Catalogue',
       date: this.courseRegistry.updated?.slice(0, 10) ?? '',
-      header: 'uCode CEEFAX 300  Course Catalogue',
+      header: 'uCode 300  Course Catalogue',
       content: lines,
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -276,7 +276,7 @@ export class TeletextPageProvider {
       page: 301 + index,
       title: `${cat} Documents`,
       date: '',
-      header: `uCode CEEFAX ${301 + index}  ${cat} Docs`,
+      header: `uCode ${301 + index}  ${cat} Docs`,
       content: lines,
       fasttext: [
         { color: 'red', label: 'Courses', page: 300 },
@@ -312,7 +312,7 @@ export class TeletextPageProvider {
       page: 400,
       title: 'Vault Configuration',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 400  Vault Config',
+      header: 'uCode 400  Vault Config',
       content: lines,
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -343,7 +343,7 @@ export class TeletextPageProvider {
         page: 401,
         title: 'Vault Secrets',
         date: '',
-        header: 'uCode CEEFAX 401  Vault Secrets',
+        header: 'uCode 401  Vault Secrets',
         content: lines,
         fasttext: [
           { color: 'red', label: 'Back', page: 400 },
@@ -374,7 +374,7 @@ export class TeletextPageProvider {
       page: 500,
       title: 'Documentation Index',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 500  Documentation',
+      header: 'uCode 500  Documentation',
       content: lines,
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -403,7 +403,7 @@ export class TeletextPageProvider {
       page: 501 + index,
       title: `${cat} Docs`,
       date: '',
-      header: `uCode CEEFAX ${501 + index}  ${cat} Docs`,
+      header: `uCode ${501 + index}  ${cat} Docs`,
       content: lines,
       fasttext: [
         { color: 'red', label: 'Docs', page: 500 },
@@ -460,7 +460,7 @@ export class TeletextPageProvider {
       page: 600,
       title: 'Software Library',
       date: this.library.generatedAt?.slice(0, 10) ?? '',
-      header: 'uCode CEEFAX 600  Software Library',
+      header: 'uCode 600  Software Library',
       content: lines.map((item) => item.slice(0, 40)),
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -501,7 +501,7 @@ export class TeletextPageProvider {
       page: 601 + index,
       title: title.title,
       date: this.library.generatedAt?.slice(0, 10) ?? '',
-      header: `uCode CEEFAX ${601 + index}  ${title.title.slice(0, 20)}`,
+      header: `uCode ${601 + index}  ${title.title.slice(0, 20)}`,
       content: lines.map((item) => item.slice(0, 40)),
       fasttext: [
         { color: 'red', label: 'Library', page: 600 },
@@ -517,7 +517,7 @@ export class TeletextPageProvider {
       page: 888,
       title: 'Help & About',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 888  Help',
+      header: 'uCode 888  Help',
       content: [
         '    HELP & ABOUT uCode',
         '',
@@ -525,7 +525,7 @@ export class TeletextPageProvider {
         '  Education Platform',
         '',
         '  Type OK> HELP for commands',
-        '  Type OK> CEEFAX for this reader',
+        '  Type OK> TELETEXT for this reader',
         '',
         '  Number keys 0-9 navigate pages',
         '  ESC returns to Terminal',
@@ -550,7 +550,7 @@ export class TeletextPageProvider {
       page: 199,
       title: 'Full Index',
       date: new Date().toISOString().slice(0, 10),
-      header: 'uCode CEEFAX 199  Full Index',
+      header: 'uCode 199  Full Index',
       content: [
         '    FULL PAGE INDEX',
         '',
@@ -581,7 +581,7 @@ export class TeletextPageProvider {
       page: pageNumber,
       title: 'Page Not Found',
       date: '',
-      header: `uCode CEEFAX ${pageNumber}  Not Found`,
+      header: `uCode ${pageNumber}  Not Found`,
       content: [
         `    PAGE ${pageNumber} NOT FOUND`,
         '',

@@ -8,7 +8,7 @@ const SAMPLE_PAGE: TeletextPage = {
   page: 100,
   title: "Test Page",
   date: "2026-07-05",
-  header: "uCode CEEFAX 100  Test",
+  header: "uCode 100  Test",
   content: ["Line 1", "Line 2", "Line 3"],
   fasttext: [
     { color: "red", label: "News", page: 101 },
@@ -72,7 +72,7 @@ describe("TeletextSurface", () => {
     const page200: TeletextPage = {
       ...SAMPLE_PAGE,
       page: 200,
-      header: "uCode CEEFAX 200  Page Two",
+      header: "uCode 200  Page Two",
     };
     surface.setPageLoader((page) => {
       if (page === 100) return SAMPLE_PAGE;

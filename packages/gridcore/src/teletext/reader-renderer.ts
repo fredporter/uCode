@@ -38,7 +38,7 @@ export function renderReaderTeletextPage(
   let buffer = createBuffer(cols, rows)
 
   fillRow(buffer, 0, 7, 4)
-  buffer = writeBufferString(buffer, 1, 0, `P${pageNumber} CEEFAX ${pageNumber}`, 7, 4, true)
+  buffer = writeBufferString(buffer, 1, 0, `P${pageNumber} uCode`, 7, 4, true)
   if (clock) buffer = writeBufferString(buffer, cols - clock.length - 1, 0, clock, 7, 4)
 
   if (page.flash) {
@@ -82,7 +82,7 @@ export function renderReaderTeletextPage(
   const subLabel = subpages > 1 ? `${(options.subpage ?? 0) + 1}/${subpages}` : `P${pageNumber}`
   fillRow(buffer, rows - 1, 7, 4)
   buffer = writeBufferString(buffer, 0, rows - 1, `P${pageNumber}`, 7, 4)
-  buffer = writeBufferString(buffer, 6, rows - 1, 'BBC1', 7, 4)
+  buffer = writeBufferString(buffer, 6, rows - 1, 'uCode', 7, 4)
   buffer = writeBufferString(buffer, 12, rows - 1, subLabel, 7, 4)
   if (clock) buffer = writeBufferString(buffer, cols - clock.length - 1, rows - 1, clock, 7, 4)
   return buffer

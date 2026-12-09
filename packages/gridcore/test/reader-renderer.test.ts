@@ -15,7 +15,9 @@ describe('reader page golden rendering', () => {
       clock: 'Mon 01 Jan 12:00/00',
     })
     const golden = readerBufferText(buffer)
-    expect(golden).toContain(`P${page} CEEFAX ${page}`)
+    expect(golden).toContain(`P${page} uCode`)
+    expect(golden).not.toContain('CEEFAX')
+    expect(golden).not.toContain('BBC1')
     expect(golden).toContain(marker)
     expect(golden).toContain('Index')
     expect(buffer).toHaveLength(25)
