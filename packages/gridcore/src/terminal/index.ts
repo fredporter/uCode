@@ -3,6 +3,8 @@ export * from './ansi'
 export { createSonicCommandHandler, isSonicCommand } from './sonic-commands'
 export {
   HOST_COMMAND_HELP,
+  completeHostCommand,
+  hostCommandError,
   isHostCommand,
   parseHostCommand,
 } from './host-commands'

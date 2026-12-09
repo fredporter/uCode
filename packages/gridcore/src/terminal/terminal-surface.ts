@@ -1,5 +1,6 @@
 import { createGrid, type Grid } from "../geometry/grid";
 import { parseAnsiSegments } from "./ansi";
+import { completeHostCommand } from "./host-commands";
 
 // ── Colour indices (BBC MODE 7 palette) ──────────────────────────
 export const FG = {
@@ -58,6 +59,9 @@ export class TerminalSurface {
   private promptRow: number; // row where OK> prompt lives
   private outputRows: OutputLine[] = [];
   private typedBuffer: string = "";
+  private completionPrefix: string | null = null;
+  private completionIndex = 0;
+  private completionCandidates: string[] = [];
 
   private onCommand: CommandHandler | null = null;
   private onChange: (() => void) | null = null;
@@ -128,6 +132,7 @@ export class TerminalSurface {
         this.typedBuffer += ch;
       }
     }
+    this.invalidateCompletion();
     this.redraw();
   }
 
@@ -136,6 +141,7 @@ export class TerminalSurface {
     if (this.typedBuffer.length > 0) {
       this.typedBuffer = this.typedBuffer.slice(0, -1);
     }
+    this.invalidateCompletion();
     this.redraw();
   }
 
@@ -143,6 +149,7 @@ export class TerminalSurface {
   async submit(): Promise<void> {
     const cmd = this.typedBuffer.trim();
     this.typedBuffer = "";
+    this.invalidateCompletion();
 
     if (!cmd) {
       // Empty input → just show prompt again
@@ -185,11 +192,13 @@ export class TerminalSurface {
   /** Set the typed input buffer */
   setInput(text: string): void {
     this.typedBuffer = text;
+    this.invalidateCompletion();
     this.redraw();
   }
 
   /** Navigate history: -1 = older, +1 = newer */
   navigateHistory(direction: -1 | 1): string {
+    this.invalidateCompletion();
     if (this.historyBuffer.length === 0) return this.typedBuffer;
 
     if (direction === -1) {
@@ -214,15 +223,48 @@ export class TerminalSurface {
     return this.typedBuffer;
   }
 
+  /** Completion candidates for the current typed buffer (Tab). */
+  getCompletions(): string[] {
+    return completeHostCommand(this.typedBuffer);
+  }
+
+  /** Apply the next completion candidate to the typed buffer (Tab cycling). */
+  completeInput(): string {
+    // Anchor the session to the buffer at the first Tab so repeated Tab
+    // cycles the same candidate set even after the buffer is replaced.
+    if (this.completionPrefix === null) {
+      this.completionPrefix = this.typedBuffer;
+      this.completionCandidates = completeHostCommand(this.typedBuffer);
+      this.completionIndex = 0;
+    }
+
+    const candidates = this.completionCandidates;
+    if (candidates.length === 0) return this.typedBuffer;
+
+    const next = candidates[this.completionIndex % candidates.length];
+    this.completionIndex += 1;
+
+    this.typedBuffer = next;
+    this.redraw();
+    return this.typedBuffer;
+  }
+
   /** Reset the terminal fully */
   reset(): void {
     this.outputRows = [];
     this.typedBuffer = "";
     this.historyIndex = -1;
+    this.invalidateCompletion();
     this.redraw();
   }
 
   // ── internal ────────────────────────────────────────────────────
+
+  private invalidateCompletion(): void {
+    this.completionPrefix = null;
+    this.completionIndex = 0;
+    this.completionCandidates = [];
+  }
 
   private redraw(): void {
     // Clear grid

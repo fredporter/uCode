@@ -87,4 +87,27 @@ describe('TerminalSurface', () => {
     term.reset()
     expect(term.getInput()).toBe('')
   })
+
+  it('offers host command completions and cycles candidates', () => {
+    const term = new TerminalSurface({ cols: 40, rows: 5 })
+    term.setInput('LIBRARY.')
+    expect(term.getCompletions()).toEqual(['LIBRARY.LIST', 'LIBRARY.RUN'])
+    expect(term.completeInput()).toBe('LIBRARY.LIST')
+    expect(term.completeInput()).toBe('LIBRARY.RUN')
+    expect(term.completeInput()).toBe('LIBRARY.LIST')
+  })
+
+  it('recalls command history with arrow navigation', async () => {
+    const term = new TerminalSurface({ cols: 40, rows: 5 })
+    term.setCommandHandler(() => '')
+    term.setInput('10 PRINT 1')
+    await term.submit()
+    term.setInput('20 PRINT 2')
+    await term.submit()
+
+    expect(term.navigateHistory(-1)).toBe('20 PRINT 2')
+    expect(term.navigateHistory(-1)).toBe('10 PRINT 1')
+    expect(term.navigateHistory(1)).toBe('20 PRINT 2')
+    expect(term.navigateHistory(1)).toBe('')
+  })
 })
