@@ -7,9 +7,6 @@
     "packages/*",
     "agents/*"
   ],
-  "devDependencies": {
-    "@rollup/plugin-json": "^6.1.0"
-  },
   "scripts": {
     "build": "npm run -ws build",
     "test": "npm run -ws test",
