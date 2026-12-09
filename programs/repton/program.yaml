@@ -30,8 +30,13 @@ program:
 
   effort: "small"
   estimated_weeks: 2
-  status: "scaffold"
+  status: "research"
 
   references:
-    source: "https://github.com/superior-software/repton"
+    source: "https://github.com/ajgbarnes/bbc-micro-repton"
+    research:
+      - "https://github.com/gfoot/repton2disassembly"
+      - "https://github.com/martenjj/krepton"
+    licence: "No licence declared for the Repton 1 disassembly; the Repton 2 disassembly is Unlicense but its repton2.bin is proprietary game data; KRepton is GPL-2.0"
     docs: "https://www.reptonresourcepage.co.uk/"
+    note: "No upstream code, binary or media is vendored. Provenance and licensing are recorded in src/source_research.md; the 6502 and BASIC sources in this directory are generated skeletons, not adaptations."

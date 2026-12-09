@@ -8,7 +8,7 @@
 |---------|----------|--------|------------|--------|
 | [Elite](elite/) | Adapt 6502 source (BeebAsm) | Medium | 3 | ✅ Pipeline done, 287-line BBC BASIC |
 | [NetHack](nethack/) | Adapt C source → BBC BASIC | Medium | 3 | ✅ Research + 52-line skeleton |
-| [Repton](repton/) | Adapt 6502 source + clones | Small | 2 | ✅ Pipeline done, 275-line playable level 1 |
+| [Repton](repton/) | Research 6502 source (Repton 1 disassembly) | Small | 2 | ✅ [Research record](repton/src/source_research.md); skeletons not runnable |
 | [Knight Orc](knight-orc/) | Rewrite (inspired by KAOS engine) | Large | 10 | ✅ GDD + 64-line skeleton |
 | [Apple Panic](apple-panic/) | Rewrite (inspired by Space Panic) | Small | 2 | ✅ GDD + 281-line skeleton |
 | [uConstruct](uconstruct/) | Rewrite (inspired by ACS, 1984) | Large | 10 | ✅ Scaffold + 49-line skeleton |
@@ -33,7 +33,7 @@ programs/<name>/
 
 ## Build Order
 
-1. **Repton** ✅ Pipeline complete, playable level 1
+1. **Repton** ✅ Research record complete; skeletons not runnable
 2. **Apple Panic** ✅ BBC BASIC skeleton with digging/trapping
 3. **Eamon** ✅ Research done, BBC BASIC skeleton generated
 4. **Elite** ✅ Pipeline complete, station economy + flight loop
