@@ -11,6 +11,71 @@ from ucode_runtime.software_library import (
 )
 
 
+MEDIA_POLICIES = {"catalogue-owned", "user-supplied", "research-only"}
+CLOSEOUT_RECORD = "docs/LIBRARY_CLOSEOUT_2026-12.md"
+
+
+def _closeout_gaps(titles: list[dict]) -> list[str]:
+    """Every record must answer the Library closeout review before it is handed off.
+
+    The six reviewed facts map onto fields the catalogue already carried (runtime,
+    mediaPolicy, evidence) plus the three this guard requires: the exact edition,
+    what the edition cannot yet do, and who owns it next.
+    """
+    gaps: list[str] = []
+    for title in titles:
+        title_id = title.get("id", "<no id>")
+        edition = title.get("edition")
+        if not isinstance(edition, str) or not edition.strip():
+            gaps.append(f"{title_id}: no exact edition")
+        owner = title.get("nextOwner")
+        if not isinstance(owner, str) or not owner.strip():
+            gaps.append(f"{title_id}: no next owner")
+        missing = title.get("missingCapabilities")
+        if missing is not None and not isinstance(missing, list):
+            gaps.append(f"{title_id}: missingCapabilities must be a list")
+            missing = []
+        missing = missing or []
+        if not all(isinstance(item, str) and item.strip() for item in missing):
+            gaps.append(f"{title_id}: missing capabilities must be statements")
+        elif len(set(missing)) != len(missing):
+            gaps.append(f"{title_id}: duplicate capability statements")
+        if not str(title.get("runtime", "")).strip():
+            gaps.append(f"{title_id}: no launch adapter")
+        if title.get("mediaPolicy") not in MEDIA_POLICIES:
+            gaps.append(f"{title_id}: media source is not declared")
+        if title.get("launchable") and missing:
+            gaps.append(f"{title_id}: a launchable title still records missing capabilities")
+        if not title.get("launchable") and not missing:
+            gaps.append(f"{title_id}: a blocked title must name what is missing")
+        if not title.get("evidence") and not any(
+            "compatibility evidence" in item.lower() for item in missing
+        ):
+            gaps.append(f"{title_id}: compatibility evidence is neither recorded nor listed")
+    return gaps
+
+
+def test_every_title_answers_the_closeout_review() -> None:
+    titles = catalogue_titles()
+    assert _closeout_gaps(titles) == []
+
+    record = (software_library.REPO_ROOT / CLOSEOUT_RECORD).read_text(encoding="utf-8")
+    for title in titles:
+        assert title["id"] in record, f"{title['id']} is missing from {CLOSEOUT_RECORD}"
+
+
+def test_closeout_guard_rejects_a_record_without_a_next_owner(tmp_path, monkeypatch) -> None:
+    payload = json.loads(software_library.CATALOGUE_PATH.read_text(encoding="utf-8"))
+    del payload["titles"][0]["nextOwner"]
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "catalogue.json").write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(software_library, "CATALOGUE_PATH", library / "catalogue.json")
+
+    gaps = _closeout_gaps(catalogue_titles())
+    assert any("no next owner" in gap for gap in gaps)
+
+
 def test_catalogue_is_versioned_and_honest() -> None:
     catalogue = load_catalogue()
     assert catalogue["format"] == "ucode-library/1"
