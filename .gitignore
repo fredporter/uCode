@@ -1,5 +1,7 @@
 node_modules/
 packages/*/dist/
+# Staging directory written by scripts/serve-dist.sh (npm run serve:embed)
+/dist-embed/
 coverage/
 *.log
 .venv/
