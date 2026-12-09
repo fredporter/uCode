@@ -20,7 +20,7 @@ import { LAYER_GRID } from '../../layers/layer-grid'
 import { WORLD_LEVEL_STEP, FIRST_SURFACE_LEVEL } from '../../world/levels'
 
 // uvox/1.0 types (from agents/gridsmith/src/tools/uvox.ts)
-interface UvoxV1Manifest {
+export interface UvoxV1Manifest {
   format: 'uvox/1.0'
   gridId: string
   cols: number
@@ -29,7 +29,7 @@ interface UvoxV1Manifest {
   cells: UvoxV1Cell[]
 }
 
-interface UvoxV1Cell {
+export interface UvoxV1Cell {
   x: number
   y: number
   layer: number
