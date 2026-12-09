@@ -46,6 +46,7 @@
   460 DIM item_takeable%(MAX_ITEMS%)
   470 DIM item_visible%(MAX_ITEMS%)
   480 DIM item_present%(MAX_ITEMS%)
+  490 DIM item_desc$(MAX_ITEMS%)
   490 
   500 DIM npc_loc%(MAX_NPCS%)
   510 DIM npc_name$(MAX_NPCS%)
@@ -89,13 +90,13 @@
   890   loc_n%(LOC%)=0:loc_s%(LOC%)=0:loc_e%(LOC%)=0:loc_w%(LOC%)=6
   900 
   910   REM ---- Items ----
-  920   PROCadd_item(1,8,"gold coin",TRUE,TRUE)
-  930   PROCadd_item(2,7,"silver amulet",TRUE,FALSE)
-  940   PROCadd_item(3,4,"rusty key",TRUE,TRUE)
-  950   PROCadd_item(4,5,"magic scroll",TRUE,TRUE)
-  960   PROCadd_item(5,6,"wooden plank",TRUE,TRUE)
-  970   PROCadd_item(6,7,"iron key",TRUE,TRUE)
-  980   PROCadd_item(7,7,"orc banner",FALSE,TRUE)
+  920   PROCadd_item(1,1,"gold coin",TRUE,TRUE,"A gold coin stamped with a crowned skull.")
+  930   PROCadd_item(2,7,"silver amulet",TRUE,FALSE,"A silver amulet, cold to the touch, its runes shifting.")
+  940   PROCadd_item(3,4,"rusty key",TRUE,TRUE,"A rusty iron key, bent but still serviceable.")
+  950   PROCadd_item(4,5,"magic scroll",TRUE,TRUE,"A brittle scroll covered in healing runes.")
+  960   PROCadd_item(5,6,"wooden plank",TRUE,TRUE,"A weathered plank, long enough to span the chasm.")
+  970   PROCadd_item(6,7,"iron key",TRUE,TRUE,"A heavy iron key, sized for a fortress gate.")
+  980   PROCadd_item(7,7,"orc banner",FALSE,TRUE,"A crude banner daubed with an orc war-sign.")
   990 
  1000   REM ---- NPCs ----
  1010   PROCadd_npc(1,2,"Innkeeper",0,TRUE,FALSE)
@@ -105,12 +106,13 @@
  1050   PROCadd_npc(5,7,"Orc Chieftain",20,TRUE,TRUE)
  1060 ENDPROC
  1070 
- 1080 DEF PROCadd_item(id%,room%,name$,takeable%,visible%)
+ 1080 DEF PROCadd_item(id%,room%,name$,takeable%,visible%,desc$)
  1090   item_loc%(id%)=room%
  1100   item_name$(id%)=name$
  1110   item_takeable%(id%)=takeable%
  1120   item_visible%(id%)=visible%
  1130   item_present%(id%)=1
+ 1131   item_desc$(id%)=desc$
  1140 ENDPROC
  1150 
  1160 DEF PROCadd_npc(id%,room%,name$,hp%,alive%,hostile%)
@@ -151,11 +153,13 @@
  1510   IF verb$="ATTACK" OR verb$="FIGHT" THEN PROCattack(noun$)
  1520   IF verb$="USE" THEN PROCuse(noun$)
  1530   IF verb$="EXAMINE" OR verb$="EX" THEN PROCexamine(noun$)
- 1540   IF verb$="WAIT" THEN PROClens_snapshot:ENDPROC
  1550   IF verb$="QUIT" OR verb$="Q" THEN PROCquit
  1560   IF verb$="HELP" OR verb$="?" THEN PROChelp
  1570   IF verb$="STATS" THEN PROCstats
  1580 
+ 1581   REM Surface the command's outcome before the LENS snapshot; otherwise the
+ 1582   REM player's action happens in silence. WAIT falls through to here too.
+ 1583   IF msg$<>"" THEN PRINT msg$:msg$=""
  1590   PROClens_snapshot
  1600 ENDPROC
  1610 
@@ -166,9 +170,9 @@
  1660   IF dir$="E" THEN dest%=loc_e%(location%)
  1670   IF dir$="W" THEN dest%=loc_w%(location%)
  1680 
- 1690   REM Gate guard check
- 1700   IF location%=6 AND dir$="E" AND npc_alive%(4) THEN
- 1711     msg$="The orc guard blocks the gate!":ENDPROC
+ 1690   REM The chasm blocks the approach until the plank spans it
+ 1700   IF location%=6 AND dir$="E" AND NOT bridge_repaired% THEN
+ 1711     msg$="The bridge is destroyed. You need a plank to cross.":ENDPROC
  1720   ENDIF
  1730   IF dest%=0 THEN msg$="You can't go that way.":ENDPROC
  1740   location%=dest%
@@ -232,7 +236,7 @@
  2320         item_present%(i%)=0
  2330         msg$="Taken: "+item_name$(i%)
  2340         REM Narrative triggers
- 2350         IF name$="AMULET" THEN obtained_amulet%=TRUE:quest_stage%=3
+ 2350         IF INSTR(name$,"AMULET") THEN obtained_amulet%=TRUE:quest_stage%=3
  2360         ENDPROC
  2370       ENDIF
  2380     ENDIF
@@ -301,7 +305,7 @@
  3010 ENDPROC
  3020 
  3030 DEF PROCuse(name$)
- 3040   IF INSTR(name$,"KEY") AND INSTR(name$,"IRON") AND location%=7 AND npc_alive%(4) THEN msg$="The key unlocks the gate!":npc_alive%(4)=FALSE:msg$="Gate unlocked!"::ENDPROC
+ 3040   IF INSTR(name$,"IRON")>0 AND INSTR(name$,"KEY")>0 AND location%=7 AND npc_alive%(4) THEN npc_alive%(4)=FALSE:msg$="The iron key turns. The gate is unlocked!":ENDPROC
  3050   IF INSTR(name$,"PLANK") AND location%=6 AND NOT bridge_repaired% THEN bridge_repaired%=TRUE:msg$="You repair the bridge!":quest_stage%=4:ENDPROC
  3060   IF INSTR(name$,"AMULET") AND location%=7 AND NOT npc_alive%(4) THEN msg$="The amulet glows. You feel its power.":weapon_dmg%=10:ENDPROC
  3070   IF INSTR(name$,"SCROLL") THEN hp%=max_hp%:msg$="The scroll heals you!":ENDPROC
@@ -312,7 +316,7 @@
  3120   LOCAL i%
  3130   FOR i%=1 TO MAX_ITEMS%
  3140     IF item_loc%(i%)=location% AND item_present%(i%) THEN
- 3150       IF INSTR(FNupper$(item_name$(i%)),name$) THEN PRINT "It looks ";:RESTORE 3400:PRINT FNgossip(i%):ENDPROC
+ 3150       IF INSTR(FNupper$(item_name$(i%)),name$) THEN PRINT item_desc$(i%):ENDPROC
  3160     ENDIF
  3170   NEXT
  3180   msg$="Nothing to see."
@@ -408,8 +412,3 @@
  4080 DEF FNrest_words(s$)
  4090   LOCAL p%:p%=INSTR(s$," "):IF p%=0 THEN =""
  4100   =MID$(s$,p%+1)
- 4110 
- 4120 DEF FNgossip(idx%)
- 4130   DATA "valuable.","shiny.","old and worn."
- 4140   DATA "heavy.","delicate.","mysterious."
- 4150   RETURN
