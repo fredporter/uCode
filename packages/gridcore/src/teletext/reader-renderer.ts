@@ -1,5 +1,11 @@
 import { createBuffer, type GridBuffer, writeBufferString } from '../buffer'
 import {
+  DEFAULT_TELETEXT_COLS,
+  DEFAULT_TELETEXT_ROWS,
+  teletextGeometry,
+  type TeletextProfile,
+} from './page'
+import {
   BUILTIN_MOSAIC_STAMPS,
   drawMosaicLine,
   drawMosaicRectangle,
@@ -15,6 +21,8 @@ import {
 } from './reader-model'
 
 export interface ReaderRenderOptions {
+  /** Sanctioned page profile; derives cols/rows from the shared geometry source. */
+  profile?: TeletextProfile
   cols?: number
   rows?: number
   clock?: string
@@ -32,8 +40,9 @@ export function renderReaderTeletextPage(
   page: ReaderTeletextPage,
   options: ReaderRenderOptions = {},
 ): GridBuffer {
-  const cols = options.cols ?? 40
-  const rows = options.rows ?? 25
+  const geometry = options.profile ? teletextGeometry(options.profile) : undefined
+  const cols = options.cols ?? geometry?.cols ?? DEFAULT_TELETEXT_COLS
+  const rows = options.rows ?? geometry?.rows ?? DEFAULT_TELETEXT_ROWS
   const clock = options.clock ?? ''
   let buffer = createBuffer(cols, rows)
 

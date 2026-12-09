@@ -15,3 +15,28 @@ export const DEFAULT_TELETEXT_COLS = 40;
 
 /** Default teletext page height in character cells. */
 export const DEFAULT_TELETEXT_ROWS = 25;
+
+/**
+ * The two sanctioned teletext page profiles.
+ *
+ * Wide (80 × 25) is the modern 16:9 profile; classic (40 × 25) is the
+ * traditional teletext layout and the fallback for narrow screens.
+ */
+export type TeletextProfile = "wide" | "classic";
+
+export interface TeletextGeometry {
+  profile: TeletextProfile;
+  cols: number;
+  rows: number;
+}
+
+/** Single source of truth for teletext page geometry. */
+export const TELETEXT_PROFILES: Record<TeletextProfile, TeletextGeometry> = {
+  wide: { profile: "wide", cols: 80, rows: 25 },
+  classic: { profile: "classic", cols: 40, rows: 25 },
+};
+
+/** Resolve a profile to its fixed page geometry. */
+export function teletextGeometry(profile: TeletextProfile): TeletextGeometry {
+  return TELETEXT_PROFILES[profile];
+}

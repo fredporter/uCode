@@ -12,6 +12,10 @@ export type {
     FastTextLink, PageLoader, TeletextPage, TeletextSurfaceOptions
 } from './teletext-surface'
 
+// Teletext page geometry (wide/classic profiles)
+export { TELETEXT_PROFILES, teletextGeometry } from './page'
+export type { TeletextGeometry, TeletextProfile } from './page'
+
 // Reader teletext model (E1: extracted from UCodeSurface.vue)
 // This is the Ceefax-style vault reader model (ReaderTeletextPage, builders, renderers)
 export * from './reader-model'
