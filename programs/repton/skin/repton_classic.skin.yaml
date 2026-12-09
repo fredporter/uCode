@@ -1,9 +1,18 @@
 # Repton Classic Skin for uCode GridSmith
 # Palette based on original BBC Micro MODE 5 colours (adapted for Teletext MODE 7)
-skin:
-  name: "repton_classic"
-  version: "1.0"
-  description: "Classic Repton 1 look adapted for Teletext MODE 7 rendering"
+format: "ucode-skin/1"
+id: "repton_classic"
+name: "Repton Classic"
+version: "1.0"
+description: "Classic Repton 1 look adapted for Teletext MODE 7 rendering"
+compatible_editions:
+  - edition: "repton"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
 
 palette:
   '0': '#000000'  # Black

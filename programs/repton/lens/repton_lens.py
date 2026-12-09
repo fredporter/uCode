@@ -13,6 +13,7 @@ The BASIC program emits one JSON line per frame with these keys:
 - time_remaining: timer ticks (0-255)
 """
 
+import io
 import json
 import sys
 from typing import Dict, Any, Optional, List, TextIO
@@ -26,10 +27,13 @@ class ReptonLensExtractor:
         Initialize the extractor.
 
         Args:
-            input_stream: Stream to read JSON lines from (default: sys.stdin).
-                          Can be a file, pipe, or subprocess stdout.
+            input_stream: Stream to read JSON lines from. The CLI (``main``)
+                          passes ``sys.stdin`` explicitly; the default is an
+                          empty stream so a dry-run capture (for example
+                          ``gridcore_adapter.capture_program_state``) never
+                          blocks on, or reads from, the real stdin.
         """
-        self._input = input_stream or sys.stdin
+        self._input = input_stream if input_stream is not None else io.StringIO("")
         self._last_snapshot: Optional[Dict[str, Any]] = None
 
     def read_snapshot(self) -> Optional[Dict[str, Any]]:
@@ -147,7 +151,7 @@ class ReptonLensExtractor:
 
 def main():
     """CLI: read JSON lines from stdin, print enriched snapshots."""
-    extractor = ReptonLensExtractor()
+    extractor = ReptonLensExtractor(sys.stdin)
     print("Repton LENS Extractor - waiting for JSON snapshots on stdin...", file=sys.stderr)
     try:
         while True:

@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import ucode_runtime.software_library as software_library
@@ -192,3 +193,99 @@ def test_user_supplied_media_detail_never_exposes_a_host_path() -> None:
     assert elite["source"] is None
     assert elite["media"]["state"] == "edition-required"
     assert elite["media"]["acceptedExtensions"] == [".ssd", ".dsd"]
+
+
+def _launchable_catalogue(tmp_path, monkeypatch, lens_connector_yaml: str | None) -> None:
+    """Install a verified, evidence-backed title whose only gate is its LENS connector."""
+    library = tmp_path / "library"
+    programs = tmp_path / "programs"
+    library.mkdir()
+    programs.mkdir()
+
+    entry = programs / "ok.bbc"
+    entry.write_text("PRINT 1\n", encoding="utf-8")
+    entry_hash = hashlib.sha256(entry.read_bytes()).hexdigest()
+    (library / "evidence.json").write_text(json.dumps({"entrySha256": entry_hash}), encoding="utf-8")
+
+    lens_dir = programs / "demo" / "lens"
+    lens_dir.mkdir(parents=True)
+    if lens_connector_yaml is not None:
+        (lens_dir / "demo.lens.yaml").write_text(lens_connector_yaml, encoding="utf-8")
+
+    (library / "catalogue.json").write_text(
+        json.dumps(
+            {
+                "format": "ucode-library/1",
+                "titles": [
+                    {
+                        "id": "demo",
+                        "status": "verified",
+                        "runtime": "bbc-console",
+                        "entry": "programs/ok.bbc",
+                        "evidence": "library/evidence.json",
+                        "lens": {
+                            "coverage": "state-observed",
+                            "connector": "programs/demo/lens/demo.lens.yaml",
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(software_library, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(software_library, "CATALOGUE_PATH", library / "catalogue.json")
+
+
+def test_invalid_referenced_connector_blocks_launch(tmp_path, monkeypatch) -> None:
+    _launchable_catalogue(
+        tmp_path,
+        monkeypatch,
+        "format: ucode-lens/1\nid: demo\nname: Demo\nversion: '1.0'\ncoverage: not-a-level\nextractor: {}\n",
+    )
+    title = software_library.catalogue_title("demo")
+    assert title["launchable"] is False
+    assert title["launchBlockedReason"] == "LENS connector does not validate against ucode-lens/1"
+
+
+def test_mismatched_connector_edition_blocks_launch(tmp_path, monkeypatch) -> None:
+    _launchable_catalogue(
+        tmp_path,
+        monkeypatch,
+        (
+            "format: ucode-lens/1\n"
+            "id: demo\n"
+            "name: Demo\n"
+            "version: '1.0'\n"
+            "coverage: state-observed\n"
+            "extractor:\n"
+            "  module: demo_lens\n"
+            "compatible_editions:\n"
+            "  - edition: other-title\n"
+            "    version: '1.0'\n"
+        ),
+    )
+    title = software_library.catalogue_title("demo")
+    assert title["launchable"] is False
+    assert title["launchBlockedReason"] == "LENS connector does not match this edition"
+
+
+def test_valid_connector_keeps_a_verified_title_launchable(tmp_path, monkeypatch) -> None:
+    _launchable_catalogue(
+        tmp_path,
+        monkeypatch,
+        (
+            "format: ucode-lens/1\n"
+            "id: demo\n"
+            "name: Demo\n"
+            "version: '1.0'\n"
+            "coverage: state-observed\n"
+            "extractor:\n"
+            "  module: demo_lens\n"
+            "compatible_editions:\n"
+            "  - edition: demo\n"
+            "    version: '1.0'\n"
+        ),
+    )
+    title = software_library.catalogue_title("demo")
+    assert title["launchable"] is True

@@ -129,7 +129,13 @@ def capture_program_state(program_name: str) -> Optional[Dict[str, Any]]:
         return None
 
     try:
-        extractor = extractor_class(emu=_NullEmulator())
+        try:
+            extractor = extractor_class(emu=_NullEmulator())
+        except TypeError:
+            # Printed-snapshot connectors (e.g. repton_lens) take an input
+            # stream instead of an emulator and return an empty state for a
+            # dry-run capture.
+            extractor = extractor_class()
         if hasattr(extractor, "capture_all"):
             return extractor.capture_all()
         return {}

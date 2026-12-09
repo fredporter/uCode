@@ -1,0 +1,29 @@
+format: "ucode-lens/1"
+id: "eamon"
+name: "Eamon LENS"
+version: "1.0"
+description: "Minimal runtime snapshot based on the Applesoft-to-BBC research data."
+edition: "eamon"
+coverage: "state-observed"
+extractor:
+  module: "eamon_lens"
+  class: "EamonLensExtractor"
+  source: "programs/eamon/lens/eamon_lens.py"
+  kind: "emulator-memory-map"
+compatible_editions:
+  - edition: "eamon"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - player_hardiness
+    - player_agility
+    - player_charisma
+    - current_room
+    - gold
+  target: "uvox/2"

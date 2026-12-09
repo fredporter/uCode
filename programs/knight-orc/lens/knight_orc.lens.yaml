@@ -1,0 +1,37 @@
+format: "ucode-lens/1"
+id: "knight-orc"
+name: "Knight Orc LENS"
+version: "1.0"
+description: "Narrative state: location, HP, gold, equipment, quest stage, flags."
+edition: "knight-orc"
+coverage: "state-observed"
+extractor:
+  module: "knight_orc_lens"
+  class: "KnightOrcLensExtractor"
+  source: "programs/knight-orc/lens/knight_orc_lens.py"
+compatible_editions:
+  - edition: "knight-orc"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - location
+    - hp
+    - gold
+    - weapon
+    - weapon_dmg
+    - armour
+    - quest_stage
+    - turn_count
+    - hour
+    - freed_prisoner
+    - obtained_amulet
+    - defeated_orc
+    - bridge_repaired
+    - inventory
+  target: "uvox/2"

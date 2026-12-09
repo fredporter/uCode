@@ -1,0 +1,37 @@
+format: "ucode-lens/1"
+id: "elite-basic-prototype"
+name: "Elite LENS"
+version: "1.0"
+description: "Reads the JSON snapshot PROClens_snapshot prints once per committed turn."
+edition: "elite-basic-prototype"
+coverage: "state-observed"
+extractor:
+  module: "elite_state_lens"
+  class: "EliteStateLens"
+  source: "programs/elite/lens/elite_state_lens.py"
+  kind: "printed-snapshot"
+compatible_editions:
+  - edition: "elite-basic-prototype"
+    version: "1.0.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - ship_status
+    - credits_total
+    - credits_lo
+    - credits_hi
+    - fuel
+    - ship_energy
+    - ship_shields
+    - laser_temp
+    - missile_count
+    - government
+    - economy
+    - tech_level
+    - target_npc
+  target: "uvox/2"

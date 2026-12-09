@@ -1,0 +1,35 @@
+format: "ucode-lens/1"
+id: "apple-panic"
+name: "Apple Panic LENS"
+version: "1.0"
+description: "Parses the JSON snapshot PROClens_snapshot prints each frame."
+edition: "apple-panic"
+coverage: "state-observed"
+extractor:
+  module: "apple_panic_lens"
+  class: "ApplePanicLensExtractor"
+  source: "programs/apple-panic/lens/apple_panic_lens.py"
+  kind: "printed-snapshot"
+compatible_editions:
+  - edition: "apple-panic"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - level
+    - score
+    - score_hi
+    - total_score
+    - lives
+    - max_lives
+    - enemy_count
+    - hole_count
+    - player_x
+    - player_y
+    - enemies_active
+  target: "uvox/2"

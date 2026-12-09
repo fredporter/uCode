@@ -4,6 +4,14 @@ name: "Teletext Classic"
 description: "BBC MODE 7 teletext glyphs for authentic 1980s look"
 author: "uCode"
 version: "1.0"
+compatible_editions:
+  - edition: "apple-panic"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
 
 palette:
   background: "#000000"

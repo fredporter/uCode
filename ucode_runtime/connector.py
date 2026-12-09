@@ -357,6 +357,15 @@ def _load_yaml(path: Path) -> Dict[str, Any]:
     return payload
 
 
+def load_manifest(path: Path) -> Dict[str, Any]:
+    """Load a connector manifest (YAML) into a dict.
+
+    Raises the same errors as :func:`_load_yaml`; use :func:`validate_skin_file`
+    or :func:`validate_lens_file` first when the input may be untrusted.
+    """
+    return _load_yaml(Path(path))
+
+
 def validate_skin_file(path: Path) -> ValidationResult:
     """Load and validate a ``*.skin.yaml`` file on disk."""
     try:

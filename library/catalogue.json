@@ -17,9 +17,22 @@
       "evidence": "programs/basic-lab/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "input-aware",
-      "skins": ["teletext-classic", "terminal-green"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "input-aware"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "terminal-green"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "apple-panic",
@@ -37,9 +50,25 @@
       "evidence": "programs/apple-panic/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["retro_pixel", "teletext_classic"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/apple-panic/lens/apple_panic.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "retro_pixel",
+          "path": "programs/apple-panic/skin/retro_pixel.skin.yaml"
+        },
+        {
+          "id": "teletext_classic",
+          "path": "programs/apple-panic/skin/teletext_classic.skin.yaml"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "eamon",
@@ -56,11 +85,30 @@
       "treatment": "adapted",
       "runtime": "bbc-console",
       "entry": "programs/eamon/src/eamon.bbc",
-      "learning": ["programs/eamon/src/eamon_research.md"],
+      "learning": [
+        "programs/eamon/src/eamon_research.md"
+      ],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["teletext-classic", "dark-mode", "paper-retro"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/eamon/lens/eamon.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "dark-mode"
+        },
+        {
+          "id": "paper-retro"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "knight-orc",
@@ -78,9 +126,23 @@
       "evidence": "programs/knight-orc/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["dark-fantasy", "teletext-classic"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/knight-orc/lens/knight_orc.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "dark-fantasy"
+        },
+        {
+          "id": "teletext-classic"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "nethack-basic-prototype",
@@ -96,11 +158,27 @@
       "runtime": "bbc-console",
       "entry": "programs/nethack/src/nethack.bbc",
       "evidence": "programs/nethack/evidence/compatibility.json",
-      "learning": ["programs/nethack/src/port_research.md"],
+      "learning": [
+        "programs/nethack/src/port_research.md"
+      ],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["teletext-classic", "dark-mode"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/nethack/lens/nethack.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "dark-mode"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "nethack-upstream",
@@ -121,13 +199,28 @@
       "treatment": "authentic",
       "runtime": "container",
       "entry": "",
-      "learning": ["programs/nethack/src/port_research.md"],
+      "learning": [
+        "programs/nethack/src/port_research.md"
+      ],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["amiga-tiles", "teletext-classic"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"],
+      "lens": {
+        "coverage": "state-observed"
+      },
+      "skins": [
+        {
+          "id": "amiga-tiles"
+        },
+        {
+          "id": "teletext-classic"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ],
       "media": {
-        "edition": "Upstream NetHack 3.6.x console build — digest not yet pinned",
+        "edition": "Upstream NetHack 3.6.x console build \u2014 digest not yet pinned",
         "checksums": [],
         "licenceNotice": "NetHack is distributed under the NetHack General Public License.",
         "nextStep": "Pin the image digest, register it in the Sonic Depot, and record the save volume before promoting this edition beyond research."
@@ -148,11 +241,30 @@
       "treatment": "adapted",
       "runtime": "bbc-console",
       "entry": "programs/uconstruct/src/uconstruct.bbc",
-      "learning": ["programs/uconstruct/src/scaffold.md"],
+      "learning": [
+        "programs/uconstruct/src/scaffold.md"
+      ],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "world-extracted",
-      "skins": ["teletext-classic", "pixel-art", "paper-retro"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "world-extracted",
+        "connector": "programs/uconstruct/lens/uconstruct.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "pixel-art"
+        },
+        {
+          "id": "paper-retro"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "repton",
@@ -173,9 +285,23 @@
       "entry": "programs/repton/src/repton.bbc",
       "learning": [],
       "mediaPolicy": "research-only",
-      "lensCoverage": "state-observed",
-      "skins": ["repton-classic", "teletext-classic"],
-      "controls": ["keyboard"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/repton/lens/repton.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "repton-classic",
+          "path": "programs/repton/skin/repton_classic.skin.yaml"
+        },
+        {
+          "id": "teletext-classic",
+          "path": "programs/repton/skin/teletext_classic.skin.yaml"
+        }
+      ],
+      "controls": [
+        "keyboard"
+      ]
     },
     {
       "id": "elite-basic-prototype",
@@ -193,9 +319,23 @@
       "evidence": "programs/elite/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
-      "lensCoverage": "state-observed",
-      "skins": ["teletext-classic", "dark-mode"],
-      "controls": ["keyboard", "pointer", "touch-equivalent"]
+      "lens": {
+        "coverage": "state-observed",
+        "connector": "programs/elite/lens/elite.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "dark-mode"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent"
+      ]
     },
     {
       "id": "elite",
@@ -217,16 +357,34 @@
       "entry": "programs/elite/elite.ssd",
       "learning": [],
       "media": {
-        "edition": "BBC Micro cassette/disc edition — exact build not yet selected",
-        "acceptedExtensions": [".ssd", ".dsd"],
+        "edition": "BBC Micro cassette/disc edition \u2014 exact build not yet selected",
+        "acceptedExtensions": [
+          ".ssd",
+          ".dsd"
+        ],
         "checksums": [],
         "licenceNotice": "Original Elite media is not distributed by uCode. Users must provide a lawfully held image.",
         "nextStep": "Select and document one exact edition before media import can be enabled."
       },
       "mediaPolicy": "user-supplied",
-      "lensCoverage": "state-observed",
-      "skins": ["original", "corrected", "enhanced-wireframe"],
-      "controls": ["bbc-keyboard", "modern-gamepad"]
+      "lens": {
+        "coverage": "state-observed"
+      },
+      "skins": [
+        {
+          "id": "original"
+        },
+        {
+          "id": "corrected"
+        },
+        {
+          "id": "enhanced-wireframe"
+        }
+      ],
+      "controls": [
+        "bbc-keyboard",
+        "modern-gamepad"
+      ]
     }
   ]
 }

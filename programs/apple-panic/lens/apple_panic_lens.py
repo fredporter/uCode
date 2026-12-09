@@ -7,9 +7,17 @@ Delegates to ApplePanicStateLens which parses the JSON snapshot
 printed by PROClens_snapshot in the BASIC program.
 """
 
+import os
+import sys
 from typing import Any, Dict
 
-from .apple_panic_state_lens import ApplePanicStateLens
+try:
+    from .apple_panic_state_lens import ApplePanicStateLens
+except ImportError:  # pragma: no cover - standalone spec-loading path in gridcore_adapter
+    _here = os.path.dirname(os.path.abspath(__file__))
+    if _here not in sys.path:
+        sys.path.insert(0, _here)
+    from apple_panic_state_lens import ApplePanicStateLens
 
 
 class ApplePanicLensExtractor:

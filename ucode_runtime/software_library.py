@@ -9,6 +9,14 @@ from typing import Any
 
 from aiohttp import web
 
+from ucode_runtime.connector import (
+    LENS_COVERAGE_LEVELS,
+    load_manifest,
+    match_edition,
+    validate_lens_file,
+    validate_skin_file,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = REPO_ROOT / "library/catalogue.json"
 LAUNCHABLE_STATUSES = {"configured", "verified", "enhanced", "release"}
@@ -48,6 +56,58 @@ def _evidence_record(item: dict[str, Any]) -> dict[str, Any] | None:
     return payload if isinstance(payload, dict) else None
 
 
+def _connector_path(value: str) -> Path | None:
+    """Resolve a catalogue connector reference to a repository file, or None.
+
+    References that escape the repository are refused, mirroring the entry and
+    evidence path guards.
+    """
+    path = (REPO_ROOT / value).resolve()
+    return path if path.is_relative_to(REPO_ROOT) else None
+
+
+def _connector_failure(item: dict[str, Any]) -> str | None:
+    """Why a referenced connector cannot gate launch, or None when it can.
+
+    A title is only launchable when every connector it references validates
+    against its canonical contract and matches the exact edition. Titles that
+    reference no connector (a research record or a capsule with no LENS) are
+    not blocked by this check.
+    """
+    lens = item.get("lens") if isinstance(item.get("lens"), dict) else {}
+    coverage = lens.get("coverage")
+    if coverage is not None and coverage not in LENS_COVERAGE_LEVELS:
+        return f"LENS coverage {coverage!r} is not a recognised level"
+
+    connector_ref = lens.get("connector")
+    if connector_ref:
+        path = _connector_path(str(connector_ref))
+        if path is None:
+            return "LENS connector reference escapes the repository"
+        if not validate_lens_file(path).valid:
+            return "LENS connector does not validate against ucode-lens/1"
+        try:
+            manifest = load_manifest(path)
+        except (OSError, ValueError, RuntimeError):
+            return "LENS connector could not be loaded"
+        if manifest.get("coverage") != coverage:
+            return "LENS connector coverage does not match the catalogue"
+        if not match_edition(manifest, edition=str(item.get("id", ""))).matched:
+            return "LENS connector does not match this edition"
+
+    for skin in item.get("skins") or []:
+        skin_ref = skin.get("path") if isinstance(skin, dict) else None
+        if not skin_ref:
+            continue
+        path = _connector_path(str(skin_ref))
+        if path is None:
+            return "SKIN connector reference escapes the repository"
+        if not validate_skin_file(path).valid:
+            return f"SKIN connector {skin.get('id', skin_ref)!r} does not validate against ucode-skin/1"
+
+    return None
+
+
 def _verification_failure(item: dict[str, Any]) -> str | None:
     """Why this edition cannot be certified, or None when it can.
 
@@ -62,6 +122,9 @@ def _verification_failure(item: dict[str, Any]) -> str | None:
         return f"Runtime '{item.get('runtime', '')}' cannot launch from the Library"
     if not _entry_available(item):
         return "Capsule entry is missing"
+    connector_failure = _connector_failure(item)
+    if connector_failure:
+        return connector_failure
     evidence = _evidence_record(item)
     if evidence is None:
         return "Compatibility evidence is not recorded"

@@ -1,9 +1,18 @@
 # Teletext Classic Skin for Repton
 # Pure Teletext MODE 7 aesthetic - uses only standard teletext graphics
-skin:
-  name: "teletext_classic"
-  version: "1.0"
-  description: "Pure Teletext MODE 7 rendering using block graphics and standard colours"
+format: "ucode-skin/1"
+id: "teletext_classic"
+name: "Teletext Classic"
+version: "1.0"
+description: "Pure Teletext MODE 7 rendering using block graphics and standard colours"
+compatible_editions:
+  - edition: "repton"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
 
 palette:
   '0': '#000000'  # Black

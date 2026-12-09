@@ -287,7 +287,7 @@ def test_capsule_references_only_files_that_exist() -> None:
 
     missing = [str(path.relative_to(REPO_ROOT)) for path in referenced if not path.is_file()]
     assert missing == [], f"the capsule references files that were never authored: {missing}"
-    assert catalogue["skins"][0] == _capsule()["skin"]["default"]
+    assert catalogue["skins"][0]["id"] == _capsule()["skin"]["default"]
 
 
 def test_the_python_mirror_test_is_gone() -> None:

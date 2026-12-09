@@ -4,6 +4,14 @@ name: "Retro Pixel"
 description: "Pixel-art style skin for Apple Panic (placeholder for future sprite integration)"
 author: "uCode"
 version: "1.0"
+compatible_editions:
+  - edition: "apple-panic"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
 
 palette:
   background: "#000000"

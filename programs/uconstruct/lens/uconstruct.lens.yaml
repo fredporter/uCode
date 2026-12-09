@@ -1,0 +1,31 @@
+format: "ucode-lens/1"
+id: "uconstruct"
+name: "uConstruct LENS"
+version: "1.0"
+description: "Tile map editor state: cursor, selected tile, map dimensions, tile data."
+edition: "uconstruct"
+coverage: "world-extracted"
+extractor:
+  module: "uconstruct_lens"
+  class: "UconstructLensExtractor"
+  source: "programs/uconstruct/lens/uconstruct_lens.py"
+compatible_editions:
+  - edition: "uconstruct"
+    version: "1.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - cursor_x
+    - cursor_y
+    - selected_tile
+    - saved
+    - map_width
+    - map_height
+    - cost_total
+    - tile_counts
+  target: "uvox/2"
