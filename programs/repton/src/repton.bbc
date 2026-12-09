@@ -1,300 +1,618 @@
-10 REM ====================================================
-   20 REM Repton - uCode Adaptation
-   30 REM BBC BASIC for SDL 2.0
-   40 REM Auto-generated skeleton from skills pipeline
-   50 REM ====================================================
-   60
-   70 REM ---- Constants ----
-   80 MAX_LIVES = 3
-   90 GRID_W = 32
-  100 GRID_H = 24
-  110
-  120 REM ---- Game State ----
-  130 DIM score%(1)           :REM score%(0)=low, score%(1)=high
-  140 lives%   = MAX_LIVES
-  150 level%   = 1
-  160 reptol%  = 0             :REM 0=idle, 1=triggered, 2=collecting
-  170 time%    = 255
-  180 puzzle%  = 0             :REM 0=unsolved, 1=solved, 2=complete
-  190 diamonds% = 0
-  200 earth%   = 0
-  210
-  220 REM ---- Player Position ----
-  230 px% = 10
-  240 py% = 5
-  250 pd% = 0                  :REM 0=up, 1=right, 2=down, 3=left
-  260
-  270 REM ---- Level Grid ----
-  280 DIM grid%(GRID_W-1, GRID_H-1)
-  290
-  300 REM ---- Diamond Positions ----
-  310 MAX_DIAMONDS = 30
-  320 DIM dx%(MAX_DIAMONDS-1), dy%(MAX_DIAMONDS-1)
-  330
-  340 REM ---- Trap Positions ----
-  350 MAX_TRAPS = 10
-  360 DIM tx%(MAX_TRAPS-1), ty%(MAX_TRAPS-1)
-  370
-  380 REM ---- Enemy State ----
-  390 DIM ex%(3), ey%(3), ed%(3), ea%(3)
-  400
-  410 REM ==================================================
-  420 REM Entry Point
-  430 REM ==================================================
-  440 PROCinit
-  450 REPEAT
-  460   PROCinput
-  470   PROCmove_player
-  480   PROCmove_enemies
-  490   PROCcheck_diamonds
-  500   PROCcheck_traps
-  510   PROCcheck_enemies
-  520   PROCupdate_timer
-  530   PROCupdate_reptol
-  540   PROCrender
-  550   IF lives% = 0 THEN PROCgame_over
-  560   IF puzzle% = 2 THEN PROClevel_complete
-  570 UNTIL FALSE
-  580 END
-  590
-  600 REM ==================================================
-  610 REM Initialize Game
-  620 REM ==================================================
-  630 DEF PROCinit
-  640   PROCload_level(level%)
-  650   PROCplace_diamonds
-  660   PROCplace_traps
-  670   PROCspawn_enemies
-  680   PROCset_player_start
-  690 ENDPROC
-  700
-  710 REM ==================================================
-  720 REM Keyboard Input
-  730 REM ==================================================
-  740 DEF PROCinput
-  750   LOCAL K%
-  760   K% = INKEY(0)
-  770   IF K% = 138 THEN pd% = 0 : ENDPROC :REM Up
-  780   IF K% = 139 THEN pd% = 1 : ENDPROC :REM Right
-  790   IF K% = 140 THEN pd% = 2 : ENDPROC :REM Down
-  800   IF K% = 137 THEN pd% = 3 : ENDPROC :REM Left
-  810   IF K% = 32 THEN PROCaction : ENDPROC   :REM Space
-  820 ENDPROC
-  830
-  840 REM ==================================================
-  850 REM Move Player
-  860 REM ==================================================
-  870 DEF PROCmove_player
-  880   LOCAL nx%, ny%
-  890   nx% = px% : ny% = py%
-  900   IF pd% = 0 THEN ny% = ny% - 1
-  910   IF pd% = 1 THEN nx% = nx% + 1
-  920   IF pd% = 2 THEN ny% = ny% + 1
-  930   IF pd% = 3 THEN nx% = nx% - 1
-  940   IF nx% >= 0 AND nx% < GRID_W AND ny% >= 0 AND ny% < GRID_H THEN
-  950     IF grid%(nx%, ny%) <> 1 THEN px% = nx% : py% = ny%
-  960   ENDIF
-  970 ENDPROC
-  980
-  990 REM ==================================================
- 1000 REM Player Action (dig/push)
- 1010 REM ==================================================
- 1020 DEF PROCaction
- 1030   LOCAL ax%, ay%
- 1040   ax% = px% : ay% = py%
- 1050   IF pd% = 0 THEN ay% = ay% - 1
- 1060   IF pd% = 1 THEN ax% = ax% + 1
- 1070   IF pd% = 2 THEN ay% = ay% + 1
- 1080   IF pd% = 3 THEN ax% = ax% - 1
- 1090   IF ax% >= 0 AND ax% < GRID_W AND ay% >= 0 AND ay% < GRID_H THEN
- 1100     IF grid%(ax%, ay%) = 1 THEN grid%(ax%, ay%) = 2 : REM dig earth
- 1110   ENDIF
- 1120 ENDPROC
- 1130
- 1140 REM ==================================================
- 1150 REM Load Level Data
- 1160 REM ==================================================
- 1170 DEF PROCload_level(l%)
- 1180   LOCAL x%, y%
- 1190   FOR y% = 0 TO GRID_H - 1
- 1200     FOR x% = 0 TO GRID_W - 1
- 1210       grid%(x%, y%) = 0
- 1220     NEXT
- 1230   NEXT
- 1240 ENDPROC
- 1250
- 1260 REM ==================================================
- 1270 REM Place Diamonds
- 1280 REM ==================================================
- 1290 DEF PROCplace_diamonds
- 1300   REM Level 1 diamond layout (12 diamonds)
- 1310   dx%(0) = 2  : dy%(0) = 5
- 1320   dx%(1) = 5  : dy%(1) = 8
- 1330   dx%(2) = 10 : dy%(2) = 3
- 1340   dx%(3) = 15 : dy%(3) = 12
- 1350   dx%(4) = 18 : dy%(4) = 6
- 1360   dx%(5) = 22 : dy%(5) = 10
- 1370   dx%(6) = 25 : dy%(6) = 4
- 1380   dx%(7) = 28 : dy%(7) = 14
- 1390   dx%(8) = 8  : dy%(8) = 16
- 1400   dx%(9) = 14 : dy%(9) = 18
- 1410   dx%(10) = 20 : dy%(10) = 15
- 1420   dx%(11) = 24 : dy%(11) = 20
- 1430 ENDPROC
- 1440
- 1450 REM ==================================================
- 1460 REM Place Traps
- 1470 REM ==================================================
- 1480 DEF PROCplace_traps
- 1490   REM Level 1 trap layout (4 traps)
- 1500   tx%(0) = 6  : ty%(0) = 2
- 1510   tx%(1) = 12 : ty%(1) = 7
- 1520   tx%(2) = 19 : ty%(2) = 11
- 1530   tx%(3) = 26 : ty%(3) = 8
- 1540 ENDPROC
- 1550
- 1560 REM ==================================================
- 1570 REM Spawn Enemies
- 1580 REM ==================================================
- 1590 DEF PROCspawn_enemies
- 1600   REM Level 1 enemy placements (3 enemies)
- 1610   ex%(0) = 4  : ey%(0) = 13 : ed%(0) = 1 : ea%(0) = 0
- 1620   ex%(1) = 16 : ey%(1) = 9  : ed%(1) = 3 : ea%(1) = 0
- 1630   ex%(2) = 22 : ey%(2) = 17 : ed%(2) = 1 : ea%(2) = 0
- 1640 ENDPROC
- 1650
- 1660 REM ==================================================
- 1670 REM Set Player Start
- 1680 REM ==================================================
- 1690 DEF PROCset_player_start
- 1700   px% = 10 : py% = 5
- 1710 ENDPROC
- 1720
- 1730 REM ==================================================
- 1740 REM Move Enemies (patrol AI, bounce off walls)
- 1750 REM ==================================================
- 1760 DEF PROCmove_enemies
- 1770   LOCAL i%, nx%, ny%
- 1780   FOR i% = 0 TO 2
- 1790     nx% = ex%(i%) : ny% = ey%(i%)
- 1800     IF ed%(i%) = 0 THEN ny% = ny% - 1
- 1810     IF ed%(i%) = 1 THEN nx% = nx% + 1
- 1820     IF ed%(i%) = 2 THEN ny% = ny% + 1
- 1830     IF ed%(i%) = 3 THEN nx% = nx% - 1
- 1840     IF nx% >= 0 AND nx% < GRID_W AND ny% >= 0 AND ny% < GRID_H THEN
- 1850       IF grid%(nx%, ny%) <> 1 THEN
- 1860         ex%(i%) = nx% : ey%(i%) = ny%
- 1870       ELSE
- 1880         ed%(i%) = (ed%(i%) + 2) MOD 4
- 1890       ENDIF
- 1900     ELSE
- 1910       ed%(i%) = (ed%(i%) + 2) MOD 4
- 1920     ENDIF
- 1930   NEXT
- 1940 ENDPROC
- 1950
- 1960 REM ==================================================
- 1970 REM Trap Collision
- 1980 REM ==================================================
- 1990 DEF PROCcheck_traps
- 2000   LOCAL i%
- 2010   FOR i% = 0 TO MAX_TRAPS - 1
- 2020     IF tx%(i%) = px% AND ty%(i%) = py% THEN lives% = lives% - 1 : PROCset_player_start
- 2030   NEXT
- 2040 ENDPROC
- 2050
- 2060 REM ==================================================
- 2070 REM Enemy Collision
- 2080 REM ==================================================
- 2090 DEF PROCcheck_enemies
- 2100   LOCAL i%
- 2110   FOR i% = 0 TO 2
- 2120     IF ex%(i%) = px% AND ey%(i%) = py% THEN lives% = lives% - 1 : PROCset_player_start
- 2130   NEXT
- 2140 ENDPROC
- 2150
- 2160 REM ==================================================
- 2170 REM Update Timer (triggers Reptol)
- 2180 REM ==================================================
- 2190 DEF PROCupdate_timer
- 2200   IF time% > 0 THEN time% = time% - 1
- 2210   IF time% = 0 AND reptol% = 0 THEN reptol% = 1
- 2220 ENDPROC
- 2230
- 2240 REM ==================================================
- 2250 REM Update Reptol (moves toward nearest diamond and eats it)
- 2260 REM ==================================================
- 2270 DEF PROCupdate_reptol
- 2280   LOCAL i%, target%, best_dist%, dist%
- 2290   IF reptol% = 0 THEN ENDPROC
- 2300   IF reptol% = 1 THEN reptol% = 2 : REM Activated, now collecting
- 2310   IF reptol% = 2 THEN
- 2320     REM Find nearest diamond
- 2330     target% = -1 : best_dist% = 999
- 2340     FOR i% = 0 TO MAX_DIAMONDS - 1
- 2350       IF dx%(i%) >= 0 THEN
- 2360         dist% = ABS(dx%(i%) - px%) + ABS(dy%(i%) - py%)
- 2370         IF dist% < best_dist% THEN best_dist% = dist% : target% = i%
- 2380       ENDIF
- 2390     NEXT
- 2400     IF target% >= 0 THEN
- 2410       dx%(target%) = -1 : dy%(target%) = -1
- 2420     ENDIF
- 2430   ENDIF
- 2440 ENDPROC
- 2450
- 2460 REM ==================================================
- 2470 REM Render Screen (Teletext MODE 7)
- 2480 REM ==================================================
- 2490 DEF PROCrender
- 2500   LOCAL x%, y%
- 2510   CLS
- 2520   FOR y% = 0 TO GRID_H - 1
- 2530     FOR x% = 0 TO GRID_W - 1
- 2540       IF x% = px% AND y% = py% THEN
- 2550         PRINT "P";
- 2560       ELSE
- 2570         LOCAL drawn% : drawn% = FALSE
- 2580         LOCAL ei%
- 2590         FOR ei% = 0 TO 2
- 2600           IF ex%(ei%) = x% AND ey%(ei%) = y% THEN PRINT "E"; : drawn% = TRUE : ei% = 3
- 2610         NEXT
- 2620         IF NOT drawn% THEN
- 2630           IF grid%(x%, y%) = 1 THEN PRINT "#"; ELSE PRINT ".";
- 2640         ENDIF
- 2650       ENDIF
- 2660     NEXT
- 2670     PRINT
- 2680   NEXT
- 2690   PRINT "Score: "; score%(1) * 256 + score%(0)
- 2700   PRINT "Lives: "; lives%
- 2710   PRINT "Diamonds: "; diamonds%
- 2720   PRINT "Time: "; time%
- 2730   IF reptol% = 2 THEN PRINT "** REPTOL ACTIVE **"
- 2740 ENDPROC
- 2750
- 2760 REM ==================================================
- 2770 REM Game Over
- 2780 REM ==================================================
- 2790 DEF PROCgame_over
- 2800   CLS
- 2810   PRINT "GAME OVER"
- 2820   PRINT "Score: "; score%(1) * 256 + score%(0)
- 2830   END
- 2840 ENDPROC
- 2850
- 2860 REM ==================================================
- 2870 REM Level Complete
- 2880 REM ==================================================
- 2890 DEF PROClevel_complete
- 2900   CLS
- 2910   PRINT "LEVEL COMPLETE!"
- 2920   level% = level% + 1
- 2930   time% = 255
- 2940   puzzle% = 0
- 2950   PROCload_level(level%)
- 2960   PROCplace_diamonds
- 2970   PROCplace_traps
- 2980   PROCspawn_enemies
- 2990   PROCset_player_start
- 3000 ENDPROC
+  10 REM ====================================================
+  20 REM Repton - uCode Original Adaptation (Level 1 Prototype)
+  30 REM BBC BASIC for uCode bbc-console runtime
+  40 REM Inspired by Repton 1 (Superior Software, 1985)
+  50 REM 6502 disassembly (ajgbarnes/bbc-micro-repton) is research reference only
+  60 REM ====================================================
+  70
+  80 REM ---- Constants ----
+  90 MAX_LIVES    = 3
+ 100 GRID_W       = 32
+ 110 GRID_H       = 24
+ 120 MAX_DIAMONDS = 30
+ 130 MAX_TRAPS    = 10
+ 140 MAX_ENEMIES  = 3
+ 150
+ 160 REM Tile types in grid%
+ 170 TILE_EMPTY = 0
+ 180 TILE_WALL  = 1
+ 190 TILE_EARTH = 2
+ 200 TILE_EXIT  = 3
+ 210
+ 220 REM Directions
+ 230 DIR_UP    = 0
+ 240 DIR_RIGHT = 1
+ 250 DIR_DOWN  = 2
+ 260 DIR_LEFT  = 3
+ 270
+ 280 REM Reptol states
+ 290 REPTOL_IDLE      = 0
+ 300 REPTOL_TRIGGERED = 1
+ 310 REPTOL_ACTIVE    = 2
+ 320
+ 330 REM ---- Game State ----
+ 340 DIM score%(1)           : REM score%(0)=low, score%(1)=high (16-bit)
+ 350 lives%     = MAX_LIVES
+ 360 level%     = 1
+ 370 reptol%    = REPTOL_IDLE
+ 380 reptol_x%  = -1
+ 390 reptol_y%  = -1
+ 400 time%      = 255
+ 410 puzzle%    = 0          : REM 0=playing, 1=all diamonds, 2=exited
+ 420 diamonds%  = 0
+ 430 total_diamonds% = 0
+ 440 frame%     = 0
+ 450
+ 460 REM ---- Player Position ----
+ 470 px% = 10
+ 480 py% = 5
+ 490 pd% = DIR_RIGHT         : REM last pressed direction
+ 500 moving% = FALSE         : REM true when key held this frame
+ 510
+ 520 REM ---- Level Grid ----
+ 530 DIM grid%(GRID_W-1, GRID_H-1)
+ 540
+ 550 REM ---- Diamond Positions ----
+ 560 DIM dx%(MAX_DIAMONDS-1), dy%(MAX_DIAMONDS-1)
+ 570
+ 580 REM ---- Trap Positions ----
+ 590 DIM tx%(MAX_TRAPS-1), ty%(MAX_TRAPS-1)
+ 600
+ 610 REM ---- Enemy State ----
+ 620 DIM ex%(MAX_ENEMIES-1), ey%(MAX_ENEMIES-1)
+ 630 DIM ed%(MAX_ENEMIES-1), et%(MAX_ENEMIES-1) : REM et% = enemy type (0=horizontal, 1=vertical)
+ 640
+ 650 REM ==================================================
+ 660 REM Entry Point
+ 670 REM ==================================================
+ 680 MODE 7
+ 690 OFF
+ 695 PROCinit
+ 700 REPEAT
+ 710   frame% = frame% + 1
+ 720   PROCinput
+ 730   IF moving% THEN PROCmove_player
+ 740   PROCmove_enemies
+ 750   PROCcheck_diamonds
+ 760   PROCcheck_traps
+ 770   PROCcheck_enemies
+ 780   PROCcheck_exit
+ 790   PROCupdate_timer
+ 800   PROCupdate_reptol
+ 810   PROCcheck_reptol_diamonds
+ 820   PROCrender
+ 830   PROClens_snapshot
+ 840   IF lives% = 0 THEN PROCgame_over
+ 850   IF puzzle% = 2 THEN PROClevel_complete
+ 860   WAIT 2
+ 870 UNTIL FALSE
+ 880 END
+ 890
+ 900 REM ==================================================
+ 910 REM Initialize Game
+ 920 REM ==================================================
+ 930 DEF PROCinit
+ 940   PROCload_level(level%)
+ 950   PROCplace_diamonds
+ 960   PROCplace_traps
+ 970   PROCspawn_enemies
+ 980   PROCset_player_start
+ 990   PROCinit_reptol
+1000   score%(0) = 0 : score%(1) = 0
+1010   lives% = MAX_LIVES
+1020   time% = 255
+1030   reptol% = REPTOL_IDLE
+1040   puzzle% = 0
+1050   diamonds% = 0
+1060 ENDPROC
+1080 REM ==================================================
+1090 REM Keyboard Input (non-blocking, sets moving% and pd%)
+1100 REM ==================================================
+1110 DEF PROCinput
+1120   LOCAL K%
+1130   moving% = FALSE
+1140   K% = INKEY(0)
+1150   IF K% = -1 THEN ENDPROC
+1160   IF K% = 138 THEN pd% = DIR_UP    : moving% = TRUE : ENDPROC : REM Up
+1170   IF K% = 139 THEN pd% = DIR_RIGHT : moving% = TRUE : ENDPROC : REM Right
+1180   IF K% = 140 THEN pd% = DIR_DOWN  : moving% = TRUE : ENDPROC : REM Down
+1190   IF K% = 137 THEN pd% = DIR_LEFT  : moving% = TRUE : ENDPROC : REM Left
+1200   IF K% = 32   THEN PROCaction : ENDPROC                       : REM Space - dig
+1210   IF K% = 112  THEN PROCpause : ENDPROC                        : REM P - pause
+1220   IF K% = 115  THEN PROCsave_game : ENDPROC                    : REM S - save
+1230 ENDPROC
+
+1250 REM ==================================================
+1260 REM Move Player (with collision vs walls/earth)
+1270 REM ==================================================
+1280 DEF PROCmove_player
+1290   LOCAL nx%, ny%
+1300   nx% = px% : ny% = py%
+1310   CASE pd% OF
+1320     WHEN DIR_UP:    ny% = ny% - 1
+1330     WHEN DIR_RIGHT: nx% = nx% + 1
+1340     WHEN DIR_DOWN:  ny% = ny% + 1
+1350     WHEN DIR_LEFT:  nx% = nx% - 1
+1360   ENDCASE
+1370   IF nx% >= 0 AND nx% < GRID_W AND ny% >= 0 AND ny% < GRID_H THEN
+1380     LOCAL tile%
+1390     tile% = grid%(nx%, ny%)
+1400     IF tile% = TILE_EMPTY OR tile% = TILE_EXIT THEN
+1410       px% = nx% : py% = ny%
+1420     ENDIF
+1430   ENDIF
+1440 ENDPROC
+
+1460 REM ==================================================
+1470 REM Player Action (dig earth with space)
+1480 REM ==================================================
+1490 DEF PROCaction
+1500   LOCAL ax%, ay%
+1510   ax% = px% : ay% = py%
+1520   CASE pd% OF
+1530     WHEN DIR_UP:    ay% = ay% - 1
+1540     WHEN DIR_RIGHT: ax% = ax% + 1
+1550     WHEN DIR_DOWN:  ay% = ay% + 1
+1560     WHEN DIR_LEFT:  ax% = ax% - 1
+1570   ENDCASE
+1580   IF ax% >= 0 AND ax% < GRID_W AND ay% >= 0 AND ay% < GRID_H THEN
+1590     IF grid%(ax%, ay%) = TILE_EARTH THEN
+1600       grid%(ax%, ay%) = TILE_EMPTY
+1610       PROCadd_score(5)
+1620     ENDIF
+1630   ENDIF
+1640 ENDPROC
+1660 REM ==================================================
+1670 REM Load Level 1 Data (walls, earth, exit)
+1680 REM ==================================================
+1690 DEF PROCload_level(l%)
+1700   LOCAL x%, y%, tile%
+1710   IF l% <> 1 THEN ENDPROC : REM Only Level 1 implemented
+1720   FOR y% = 0 TO GRID_H - 1
+1730     FOR x% = 0 TO GRID_W - 1
+1740       grid%(x%, y%) = TILE_EMPTY
+1750     NEXT
+1760   NEXT
+
+1780   REM ---- Border walls ----
+1790   FOR x% = 0 TO GRID_W - 1
+1800     grid%(x%, 0) = TILE_WALL
+1810     grid%(x%, GRID_H-1) = TILE_WALL
+1820   NEXT
+1830   FOR y% = 0 TO GRID_H - 1
+1840     grid%(0, y%) = TILE_WALL
+1850     grid%(GRID_W-1, y%) = TILE_WALL
+1860   NEXT
+
+1880   REM ---- Internal walls (Level 1 layout inspired by original) ----
+1890   REM Vertical walls
+1900   FOR y% = 3 TO 10 : grid%(8, y%) = TILE_WALL : NEXT
+1910   FOR y% = 13 TO 20 : grid%(8, y%) = TILE_WALL : NEXT
+1920   FOR y% = 2 TO 8 : grid%(16, y%) = TILE_WALL : NEXT
+1930   FOR y% = 11 TO 18 : grid%(16, y%) = TILE_WALL : NEXT
+1940   FOR y% = 5 TO 15 : grid%(24, y%) = TILE_WALL : NEXT
+1950   REM Horizontal walls
+1960   FOR x% = 2 TO 7 : grid%(x%, 6) = TILE_WALL : NEXT
+1970   FOR x% = 9 TO 15 : grid%(x%, 6) = TILE_WALL : NEXT
+1980   FOR x% = 17 TO 23 : grid%(x%, 6) = TILE_WALL : NEXT
+1990   FOR x% = 2 TO 7 : grid%(x%, 12) = TILE_WALL : NEXT
+2000   FOR x% = 9 TO 15 : grid%(x%, 12) = TILE_WALL : NEXT
+2010   FOR x% = 17 TO 23 : grid%(x%, 12) = TILE_WALL : NEXT
+2020   FOR x% = 25 TO 30 : grid%(x%, 12) = TILE_WALL : NEXT
+2030   FOR x% = 9 TO 15 : grid%(x%, 18) = TILE_WALL : NEXT
+2040   FOR x% = 17 TO 23 : grid%(x%, 18) = TILE_WALL : NEXT
+2050
+
+2060   REM ---- Earth fills ----
+2070   FOR y% = 1 TO 5
+2080     FOR x% = 1 TO 7
+2090       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2100     NEXT
+2110   NEXT
+2120   FOR y% = 7 TO 11
+2130     FOR x% = 1 TO 7
+2140       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2150     NEXT
+2160   NEXT
+2170   FOR y% = 7 TO 11
+2180     FOR x% = 9 TO 15
+2190       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2200     NEXT
+2210   NEXT
+2220   FOR y% = 13 TO 17
+2230     FOR x% = 1 TO 7
+2240       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2250     NEXT
+2260   NEXT
+2270   FOR y% = 13 TO 17
+2280     FOR x% = 9 TO 15
+2290       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2300     NEXT
+2310   NEXT
+2320   FOR y% = 13 TO 17
+2330     FOR x% = 17 TO 23
+2340       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2350     NEXT
+2360   NEXT
+2370   FOR y% = 19 TO 22
+2380     FOR x% = 1 TO 30
+2390       IF grid%(x%, y%) = TILE_EMPTY THEN grid%(x%, y%) = TILE_EARTH
+2400     NEXT
+2410   NEXT
+
+2430   REM ---- Exit (bottom right area) ----
+2440   grid%(30, 22) = TILE_EXIT
+2450   grid%(29, 22) = TILE_EMPTY
+2460   grid%(28, 22) = TILE_EMPTY
+2470 ENDPROC
+
+2490 REM ==================================================
+2500 REM Place Diamonds (12 diamonds for Level 1)
+2510 REM ==================================================
+2520 DEF PROCplace_diamonds
+2530   LOCAL i%
+2540   FOR i% = 0 TO MAX_DIAMONDS - 1
+2550     dx%(i%) = -1 : dy%(i%) = -1
+2560   NEXT
+2570   REM Diamond positions (x, y) - placed in empty/earth cells
+2580   dx%(0) = 2  : dy%(0) = 2
+2590   dx%(1) = 5  : dy%(1) = 3
+2600   dx%(2) = 6  : dy%(2) = 8
+2610   dx%(3) = 3  : dy%(3) = 9
+2620   dx%(4) = 10 : dy%(4) = 3
+2630   dx%(5) = 12 : dy%(5) = 8
+2640   dx%(6) = 14 : dy%(6) = 10
+2650   dx%(7) = 11 : dy%(7) = 14
+2660   dx%(8) = 18 : dy%(8) = 7
+2670   dx%(9) = 20 : dy%(9) = 10
+2680   dx%(10) = 22 : dy%(10) = 15
+2690   dx%(11) = 26 : dy%(11) = 16
+2700   total_diamonds% = 12
+2710 ENDPROC
+
+2730 REM ==================================================
+2740 REM Place Traps (4 traps for Level 1)
+2750 REM ==================================================
+2760 DEF PROCplace_traps
+2770   LOCAL i%
+2780   FOR i% = 0 TO MAX_TRAPS - 1
+2790     tx%(i%) = -1 : ty%(i%) = -1
+2800   NEXT
+2810   tx%(0) = 6  : ty%(0) = 2
+2820   tx%(1) = 12 : ty%(1) = 7
+2830   tx%(2) = 19 : ty%(2) = 11
+2840   tx%(3) = 26 : ty%(3) = 8
+2870 REM ==================================================
+2880 REM Spawn Enemies (3 enemies for Level 1)
+2890 REM et% = 0: horizontal patrol, 1: vertical patrol
+2900 REM ==================================================
+2910 DEF PROCspawn_enemies
+2920   ex%(0) = 4  : ey%(0) = 13 : ed%(0) = DIR_RIGHT : et%(0) = 0
+2930   ex%(1) = 16 : ey%(1) = 9  : ed%(1) = DIR_LEFT  : et%(1) = 0
+2940   ex%(2) = 22 : ey%(2) = 17 : ed%(2) = DIR_UP    : et%(2) = 1
+2950 ENDPROC
+
+2970 REM ==================================================
+2980 REM Set Player Start Position
+2990 REM ==================================================
+3000 DEF PROCset_player_start
+3010   px% = 10 : py% = 5
+3020 ENDPROC
+
+3040 REM ==================================================
+3050 REM Initialize Reptol (spawns at top-left when triggered)
+3060 REM ==================================================
+3070 DEF PROCinit_reptol
+3080   reptol_x% = -1 : reptol_y% = -1
+3090 ENDPROC
+
+3110 REM ==================================================
+3120 REM Move Enemies (patrol AI, bounce off walls/earth)
+3130 REM ==================================================
+3140 DEF PROCmove_enemies
+3150   LOCAL i%, nx%, ny%, tile%
+3160   FOR i% = 0 TO MAX_ENEMIES - 1
+3170     nx% = ex%(i%) : ny% = ey%(i%)
+3180     CASE ed%(i%) OF
+3190       WHEN DIR_UP:    ny% = ny% - 1
+3200       WHEN DIR_RIGHT: nx% = nx% + 1
+3210       WHEN DIR_DOWN:  ny% = ny% + 1
+3220       WHEN DIR_LEFT:  nx% = nx% - 1
+3230     ENDCASE
+3240     IF nx% >= 0 AND nx% < GRID_W AND ny% >= 0 AND ny% < GRID_H THEN
+3250       tile% = grid%(nx%, ny%)
+3260       IF tile% = TILE_EMPTY OR tile% = TILE_EXIT THEN
+3270         ex%(i%) = nx% : ey%(i%) = ny%
+3280       ELSE
+3290         REM Bounce: reverse direction
+3300         ed%(i%) = (ed%(i%) + 2) MOD 4
+3310       ENDIF
+3320     ELSE
+3330       ed%(i%) = (ed%(i%) + 2) MOD 4
+3340     ENDIF
+3350   NEXT
+3360 ENDPROC
+
+3380 REM ==================================================
+3390 REM Check Diamond Collection
+3400 REM ==================================================
+3410 DEF PROCcheck_diamonds
+3420   LOCAL i%
+3430   FOR i% = 0 TO MAX_DIAMONDS - 1
+3440     IF dx%(i%) = px% AND dy%(i%) = py% THEN
+3450       dx%(i%) = -1 : dy%(i%) = -1
+3460       diamonds% = diamonds% + 1
+3470       PROCadd_score(10)
+3480     ENDIF
+3490   NEXT
+3500   IF diamonds% = total_diamonds% AND puzzle% = 0 THEN
+3510     puzzle% = 1 : REM All diamonds collected, exit opens
+3520   ENDIF
+3530 ENDPROC
+
+3550 REM ==================================================
+3560 REM Check Trap Collision (skull)
+3570 REM ==================================================
+3580 DEF PROCcheck_traps
+3590   LOCAL i%
+3600   FOR i% = 0 TO MAX_TRAPS - 1
+3610     IF tx%(i%) = px% AND ty%(i%) = py% THEN
+3620       lives% = lives% - 1
+3630       PROCset_player_start
+3640       PROCadd_score(-50)
+3650     ENDIF
+3660   NEXT
+3670 ENDPROC
+
+3690 REM ==================================================
+3700 REM Check Enemy Collision
+3710 REM ==================================================
+3720 DEF PROCcheck_enemies
+3730   LOCAL i%
+3740   FOR i% = 0 TO MAX_ENEMIES - 1
+3750     IF ex%(i%) = px% AND ey%(i%) = py% THEN
+3760       lives% = lives% - 1
+3770       PROCset_player_start
+3780       PROCadd_score(-20)
+3790     ENDIF
+3800   NEXT
+3810 ENDPROC
+
+3830 REM ==================================================
+3840 REM Check Exit (only after all diamonds collected)
+3850 REM ==================================================
+3860 DEF PROCcheck_exit
+3870   IF puzzle% = 1 AND grid%(px%, py%) = TILE_EXIT THEN
+3880     puzzle% = 2
+3890     PROCadd_score(100 + time% * 2)
+3900   ENDIF
+3910 ENDPROC
+
+3930 REM ==================================================
+3940 REM Update Timer (triggers Reptol at 0)
+3950 REM ==================================================
+3960 DEF PROCupdate_timer
+3970   IF time% > 0 THEN time% = time% - 1
+3980   IF time% = 0 AND reptol% = REPTOL_IDLE THEN
+3990     reptol% = REPTOL_TRIGGERED
+4000   ENDIF
+4010 ENDPROC
+3990 REM ==================================================
+4000 REM Update Reptol AI (moves toward nearest diamond, eats it)
+4010 REM ==================================================
+4020 DEF PROCupdate_reptol
+4030   LOCAL target%, best_dist%, dist%, i%
+4040   IF reptol% = REPTOL_IDLE THEN ENDPROC
+4050
+4060   IF reptol% = REPTOL_TRIGGERED THEN
+4070     REM Spawn Reptol at top-left corner (1,1)
+4080     reptol_x% = 1 : reptol_y% = 1
+4090     reptol% = REPTOL_ACTIVE
+4100     ENDPROC
+4110   ENDIF
+4120
+4130   IF reptol% = REPTOL_ACTIVE THEN
+4140     REM Find nearest remaining diamond
+4150     target% = -1 : best_dist% = 9999
+4160     FOR i% = 0 TO MAX_DIAMONDS - 1
+4170       IF dx%(i%) >= 0 THEN
+4180         dist% = ABS(dx%(i%) - reptol_x%) + ABS(dy%(i%) - reptol_y%)
+4190         IF dist% < best_dist% THEN best_dist% = dist% : target% = i%
+4200       ENDIF
+4210     NEXT
+4220
+4230     IF target% >= 0 THEN
+4240       REM Move one step toward target (Manhattan)
+4250       IF dx%(target%) > reptol_x% THEN reptol_x% = reptol_x% + 1
+4260       ELSE IF dx%(target%) < reptol_x% THEN reptol_x% = reptol_x% - 1
+4270       ELSE IF dy%(target%) > reptol_y% THEN reptol_y% = reptol_y% + 1
+4280       ELSE IF dy%(target%) < reptol_y% THEN reptol_y% = reptol_y% - 1
+4290
+4300       REM Check if Reptol reached diamond
+4310       IF reptol_x% = dx%(target%) AND reptol_y% = dy%(target%) THEN
+4320         dx%(target%) = -1 : dy%(target%) = -1
+4330         diamonds% = diamonds% + 1
+4340         PROCadd_score(10)
+4350         IF diamonds% = total_diamonds% AND puzzle% = 0 THEN puzzle% = 1
+4360       ENDIF
+4370     ELSE
+4380       REM No diamonds left - Reptol wanders
+4390       reptol% = REPTOL_IDLE
+4400       reptol_x% = -1 : reptol_y% = -1
+4410     ENDIF
+4420   ENDIF
+4430 ENDPROC
+
+4450 REM ==================================================
+4460 REM Check if Reptol eats diamond on player's turn (collision)
+4470 REM ==================================================
+4480 DEF PROCcheck_reptol_diamonds
+4490   LOCAL i%
+4500   IF reptol% <> REPTOL_ACTIVE THEN ENDPROC
+4510   FOR i% = 0 TO MAX_DIAMONDS - 1
+4520     IF dx%(i%) >= 0 AND reptol_x% = dx%(i%) AND reptol_y% = dy%(i%) THEN
+4530       dx%(i%) = -1 : dy%(i%) = -1
+4540       diamonds% = diamonds% + 1
+4550       PROCadd_score(10)
+4560       IF diamonds% = total_diamonds% AND puzzle% = 0 THEN puzzle% = 1
+4570     ENDIF
+4580   NEXT
+4590 ENDPROC
+
+4610 REM ==================================================
+4620 REM Add to 16-bit score
+4630 REM ==================================================
+4640 DEF PROCadd_score(points%)
+4650   LOCAL total%
+4660   total% = score%(1) * 256 + score%(0) + points%
+4670   IF total% < 0 THEN total% = 0
+4680   score%(0) = total% MOD 256
+4690   score%(1) = total% DIV 256
+4700 ENDPROC
+4720 REM ==================================================
+4730 REM Render Screen (MODE 7 Teletext, 40x25, grid at col 4)
+4740 REM ==================================================
+4750 DEF PROCrender
+4760   LOCAL x%, y%, ch$, drawn%, i%
+4770   CLS
+4780   REM ---- Render grid (32x24 at column 4, row 0) ----
+4790   FOR y% = 0 TO GRID_H - 1
+4800     PRINT TAB(4, y%);
+4810     FOR x% = 0 TO GRID_W - 1
+4820       drawn% = FALSE
+4830       IF x% = px% AND y% = py% THEN
+4840         ch$ = "P" : drawn% = TRUE
+4850       ELSE IF reptol% = REPTOL_ACTIVE AND x% = reptol_x% AND y% = reptol_y% THEN
+4860         ch$ = "R" : drawn% = TRUE
+4870       ELSE
+4880         FOR i% = 0 TO MAX_ENEMIES - 1
+4890           IF ex%(i%) = x% AND ey%(i%) = y% THEN ch$ = "E" : drawn% = TRUE : i% = MAX_ENEMIES
+4900         NEXT
+4910         IF NOT drawn% THEN
+4920           FOR i% = 0 TO MAX_DIAMONDS - 1
+4930             IF dx%(i%) = x% AND dy%(i%) = y% THEN ch$ = "*" : drawn% = TRUE : i% = MAX_DIAMONDS
+4940           NEXT
+4950         ENDIF
+4960         IF NOT drawn% THEN
+4970           FOR i% = 0 TO MAX_TRAPS - 1
+4980             IF tx%(i%) = x% AND ty%(i%) = y% THEN ch$ = "T" : drawn% = TRUE : i% = MAX_TRAPS
+4990           NEXT
+5000         ENDIF
+5010         IF NOT drawn% THEN
+5020           CASE grid%(x%, y%) OF
+5030             WHEN TILE_WALL:  ch$ = "#"
+5040             WHEN TILE_EARTH: ch$ = "."
+5050             WHEN TILE_EXIT:  ch$ = "X"
+5060             OTHERWISE:       ch$ = " "
+5070           ENDCASE
+5080         ENDIF
+5090       ENDIF
+5100       PRINT ch$;
+5110     NEXT
+5120   NEXT
+
+5140   REM ---- HUD (right side) ----
+5150   PRINT TAB(36, 0); "REPTON LEVEL 1"
+5160   PRINT TAB(36, 2); "Score: "; score%(1) * 256 + score%(0)
+5170   PRINT TAB(36, 3); "Lives: "; lives%
+5180   PRINT TAB(36, 4); "Diamonds: "; diamonds%; "/"; total_diamonds%
+5190   PRINT TAB(36, 5); "Time: "; time%
+5200   IF reptol% = REPTOL_ACTIVE THEN
+5210     PRINT TAB(36, 7); "** REPTOL ACTIVE **"
+5220   ENDIF
+5230   IF puzzle% = 1 THEN
+5240     PRINT TAB(36, 9); "EXIT OPEN!"
+5250   ENDIF
+5260   PRINT TAB(36, 11); "Controls:"
+5270   PRINT TAB(36, 12); "Arrows - Move"
+5280   PRINT TAB(36, 13); "Space  - Dig"
+5290   PRINT TAB(36, 14); "P      - Pause"
+5300   PRINT TAB(36, 15); "S      - Save"
+5310 ENDPROC
+
+5330 REM ==================================================
+5340 REM LENS Snapshot (JSON output for lens extractor)
+5350 REM ==================================================
+5360 DEF PROClens_snapshot
+5370   LOCAL map_json$, i%, x%, y%, row$
+5380   REM Build map_data as compact string (32x24 chars)
+5390   map_json$ = ""
+5400   FOR y% = 0 TO GRID_H - 1
+5410     row$ = ""
+5420     FOR x% = 0 TO GRID_W - 1
+5430       CASE grid%(x%, y%) OF
+5440         WHEN TILE_WALL:  row$ = row$ + "#"
+5450         WHEN TILE_EARTH: row$ = row$ + "."
+5460         WHEN TILE_EXIT:  row$ = row$ + "X"
+5470         OTHERWISE:       row$ = row$ + " "
+5480       ENDCASE
+5490     NEXT
+5500     IF y% > 0 THEN map_json$ = map_json$ + "\n"
+5510     map_json$ = map_json$ + row$
+5520   NEXT
+
+5540   REM level_state: 0=playing, 1=all_diamonds, 2=exited, 3=game_over
+5550   LOCAL state%
+5560   IF lives% = 0 THEN state% = 3
+5570   ELSE IF puzzle% = 2 THEN state% = 2
+5580   ELSE IF puzzle% = 1 THEN state% = 1
+5590   ELSE state% = 0
+5600
+
+5610   PRINT "{""level_state"":"; state%; ","; CHR$(34); "map_data"": "; CHR$(34); map_json$; CHR$(34); ", "; CHR$(34); "score"": "; score%(1) * 256 + score%(0); ", "; CHR$(34); "time_remaining"": "; time%; "}"
+5620 ENDPROC
+5640 REM ==================================================
+5650 REM Pause Menu
+5660 REM ==================================================
+5670 DEF PROCpause
+5680   LOCAL K%
+5690   PRINT TAB(4, 24); "PAUSED - Press any key to continue...";
+5700   REPEAT K% = INKEY(0) UNTIL K% <> -1
+5710   PRINT TAB(4, 24); STRING$(40, " ");
+5720 ENDPROC
+
+5740 REM ==================================================
+5750 REM Save Game (stub - prints save code)
+5760 REM ==================================================
+5770 DEF PROCsave_game
+5780   LOCAL code$
+5790   code$ = "REPTON" + STR$(level%) + STR$(score%(1)*256+score%(0)) + STR$(lives%) + STR$(diamonds%)
+5800   PRINT TAB(4, 24); "SAVE CODE: "; code$;
+5810   WAIT 100
+5820   PRINT TAB(4, 24); STRING$(60, " ");
+5830 ENDPROC
+
+5850 REM ==================================================
+5860 REM Game Over
+5870 REM ==================================================
+5880 DEF PROCgame_over
+5890   CLS
+5900   PRINT TAB(15, 10); "GAME OVER"
+5910   PRINT TAB(15, 12); "Final Score: "; score%(1) * 256 + score%(0)
+5920   PRINT TAB(15, 14); "Press any key to exit..."
+5930   LOCAL K%
+5940   REPEAT K% = INKEY(0) UNTIL K% <> -1
+5950   END
+5960 ENDPROC
+
+5980 REM ==================================================
+5990 REM Level Complete
+6000 REM ==================================================
+6010 DEF PROClevel_complete
+6020   CLS
+6030   PRINT TAB(12, 10); "LEVEL COMPLETE!"
+6040   PRINT TAB(12, 12); "Score: "; score%(1) * 256 + score%(0)
+6050   PRINT TAB(12, 13); "Time Bonus: "; time% * 2
+6060   PRINT TAB(12, 15); "Press any key to continue..."
+6070   LOCAL K%
+6080   REPEAT K% = INKEY(0) UNTIL K% <> -1
+6090   REM For prototype, just restart level 1
+6100   level% = 1
+6110   time% = 255
+6120   puzzle% = 0
+6130   diamonds% = 0
+6140   reptol% = REPTOL_IDLE
+6150   reptol_x% = -1 : reptol_y% = -1
+6160   PROCinit
+6170 ENDPROC
+2850 ENDPROC

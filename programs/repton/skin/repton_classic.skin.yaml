@@ -1,0 +1,90 @@
+# Repton Classic Skin for uCode GridSmith
+# Palette based on original BBC Micro MODE 5 colours (adapted for Teletext MODE 7)
+skin:
+  name: "repton_classic"
+  version: "1.0"
+  description: "Classic Repton 1 look adapted for Teletext MODE 7 rendering"
+
+palette:
+  '0': '#000000'  # Black
+  '1': '#FF8800'  # Orange (player)
+  '2': '#00CC00'  # Green (earth)
+  '3': '#FFFF00'  # Yellow (diamonds)
+  '4': '#0044CC'  # Blue (walls)
+  '5': '#CC44CC'  # Magenta (exit)
+  '6': '#00CCCC'  # Cyan (HUD)
+  '7': '#CCCCCC'  # White (traps, text)
+
+character_mappings:
+  # Static tiles from map_data
+  - source: "assets/sprites/repton_wall.png"
+    target_char: "#"
+    target_fg: 4
+    target_bg: 0
+    description: "Wall tile"
+
+  - source: "assets/sprites/repton_earth.png"
+    target_char: "."
+    target_fg: 2
+    target_bg: 0
+    description: "Earth tile"
+
+  - source: "assets/sprites/repton_exit.png"
+    target_char: "X"
+    target_fg: 5
+    target_bg: 0
+    description: "Exit tile"
+
+  # Dynamic entities (rendered by BASIC, but skin can override colours)
+  - source: "assets/sprites/repton_player.png"
+    target_char: "P"
+    target_fg: 1
+    target_bg: 0
+    description: "Player sprite"
+
+  - source: "assets/sprites/repton_diamond.png"
+    target_char: "*"
+    target_fg: 3
+    target_bg: 0
+    description: "Diamond sprite"
+
+  - source: "assets/sprites/repton_enemy.png"
+    target_char: "E"
+    target_fg: 1
+    target_bg: 0
+    description: "Enemy sprite"
+
+  - source: "assets/sprites/repton_trap.png"
+    target_char: "T"
+    target_fg: 7
+    target_bg: 0
+    description: "Trap (skull) sprite"
+
+  - source: "assets/sprites/repton_reptol.png"
+    target_char: "R"
+    target_fg: 1
+    target_bg: 0
+    bold: true
+    description: "Reptol sprite"
+
+teletext_overrides:
+  header_row:
+    fg: 2
+    bg: 0
+    bold: true
+  hud_row:
+    fg: 3
+    bg: 0
+    bold: false
+  alert_row:
+    fg: 1
+    bg: 0
+    bold: true
+  game_over:
+    fg: 1
+    bg: 0
+    bold: true
+  level_complete:
+    fg: 3
+    bg: 0
+    bold: true

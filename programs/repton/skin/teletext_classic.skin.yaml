@@ -1,0 +1,94 @@
+# Teletext Classic Skin for Repton
+# Pure Teletext MODE 7 aesthetic - uses only standard teletext graphics
+skin:
+  name: "teletext_classic"
+  version: "1.0"
+  description: "Pure Teletext MODE 7 rendering using block graphics and standard colours"
+
+palette:
+  '0': '#000000'  # Black
+  '1': '#FF0000'  # Red
+  '2': '#00FF00'  # Green
+  '3': '#FFFF00'  # Yellow
+  '4': '#0000FF'  # Blue
+  '5': '#FF00FF'  # Magenta
+  '6': '#00FFFF'  # Cyan
+  '7': '#FFFFFF'  # White
+
+character_mappings:
+  # Use teletext block graphics for walls/earth
+  - source: "assets/sprites/repton_wall.png"
+    target_char: "█"  # Full block for walls
+    target_fg: 4
+    target_bg: 0
+    description: "Wall - full block"
+
+  - source: "assets/sprites/repton_earth.png"
+    target_char: "░"  # Light shade for earth
+    target_fg: 2
+    target_bg: 0
+    description: "Earth - light shade"
+
+  - source: "assets/sprites/repton_exit.png"
+    target_char: "▓"  # Dark shade for exit
+    target_fg: 5
+    target_bg: 0
+    description: "Exit - dark shade"
+
+  - source: "assets/sprites/repton_player.png"
+    target_char: "☺"  # Smiley for player
+    target_fg: 3
+    target_bg: 0
+    description: "Player - smiley"
+
+  - source: "assets/sprites/repton_diamond.png"
+    target_char: "◆"  # Diamond for diamond
+    target_fg: 3
+    target_bg: 0
+    description: "Diamond - diamond char"
+
+  - source: "assets/sprites/repton_enemy.png"
+    target_char: "☠"  # Skull for enemy
+    target_fg: 1
+    target_bg: 0
+    description: "Enemy - skull"
+
+  - source: "assets/sprites/repton_trap.png"
+    target_char: "☠"  # Skull for trap
+    target_fg: 7
+    target_bg: 1
+    description: "Trap - skull on red"
+
+  - source: "assets/sprites/repton_reptol.png"
+    target_char: "☢"  # Radiation for Reptol
+    target_fg: 1
+    target_bg: 0
+    bold: true
+    description: "Reptol - radiation symbol"
+
+teletext_overrides:
+  header_row:
+    fg: 3
+    bg: 0
+    bold: true
+    double_height: true
+  hud_row:
+    fg: 6
+    bg: 0
+    bold: false
+  alert_row:
+    fg: 1
+    bg: 7
+    bold: true
+    flash: true
+  game_over:
+    fg: 1
+    bg: 7
+    bold: true
+    double_height: true
+    flash: true
+  level_complete:
+    fg: 2
+    bg: 0
+    bold: true
+    double_height: true

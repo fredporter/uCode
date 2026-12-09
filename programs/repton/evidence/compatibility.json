@@ -1,0 +1,97 @@
+{
+  "program": "Repton",
+  "version": "1.0",
+  "status": "prototype",
+  "approach": "original-adaptation",
+  "runtime": "bbc-console",
+  "entry_point": "src/repton.bbc",
+  "entry_sha256": "TO_BE_COMPUTED",
+
+  "smoke_test": {
+    "description": "Level 1 playthrough: collect all 12 diamonds, reach exit, verify LENS snapshots",
+    "input_sequence": [
+      "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT",
+      "DOWN", "DOWN", "DOWN",
+      "LEFT", "LEFT",
+      "UP", "UP",
+      "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT",
+      "DOWN", "DOWN", "DOWN", "DOWN", "DOWN",
+      "LEFT", "LEFT", "LEFT", "LEFT",
+      "UP", "UP", "UP", "UP",
+      "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT",
+      "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN",
+      "SPACE", "SPACE", "SPACE",
+      "RIGHT", "RIGHT", "RIGHT", "RIGHT"
+    ],
+    "expected_assertions": [
+      {
+        "frame": 1,
+        "check": "level_state == 'playing'",
+        "description": "Game starts in playing state"
+      },
+      {
+        "frame": 10,
+        "check": "score > 0",
+        "description": "Score increases from digging/collecting"
+      },
+      {
+        "frame": 50,
+        "check": "diamonds_collected >= 3",
+        "description": "At least 3 diamonds collected by frame 50"
+      },
+      {
+        "frame": 100,
+        "check": "diamonds_collected == 12",
+        "description": "All 12 diamonds collected"
+      },
+      {
+        "frame": 120,
+        "check": "level_state == 'all_diamonds'",
+        "description": "Level state transitions to all_diamonds"
+      },
+      {
+        "frame": 150,
+        "check": "level_state == 'exited'",
+        "description": "Player reaches exit, level complete"
+      },
+      {
+        "frame": 200,
+        "check": "time_remaining > 0",
+        "description": "Timer hasn't expired (no Reptol trigger)"
+      }
+    ],
+    "lens_verification": {
+      "capture_keys": ["level_state", "map_data", "score", "time_remaining"],
+      "snapshot_format": "json_lines",
+      "expected_per_frame": true
+    }
+  },
+
+  "manual_test_procedure": [
+    "1. Run: cd /Users/fredbook/Code/uCode && ./runtimes/basic/ucode programs/repton/src/repton.bbc",
+    "2. Use arrow keys to move, SPACE to dig earth",
+    "3. Collect all 12 diamonds (yellow *)",
+    "4. Avoid traps (T) and enemies (E)",
+    "5. Reach exit (X) at bottom-right after all diamonds collected",
+    "6. Verify JSON snapshots printed each frame to stdout",
+    "7. Press P to pause, S to save (prints save code)"
+  ],
+
+  "known_limitations": [
+    "Only Level 1 implemented (12 levels in original)",
+    "No sound/music (original had BBC Micro beeper music)",
+    "Programmer art sprites (no authentic Superior Software assets)",
+    "Reptol AI simplified (Manhattan pathfinding only)",
+    "No high-score persistence (save command prints code only)",
+    "MODE 7 Teletext rendering (original used MODE 5 with hardware scrolling)",
+    "Enemy AI basic bounce (original had more complex patrol patterns)"
+  ],
+
+  "verification_commands": [
+    "cd /Users/fredbook/Code/uCode/programs/repton && python3 -m pytest test/test_lens.py -v",
+    "cd /Users/fredbook/Code/uCode/programs/repton && python3 -m pytest test/test_integration.py -v"
+  ],
+
+  "generated": "2026-12-09",
+  "checkpoint": "5"
+}

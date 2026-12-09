@@ -2,11 +2,11 @@ program:
   name: "Repton"
   version: "1.0"
   type: "ucode"
-  approach: "adapt-source"
+  approach: "original-adaptation"
 
   entry: "src/repton.bbc"
-  runtime: "bbc_basic_sdl"
-  emulation: "6502"
+  runtime: "bbc-console"
+  emulation: "none"
 
   assets:
     sprites:
@@ -30,7 +30,7 @@ program:
 
   effort: "small"
   estimated_weeks: 2
-  status: "research"
+  status: "prototype"
 
   references:
     source: "https://github.com/ajgbarnes/bbc-micro-repton"
@@ -39,4 +39,4 @@ program:
       - "https://github.com/martenjj/krepton"
     licence: "No licence declared for the Repton 1 disassembly; the Repton 2 disassembly is Unlicense but its repton2.bin is proprietary game data; KRepton is GPL-2.0"
     docs: "https://www.reptonresourcepage.co.uk/"
-    note: "No upstream code, binary or media is vendored. Provenance and licensing are recorded in src/source_research.md; the 6502 and BASIC sources in this directory are generated skeletons, not adaptations."
+    note: "No upstream code, binary or media is vendored. The 6502 disassembly (ajgbarnes/bbc-micro-repton) is research reference only. The BBC BASIC source (src/repton.bbc) is an original adaptation written for uCode's BBC console runtime. The 6502 scaffold (src/repton.asm) has been removed. Provenance and licensing are recorded in src/source_research.md."

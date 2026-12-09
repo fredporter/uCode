@@ -1,15 +1,15 @@
-# Repton — 6502 Source Research
+# Repton — Source Research & Adaptation Notes
 
-**Status:** research only. No upstream code, binary, or media is stored in this
-repository. This record replaces the fabricated provenance claim in
-`programs/repton/program.yaml` (see §5).
+**Status:** This document records the provenance and licensing position for the
+Repton program in `programs/repton/`. It replaces the former "6502 source
+research" document — the 6502 disassembly is now **research reference only**.
+The playable prototype is an **original BBC BASIC adaptation** written for
+uCode's BBC console runtime (`bbc-console`).
 
-- Task: `task-049` (source store archived; only the devlog entry survives)
 - Checked: 2026-12-09
-- Scope: provenance, licensing, and what the local artefacts actually are
+- Scope: provenance, licensing, and the nature of the local artefacts
 - Citation form: `repton1-commented.asm:<n>` is a line in the upstream file;
-  `repton.asm:<n>` and `repton_lens.py:<n>` are file lines in this repository;
-  `repton.bbc:<n>` is also a file line, not the BASIC line number printed inside it
+  `repton.bbc:<n>` is a file line in this repository
 
 ## 1. Sources
 
@@ -35,11 +35,12 @@ Notes:
   (`~/Code/AGENTS.md` §Storage boundary) places upstream provenance in the
   distribution catalogue, never in a Vendor clone tree.
 
-## 2. Verified upstream facts
+## 2. Verified Upstream Facts (Research Reference Only)
 
 Cited against `ajgbarnes/bbc-micro-repton` `repton1-commented.asm` (Repton 1,
-Superior Software, 1984/85; byte-identical rebuild claimed by the author). These
-facts contradict the addresses hard-coded in this repository's stub.
+Superior Software, 1984/85; byte-identical rebuild claimed by the author).
+These facts informed the design of the BBC BASIC adaptation but **do not
+constrain its implementation** — the adaptation is original code.
 
 | Fact | Citation |
 | --- | --- |
@@ -53,10 +54,64 @@ facts contradict the addresses hard-coded in this repository's stub.
 | Display is MODE 5, 32 characters per line | `repton1-commented.asm:26` (summary item 3), `:28` (item 5) |
 | Screen uses hardware scrolling at `$6000` | `repton1-commented.asm:32` (summary item 9), `:398` (implementation) |
 
-Consequences for the local artefacts: the real game does not start at `&1100`,
-does not keep state at `&0900–&09C0`, and does not read level tables at
-`&4000–&4B00`. Any address in this repository that claims to be "Repton state"
-is unverified (see §3).
+**Key design observations from the disassembly (used as inspiration):**
+- Level grid is 32×24 (matching MODE 5 width)
+- Walls, earth, diamonds, traps, exits, enemies, and Reptol are distinct object types
+- Enemies patrol horizontally/vertically, bouncing off walls
+- Reptol activates when timer expires, moves toward and eats diamonds
+- Player digs earth (space bar), collects diamonds, avoids traps/enemies
+- 12 levels, password save system
+
+## 3. Current Artefacts (as of Checkpoint 1)
+
+### 3.1 `src/repton.bbc` — BBC BASIC prototype (to be rewritten in Phase 2)
+
+The previous skeleton (299 lines) has been identified as non-runnable:
+- `PROCcheck_diamonds` called but never defined
+- `grid%` only zeroed; no walls/earth/diamonds/traps populated
+- Diamonds/traps never rendered
+- `diamonds%` never incremented
+- Input only sets direction; move attempted every frame
+
+**This file will be completely rewritten as a playable Level 1 prototype.**
+
+### 3.2 `lens/repton_lens.py` — 31 extractors, all unverified 6502 memory reads
+
+All extractors read invented addresses from the deleted `src/repton.asm` scaffold.
+**This file will be rewritten to parse BBC BASIC console JSON output.**
+
+### 3.3 `skin/gfx_sprites_repton_player.skin.yaml` — Auto-generated, references non-existent assets
+
+References `gfx/sprites/repton_player.spr`, `gfx/maps/level1.bin`, `text/instructions.txt`
+which do not exist. **Will be rewritten with real asset paths.**
+
+### 3.4 `src/repton.asm` — **DELETED** (Checkpoint 1)
+
+The 6502 assembly scaffold (358 lines, all `RTS` stubs, invented addresses) has been
+removed. It was a pipeline-generated declaration of intent, not an adaptation.
+
+## 4. Adaptation Approach: "Original Adaptation"
+
+| Aspect | Decision |
+| --- | --- |
+| Language | BBC BASIC for uCode's `bbc-console` runtime |
+| Rendering | MODE 7 (Teletext), 40×25 chars; game grid 32×24 offset by 4 columns |
+| Level data | Embedded in BASIC `DATA` statements for Level 1 prototype |
+| LENS snapshot | `PROClens_snapshot` prints JSON to stdout each frame |
+| Assets | Programmer art (PNG sprites) for prototype; skin manifests reference them |
+| 6502 disassembly | Research reference only — informs design, not mechanically translated |
+
+## 5. Not Proven / Deferred
+
+| Item | Why it is not done here |
+| --- | --- |
+| Cloning or vendoring an upstream repository | Workspace contract puts upstream provenance in distribution catalogue |
+| Byte-exact reassembly (`beebasm`/`beebjit`) | Requires original UEF/SSD media; only Repton 2 fingerprint recorded |
+| Re-deriving LENS extractors from 6502 disassembly | Blocked on licence; BBC BASIC LENS reads JSON, not emulator memory |
+| Full 12-level campaign | Scope: Level 1 prototype only |
+| Authentic Superior Software assets | Programmer art used; noted in `knownLimitations` in program.yaml |
+| Sound/music | Not in MVP |
+| High-score persistence | Save/load commands exist but storage not implemented |
 
 ## 3. What the current artefacts actually are
 
