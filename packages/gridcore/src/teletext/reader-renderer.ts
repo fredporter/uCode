@@ -63,22 +63,32 @@ export function renderReaderTeletextPage(
     buffer = writeBufferString(buffer, 1, 6 + index, page.lines[index], 7, 0)
   }
 
+  // Editorial illustrations are authored relative to a panel anchored to the
+  // right edge, so the same logical page fits both the wide and classic
+  // profiles instead of being painted at page-absolute columns 43–71.
+  const PANEL_WIDTH = 27
+  const PANEL_HEIGHT = 14
+  const PANEL_ROW = 7
+  const panelX = Math.max(0, cols - PANEL_WIDTH - 4)
+  const panelDotX = panelX * 2
+  const panelDotY = PANEL_ROW * 3
+
   if (page.composition === 'data') {
-    drawTeletextPanel(buffer, 43, 7, 27, 14, { foreground: page.colour ?? 3 })
-    drawTeletextBarChart(buffer, 47, 18, [3, 7, 5, 9, 6, 11, 8], 8)
+    drawTeletextPanel(buffer, panelX, PANEL_ROW, PANEL_WIDTH, PANEL_HEIGHT, { foreground: page.colour ?? 3 })
+    drawTeletextBarChart(buffer, panelX + 4, 18, [3, 7, 5, 9, 6, 11, 8], 8)
   } else if (page.composition === 'map') {
-    drawTeletextPanel(buffer, 43, 7, 27, 14, { foreground: page.colour ?? 6 })
+    drawTeletextPanel(buffer, panelX, PANEL_ROW, PANEL_WIDTH, PANEL_HEIGHT, { foreground: page.colour ?? 6 })
     const island = BUILTIN_MOSAIC_STAMPS.find((stamp) => stamp.id === 'island')
-    if (island) stampMosaic(buffer, { x: 96, y: 28 }, island, { colour: 6 })
-    drawMosaicLine(buffer, { x: 90, y: 50 }, { x: 132, y: 30 }, { colour: 3 })
-    drawMosaicLine(buffer, { x: 104, y: 56 }, { x: 136, y: 48 }, { colour: 2 })
+    if (island) stampMosaic(buffer, { x: panelDotX + 10, y: panelDotY + 7 }, island, { colour: 6 })
+    drawMosaicLine(buffer, { x: panelDotX + 4, y: panelDotY + 29 }, { x: panelDotX + 46, y: panelDotY + 9 }, { colour: 3 })
+    drawMosaicLine(buffer, { x: panelDotX + 18, y: panelDotY + 35 }, { x: panelDotX + 50, y: panelDotY + 27 }, { colour: 2 })
   } else if (page.composition === 'graphics') {
     BUILTIN_MOSAIC_STAMPS.forEach((stamp, index) => {
-      stampMosaic(buffer, { x: 88 + index * 14, y: 28 }, stamp, {
+      stampMosaic(buffer, { x: panelDotX + 2 + index * 14, y: panelDotY + 7 }, stamp, {
         colour: [2, 3, 6, 4][index],
       })
     })
-    drawMosaicRectangle(buffer, { x: 86, y: 24 }, { x: 142, y: 55 }, { colour: 2 })
+    drawMosaicRectangle(buffer, { x: panelDotX, y: panelDotY + 3 }, { x: panelDotX + 56, y: panelDotY + 34 }, { colour: 2 })
   }
 
   const segmentWidth = Math.floor(cols / TELETEXT_FASTEXT.length)

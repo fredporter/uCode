@@ -51,4 +51,29 @@ describe('reader page golden rendering', () => {
     expect(classic[fastTextRow][9].bg).toBe(1)
     expect(classic[fastTextRow][10].bg).toBe(2)
   })
+
+  it('keeps the editorial illustration inside both profiles without clipping', () => {
+    for (const content of [dataPage(), mapPage(), graphicsPage()]) {
+      for (const profile of ['wide', 'classic'] as const) {
+        const buffer = renderReaderTeletextPage(104, content, { profile })
+        const cols = buffer[0].length
+
+        // Illustration lives in the text/panel rows (below the title, above FASTEXT).
+        let drawn = false
+        let rightmost = -1
+        for (let y = 6; y < buffer.length - 2; y++) {
+          for (let x = 0; x < cols; x++) {
+            const cell = buffer[y][x]
+            if (cell.mosaic || cell.char === '█') {
+              drawn = true
+              rightmost = Math.max(rightmost, x)
+            }
+          }
+        }
+        expect(drawn).toBe(true)
+        expect(rightmost).toBeGreaterThanOrEqual(0)
+        expect(rightmost).toBeLessThan(cols)
+      }
+    }
+  })
 })
