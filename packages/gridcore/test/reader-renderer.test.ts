@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readerBufferText, renderReaderTeletextPage } from '../src/teletext/reader-renderer'
-import { dataPage, graphicsPage, mapPage } from '../src/teletext/reader-model'
+import { dataPage, graphicsPage, mapPage, type ReaderTeletextPage } from '../src/teletext/reader-model'
 import { TELETEXT_PROFILES, teletextGeometry } from '../src/teletext/page'
 
 describe('reader page golden rendering', () => {
@@ -9,7 +9,7 @@ describe('reader page golden rendering', () => {
     [102, dataPage(), 'GRIDCORE SIGNAL'],
     [103, mapPage(), 'THE uCODE NETWORK'],
     [104, graphicsPage(), 'MODERN MOSAIC WORKSHOP'],
-  ] as const)('renders page %i deterministically', (page, content, marker) => {
+  ] as const)('renders page %i deterministically', (page: number, content: ReaderTeletextPage, marker: string) => {
     const buffer = renderReaderTeletextPage(page, content, {
       cols: 74,
       rows: 25,
