@@ -19,10 +19,11 @@ import type {
   AssetReference,
   Recommendation,
 } from './tools/source-miner'
-import { lensCraft } from './tools/lens-craft'
+import { lensCraft, writeLensManifest } from './tools/lens-craft'
 import type {
   LensCraftInput,
   LensCraftOutput,
+  LensManifest,
   ExtractorDefinition,
 } from './tools/lens-craft'
 import { skinWeaver, writeSkinManifest } from './tools/skin-weaver'
@@ -31,6 +32,8 @@ import type {
   SkinWeaverOutput,
   SkinManifest,
   CharacterMapping,
+  ConnectorPermissions,
+  CompatibleEdition,
 } from './tools/skin-weaver'
 import { commandScribe } from './tools/command-scribe'
 import type { CommandScribeInput, CommandScribeOutput, ControlCommand } from './tools/command-scribe'
@@ -244,6 +247,7 @@ export {
   createWorldManifest,
   sourceMiner,
   lensCraft,
+  writeLensManifest,
   skinWeaver,
   writeSkinManifest,
   commandScribe,
@@ -263,11 +267,14 @@ export type {
   Recommendation,
   LensCraftInput,
   LensCraftOutput,
+  LensManifest,
   ExtractorDefinition,
   SkinWeaverInput,
   SkinWeaverOutput,
   SkinManifest,
   CharacterMapping,
+  ConnectorPermissions,
+  CompatibleEdition,
   CommandScribeInput,
   CommandScribeOutput,
   ControlCommand,
