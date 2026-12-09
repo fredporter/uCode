@@ -370,6 +370,69 @@ To be populated continuously during execution:
   inconsistent active addresses, partial buffers, and oversized records.
   Migration fixtures and the remaining persisted formats are still open.
 
+### 2026-12-09 — Bounded M0: green install, honest build
+
+Milestone M0 closed the install/build blocker only. It deliberately changed no
+source, no format and no package.
+
+- **P0 premise corrected against the checkout.** The `EJSONPARSE` and the
+  missing opening `scripts` object belong to `5707f14`; they were repaired on
+  2026-11-24 by `791dde8 fix(build): restore the root package.json scripts
+  block`. This round starts at `8ac26c2`, where the manifest already parses and
+  declares `build`, `test`, and `serve:embed`. Re-"restoring" the scripts object
+  would have been a no-op against a file that was never broken here.
+- **The live blocker was the lockfile, one layer below the manifest.** Root
+  `package.json` declared `devDependencies: {"@rollup/plugin-json": "^6.1.0"}`,
+  but `package-lock.json` had no such entry and the package was not installed.
+  `@rollup/plugin-json` was referenced by exactly one line in the repository —
+  that declaration. No `tsup`, `vite`, or `rollup` config file exists, and tsup
+  is invoked purely by CLI flags, so nothing consumed it. The first CI step
+  therefore failed before any build ran:
+
+      npm error `npm ci` can only install packages when your package.json and
+      package-lock.json or npm-shrinkwrap.json are in sync.
+      npm error Missing: @rollup/plugin-json@6.2.0 from lock file
+      npm error Missing: @rollup/pluginutils@5.6.0 from lock file
+      npm error Missing: estree-walker@2.0.2 from lock file
+
+- **Fix:** deleted the orphan `devDependencies` block. The manifest now agrees
+  with `packages[""]` in the lock on `name`, `version`, `workspaces`, and on
+  all four dependency maps (each side empty). No dependency was lost, because
+  none of it was ever installed or imported.
+- **Install verified:** `npm ci --dry-run` reports `added 131 packages` with no
+  sync error; `npm ls --package-lock-only` resolves every workspace link.
+- **CI build order, run explicitly and in order** (not via `-ws`, so the order
+  is pinned): `@udos/gridcore` → `@udos/viewport-renderer` → `@udos/gridsmith`,
+  all exit 0. IIFE bundles regenerate at
+  `packages/gridcore/dist/index.global.js` (264,776 B) and
+  `packages/viewport-renderer/dist/index.global.js` (149,479 B).
+- **All three suites and the contract type-check:**
+  GridCore 40 files / **322 passing**, viewport renderer 2 files / **5 passing**,
+  GridSmith 8 files / **75 passing** — 402 tests total, no skips. `npx tsc
+  --noEmit` in `packages/gridcore` is clean.
+- **Root aggregate verified:** `npm run build` and `npm test` both reach all
+  three workspaces. Every workspace declares `build` and `test`, so the
+  aggregate needs no `--if-present` tolerance; adding it would silently mask a
+  future workspace that forgets a script, so it was left out.
+- **Python baseline re-measured on this checkout:** `.venv/bin/python -m pytest
+  -q` gives **76 passed, 1 skipped** (Python 3.12.12). The 51/1 figure recorded
+  on the card is superseded — the suite has grown. `python3
+  scripts/check_seed_assets.py --quiet` exits 0.
+- **Build-output hygiene:** `npm run serve:embed` copies both IIFE bundles into
+  a root `dist-embed/` that no ignore rule covered; a plain `git add -A` after
+  serving would have committed two duplicated build products. `/dist-embed/` is
+  now ignored, verified with `git check-ignore`.
+- **`agents/gridsmith/dist/` left tracked, deliberately.** The nine committed
+  files are build products, but a full `npm run build` rewrote them and left the
+  tree clean — the output is byte-identical — so untracking them would churn
+  nine files without fixing an observed failure.
+- **Honest limits of this evidence.** The run is on Node **v22.23.1** / npm
+  10.9.8 only; the Node 20 leg of the CI matrix was not executed locally and CI
+  remains the authority for it. `ucode-ci.yml` is a single `ubuntu-latest` job
+  covering `npm ci`, three builds and three test runs only — it runs no
+  `pytest`, no `check_seed_assets.py` and no `check_home_path_policy.py`, so the
+  Python baseline above is local evidence, not gated evidence.
+
 ### Next execution order
 
 1. Close the remaining Runtime gate only with pinned, reviewable per-host BBC
