@@ -1,4 +1,5 @@
 import { patternToChar } from '../seeds'
+import { BEDSTEAD_ATLAS } from '../seeds/bedstead-atlas'
 import { EMOJI_ATLAS } from '../seeds/emoji-atlas'
 import { BUILTIN_MOSAIC_STAMPS } from '../teletext/graphics'
 import { toGrapheme } from './grapheme'
@@ -118,7 +119,14 @@ export function buildCharacterCatalogue(): CharacterCatalogueEntry[] {
     entries.push(entry(preview, 'glyph', `ASCII ${preview}`, ['ascii', 'latin'], 'terminal', 'font-atlas', 'uCode core font atlases', 'Project font licenses'))
   }
   for (let code = 0xa0; code <= 0xff; code++) {
-    entries.push(entry(String.fromCodePoint(code), 'glyph', `Latin-1 U+${code.toString(16).toUpperCase()}`, ['latin-1'], 'bedstead', 'font-atlas', 'Bedstead font atlas', 'Bedstead font license'))
+    const preview = String.fromCodePoint(code)
+    const bitmapId = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`
+    const base = entry(preview, 'glyph', `Latin-1 ${bitmapId}`, ['latin-1'], 'bedstead', 'font-atlas', 'Bedstead font atlas', 'Bedstead font license')
+    entries.push(
+      bitmapId in BEDSTEAD_ATLAS.glyphs
+        ? { ...base, rendering: 'deterministic-bitmap', bitmapId }
+        : base,
+    )
   }
   for (const [start, end, tag] of RETRO_SYMBOL_RANGES) for (let code = start; code <= end; code++) {
     entries.push(entry(String.fromCodePoint(code), 'symbol', `${tag} U+${code.toString(16).toUpperCase()}`, [tag, 'unicode']))

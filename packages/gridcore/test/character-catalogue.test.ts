@@ -72,4 +72,11 @@ describe('character catalogue', () => {
     expect(CHARACTER_CATALOGUE.find(item => item.preview === '🧑‍🚀')?.rendering)
       .toBe('platform-fallback')
   })
+
+  it('classifies baked Latin-1 glyphs as deterministic bitmaps', () => {
+    const latin1 = CHARACTER_CATALOGUE.filter(item => item.tags?.includes('latin-1'))
+    expect(latin1).toHaveLength(96)
+    expect(latin1.every(item => item.rendering === 'deterministic-bitmap')).toBe(true)
+    expect(latin1.every(item => item.bitmapId?.startsWith('U+00'))).toBe(true)
+  })
 })
