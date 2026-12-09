@@ -258,6 +258,20 @@ BBC BASIC uses `IF...THEN...ELSE...ENDIF` blocks. You can also write single-line
 IF lives% = 0 THEN PRINT "Game Over"
 ```
 
+### Relational & Logical Operators
+
+Use these operators inside `IF` conditions to build complex decisions:
+
+| Operator | Meaning | Example |
+|---|---|---|
+| `=` | Equal to | `IF score% = 100` |
+| `<>` | Not equal to | `IF name$ <> ""` |
+| `<` / `>` | Less than / Greater than | `IF x% < 0 OR x% > 39` |
+| `<=` / `>=` | Less than or equal / Greater or equal | `IF level% >= 5` |
+| `AND` | Logical conjunction (both true) | `IF hp% > 0 AND mana% > 10` |
+| `OR` | Logical disjunction (either true) | `IF key$ = "Q" OR key$ = "q"` |
+| `NOT` | Logical negation | `IF NOT game_over%` |
+
 ### Loops
 
 **FOR...NEXT** — When you know how many times to loop:
@@ -266,6 +280,15 @@ IF lives% = 0 THEN PRINT "Game Over"
 FOR i% = 1 TO 10
   PRINT "Count: "; i%
 NEXT i%
+```
+
+You can specify a custom increment or decrement with `STEP`:
+
+```basic
+FOR countdown% = 10 TO 1 STEP -1
+  PRINT countdown%; "..."
+NEXT countdown%
+PRINT "BLAST OFF!"
 ```
 
 **REPEAT...UNTIL** — Loop until a condition is met:
@@ -308,6 +331,31 @@ PRINT FN_double(21)    REM Prints 42
 ```
 
 Procedures start with `DEF PROC_`, and functions with `DEF FN_`. Functions return a value using `=` on the first line after the definition.
+
+### Local Variables with `LOCAL`
+
+To prevent procedures and functions from accidentally modifying variables in the main program, declare variables as `LOCAL` inside the definition:
+
+```basic
+DEF PROC_draw_box(w%, h%)
+  LOCAL row%, col%
+  FOR row% = 1 TO h%
+    FOR col% = 1 TO w%
+      PRINT "#";
+    NEXT col%
+    PRINT
+  NEXT row%
+ENDPROC
+```
+
+```basic
+DEF FN_calculate_damage(base%, str%)
+  LOCAL bonus%
+  bonus% = INT(str% * 1.5)
+  = base% + bonus%
+```
+
+Variables declared with `LOCAL` exist only inside that procedure or function. The main program's variables with the same names are unaffected.
 
 ### A Complete Example
 
