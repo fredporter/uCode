@@ -6,6 +6,7 @@
 | ---------------------------------------------------------------------- | ----------------------------------------- |
 | [UCODE_ARCHITECTURE.md](UCODE_ARCHITECTURE.md)                         | Canonical two-generation architecture     |
 | [SOFTWARE_LIBRARY_CAPSULE_SPEC.md](SOFTWARE_LIBRARY_CAPSULE_SPEC.md)   | Software Library and Runtime Capsules     |
+| [LIBRARY_CLOSEOUT_2026-12.md](LIBRARY_CLOSEOUT_2026-12.md)             | Library closeout record (edition, adapter, media, evidence, gaps, owner) |
 | [UCODE_DELIVERY_SPRINTS_2026.md](UCODE_DELIVERY_SPRINTS_2026.md)       | Active implementation sprint sequence     |
 | [UCODE1_COMPLETION_LONG_SPRINT_2026-08.md](UCODE1_COMPLETION_LONG_SPRINT_2026-08.md) | Long-running uCode 1 completion sprint |
 | [BBCSDL_SESSION_PROTOCOL.md](BBCSDL_SESSION_PROTOCOL.md)               | Host/runtime session message contract      |

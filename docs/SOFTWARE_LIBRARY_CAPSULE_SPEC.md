@@ -58,6 +58,39 @@ editions:
     learning: learning/elite-bbc.md
 ```
 
+### Closeout fields
+
+The Library closeout review asks every title for six facts: exact edition, launch
+adapter, media source, compatibility evidence, missing capabilities, and next
+owner. Three of them already had an owner in the record (`runtime`,
+`mediaPolicy`, `evidence`); these three fields carry the rest.
+
+| Reviewed fact         | Field                         | Meaning                                                                                                                          |
+| --------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Exact edition         | `edition`                     | The exact build the Library would launch. A research record names what is still unselected and lists the gap below.               |
+| Launch adapter        | `runtime`                     | The adapter that opens the edition: `bbc-console`, `bbc-emulator` or `container`.                                                  |
+| Media source          | `mediaPolicy` (+ `media`)     | `catalogue-owned`, `user-supplied` or `research-only`, with edition, checksums and notices held in `media`.                        |
+| Compatibility evidence| `evidence`                    | Path to a `ucode-compatibility-evidence/1` record. Without one, "Compatibility evidence is not recorded" must appear in the list. |
+| Missing capabilities  | `missingCapabilities`         | Statements of what the edition cannot do yet. Empty only when the single launch predicate passes.                                  |
+| Next owner            | `nextOwner`                   | The person who closes the remaining gap.                                                                                           |
+
+```yaml
+id: elite
+edition: 1.0 (uCode adaptation; no exact BBC Micro Elite media edition selected)
+runtime: bbc-emulator
+mediaPolicy: user-supplied
+missingCapabilities:
+  - Exact BBC Micro Elite media edition is not selected
+  - Compatibility evidence is not recorded
+nextOwner: Fred Porter / uCode maintainer
+```
+
+A title is launchable exactly when `missingCapabilities` is empty: a record that
+still owes a capability cannot be shown as playable, and a record shown as
+playable must not be contradicting itself. `tests/test_software_library.py`
+enforces that invariant and the presence of all three fields, and checks that
+`docs/LIBRARY_CLOSEOUT_2026-12.md` names every catalogued title.
+
 ## Capsule record
 
 ```yaml
