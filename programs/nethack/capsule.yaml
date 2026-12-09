@@ -28,13 +28,20 @@ input:
 lens:
   connector: lens/nethack_lens.py
   coverage: state-observed
+  # The keys PROClens_snapshot prints, one JSON line per turn. The connector
+  # reads interpreter memory this program never writes, so these names are
+  # observed from the printed line (see knownLimitations in the evidence).
   export_symbols:
-    dungeon_level: "HACK.LEVEL%"
-    player_hp: "HACK.HP%"
-    max_hp: "HACK.MAXHP%"
-    gold: "HACK.GOLD%"
-    turn_count: "HACK.TURN%"
-    inventory_count: "HACK.INV%"
+    - player_hp
+    - player_level
+    - dungeon_level
+    - turn_count
+    - inventory_count
+    - player_x
+    - player_y
+    - gold
+    - exp
+    - ac
 
 skin:
   default: teletext-classic

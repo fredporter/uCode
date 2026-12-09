@@ -8,21 +8,34 @@ program:
   runtime: "bbc_basic_sdl"
 
   assets:
-    teletext:
-      - "text/title_page.ttx"
+    # No teletext art ships with this capsule; title-page art belongs to
+    # uCodePlus. The generated scaffold named a text/title_page.ttx that was
+    # never authored, so the list is empty on purpose.
+    teletext: []
 
   lens:
+    # Exactly the keys PROClens_snapshot prints, in printed order.
     capture:
-      - dungeon_state
-      - inventory
-      - player_stats
+      - player_hp
+      - player_level
+      - dungeon_level
+      - turn_count
+      - inventory_count
+      - player_x
+      - player_y
+      - gold
+      - exp
+      - ac
 
   skin:
-    default: "teletext_classic"
-    alternates: ["dark_mode"]
+    default: "teletext-classic"
+    alternates: ["dark-mode"]
 
   control:
-    commands: ["MOVE", "STATUS"]
+    # The single keys PROCinput accepts: h/j/k/l, the n/s/e/w aliases, i, ?, q.
+    # The arrow keys also move (console codes 136=left 137=right 138=down
+    # 139=up), but printable keys are what the recorded smoke script uses.
+    commands: ["h", "j", "k", "l", "n", "s", "e", "w", "i", "?", "q"]
 
   effort: "medium"
   status: "prototype"

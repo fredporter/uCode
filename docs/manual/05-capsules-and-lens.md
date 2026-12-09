@@ -147,4 +147,4 @@ In this part you learned:
 - How to list, inspect, and run capsules using `CAPSULE.LIST`, `CAPSULE.GET`, and `CAPSULE.RUN`.
 - How the LENS bridge allows BBC BASIC to read external game state non-invasively.
 
-**Exercise 5.1**: Inspect the NetHack capsule in `~/Code/uCode/programs/nethack/`. Examine `capsule.yaml` and `skin/amiga_tiles.skin.yaml`. Write a short BASIC program that monitors the hero's level and triggers a `BEEP` alert whenever `dlevel%` increases.
+**Exercise 5.1**: Inspect the NetHack capsule in `~/Code/uCode/programs/nethack/`. Read `capsule.yaml` (the 20x15 console-glyph display note and the `lens` block) and `src/nethack.bbc`. The prototype ships no tile skin: `capsule.yaml` assigns the Amiga tile skin to the separate `nethack-upstream` record. Write a short BASIC program that prints one JSON line per turn, as `PROClens_snapshot` does, and `BEEP` whenever `dungeon_level%` increases.

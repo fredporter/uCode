@@ -3,7 +3,7 @@
   "titleId": "nethack-basic-prototype",
   "edition": "1.0.0",
   "engine": "BBC BASIC Console Mode",
-  "entrySha256": "643275a7ebc3cdcc2b99f55faabf8f2bd57f84a91bc530bc073fd9de084f148e",
+  "entrySha256": "ad62c6b0c3e23c6cfb3de0942bbda8a9a369c886a9c6164a2a606ad3d4385e43",
   "licence": "uCode-authored (licence not recorded)",
   "redistribution": "catalogue-owned",
   "provenance": {
@@ -11,8 +11,26 @@
     "note": "Written for uCode in BBC BASIC. It contains no upstream NetHack code; the upstream game is catalogued separately as nethack-upstream."
   },
   "smoke": {
-    "input": "RUN",
-    "assertions": ["Welcome to NetHack (uCode)", "NetHack  Lvl:", "Gold:"]
+    "procedure": "Start the Depot-pinned BBC BASIC Console (bbcbasic-console-darwin-arm64-6c302988, sha256 9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f, the digest pinned in ucode_runtime/basic_depot.py) and send each line of `input` followed by CR. The entry is a plain-text listing, so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'. Every line after RUN is one key press: PROCinput reads keys with INKEY(0), ignores the CR that separates the lines, and the final 'q' ends the program so the interpreter returns to its prompt.",
+    "input": "LOAD \"programs/nethack/src/nethack.bbc\"\nRUN\nl\nk\nk\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nj\nj\nj\nj\nj\nj\nj\nj\nh\nk\ni\n?\nq",
+    "assertions": [
+      "Welcome to NetHack (uCode)",
+      "NetHack  Lvl:1  HP:20/20",
+      "Gold:0  Exp:0  Turn:0",
+      "You pick up an item.",
+      "You bump into a wall.",
+      "You open a door.",
+      "\"player_x\":15,\"player_y\":10",
+      "\"inventory_count\":1",
+      "You descend to level 2",
+      "\"dungeon_level\":2",
+      "\"turn_count\":23",
+      "NetHack  Lvl:2  HP:20/20",
+      "Inventory (1 items):",
+      "  1. Potion",
+      "NetHack (uCode) Help",
+      "Goodbye!"
+    ]
   },
   "input": {
     "keyboard": "verified",
@@ -21,12 +39,27 @@
   },
   "lens": {
     "coverage": "state-observed",
-    "variables": ["HACK.LEVEL%", "HACK.HP%", "HACK.GOLD%", "HACK.TURN%", "HACK.INV%"],
+    "variables": [
+      "player_hp",
+      "player_level",
+      "dungeon_level",
+      "turn_count",
+      "inventory_count",
+      "player_x",
+      "player_y",
+      "gold",
+      "exp",
+      "ac"
+    ],
     "progressionGating": false
   },
   "knownLimitations": [
-    "20x15 integer grid rendered with console glyphs; no tile atlas.",
+    "20x15 integer grid drawn with console glyphs. The map is four fixed 4x3 rooms joined by corridors; stepping on the stairs does raise dungeon_level%, but every level regenerates that same layout, so depth increases without new geography.",
     "No save or resume; the program keeps state only while it runs.",
-    "No level descent: dungeon_level% is recorded for LENS but not exercised."
+    "Combat and traps use RND, so damage, experience, HP and survival differ between runs. The assertions above cover only the deterministic lines of the script, which is routed past both monsters and the trap.",
+    "One item kind: every '!' picked up is named 'Potion'. Gold is drawn in the status line but never placed in the dungeon, so gold% stays 0.",
+    "The player never gains a level: exp% is a score, level% stays 1, so FNstr_bonus stays 0 and a hit needs 16-20 on the die.",
+    "lens/nethack_lens.py reads interpreter memory at addresses this program never writes, so its reads are zero. The state LENS can actually observe is the JSON line PROClens_snapshot prints, read back from the console.",
+    "Arrow keys arrive as console codes 136=left, 137=right, 138=down, 139=up; the recorded script drives movement with printable h/j/k/l, which replay identically."
   ]
 }
