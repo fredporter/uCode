@@ -5,7 +5,8 @@
   "description": "uCode monorepo",
   "workspaces": [
     "packages/*",
-    "agents/*"
+    "agents/*",
+    "uCode2"
   ],
   "scripts": {
     "build": "npm run -ws build",
