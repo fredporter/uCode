@@ -1,3 +1,8 @@
+> **SUPERSEDED (2026-12-09)** — this draft predates the lattice-first
+> architecture (GridCell primitive, 40x25 default). See
+> `docs/UCODE_ARCHITECTURE.md` and `docs/gridcore/GRID_ALGEBRA_COLUMN_SPECS.md`.
+> Kept for historical reference only.
+
 # Grid Algebra & Column Size Specs
 
 > **Status:** Draft  

@@ -6,6 +6,10 @@ category: specification
 tags: [devstudio, grid, specification, ui]
 description: "> **File:** `uConnect/ui/src/surfaces/gridui/`"
 ---
+> **SUPERSEDED (2026-12-09)** — this pre-lattice GridUI surface spec predates
+> the lattice-first architecture. See `docs/UCODE_ARCHITECTURE.md` and
+> `docs/GRIDUI_RENDERING_CONTRACT.md`. Kept for historical reference only.
+
 # GridUI — Surface Specification
 
 > **File:** `uConnect/ui/src/surfaces/gridui/`

@@ -10,12 +10,12 @@
 
 ### What is uCode?
 
-uCode is a modern programming environment built on **BBC BASIC for SDL 2.0 (BBCSDL)** — an open-source re-implementation of the language that ran on the legendary BBC Micro. It gives you two capability profiles:
+uCode is a modern programming environment built on **BBC BASIC for SDL 2.0 (BBCSDL)** — an open-source re-implementation of the language that ran on the legendary BBC Micro. It gives you two presentation modes:
 
-- **uCode1 profile** — Classic teletext graphics with MODE 7's 40×25 character grid, colours, flashing text, and the warm glow of Ceefax-style displays
-- **uCode2 profile** — AMOS-inspired sprite and BOB commands for games, animations, and interactive programs
+- **Teletext mode (MODE 7)** — Classic teletext graphics with MODE 7's 40×25 character grid, colours, flashing text, and the warm glow of Ceefax-style displays
+- **Sprite and BOB mode** — AMOS-inspired sprite and BOB commands for games, animations, and interactive programs
 
-Both profiles run inside the same uCode runtime. You can start with a colourful text display and add animated sprites without learning a new language. The AMOS shim translates AMOS-style commands into BBCSDL's built-in libraries, so you get the best of both worlds.
+Both modes belong to uCode 1, the compatible 2D foundation, and run inside the same uCode runtime. You can start with a colourful text display and add animated sprites without learning a new language. The AMOS shim translates AMOS-style commands into BBCSDL's built-in libraries, so you get the best of both worlds. The experimental spatial generation is documented in [`UCODE_ARCHITECTURE.md`](UCODE_ARCHITECTURE.md).
 
 ### When to use uCode
 
@@ -101,7 +101,7 @@ You should see a black screen with green text saying "Hello, uCode!" positioned 
 Let's go through each line:
 
 - `REM` — This is a comment. BBC BASIC ignores everything after REM on that line. Use it to explain what your program does.
-- `MODE 7` — This switches the display to teletext mode: 40 columns wide, 25 rows of text. MODE 7 is the signature look of uCode1.
+- `MODE 7` — This switches the display to teletext mode: 40 columns wide, 25 rows of text. MODE 7 is the signature look of uCode's teletext mode.
 - `COLOUR 2` — Sets the text colour to green (colour 2 in BBC BASIC's palette). Numbers range from 0 (black) to 7 (white).
 - `PRINT TAB(10,12); "Hello, uCode!"` — Prints text at column 10, row 12. The semicolon before the string tells BBC BASIC to print right after the tab position.
 - `END` — Tells the program to stop.
@@ -390,11 +390,11 @@ Modify the guessing game to count how many guesses the player took, and display 
 
 ---
 
-## 5. Teletext Graphics (uCode1)
+## 5. Teletext Graphics (MODE 7)
 
-### MODE 7: The Heart of uCode1
+### MODE 7: The Heart of Teletext
 
-MODE 7 is the soul of uCode1. It gives you a grid of 40 columns by 25 rows, where every character can have its own colour. This is identical to the Ceefax and Oracle teletext systems that millions of people used in the 1980s. It is distinctively British, distinctively retro, and beautifully simple.
+MODE 7 is the soul of uCode's teletext mode. It gives you a grid of 40 columns by 25 rows, where every character can have its own colour. This is identical to the Ceefax and Oracle teletext systems that millions of people used in the 1980s. It is distinctively British, distinctively retro, and beautifully simple.
 
 ```basic
 MODE 7           REM Enter teletext mode
@@ -512,9 +512,9 @@ Write a program that moves a character across the screen from left to right, the
 
 ---
 
-## 6. Sprites (uCode2)
+## 6. Sprites
 
-Sprites are to uCode2 what MODE 7 is to uCode1. They bring your games to life. Sprite commands are inspired by AMOS, the classic Amiga BASIC that powered a generation of bedroom coders. But in uCode, they run on modern hardware — with a little help from the BBCSDL engine.
+Sprites bring your games to life. Alongside MODE 7 teletext, they belong to uCode 1, the compatible 2D foundation — not to a separate generation. Sprite commands are inspired by AMOS, the classic Amiga BASIC that powered a generation of bedroom coders. But in uCode, they run on modern hardware — with a little help from the BBCSDL engine.
 
 ### Loading and Displaying a Sprite
 
@@ -623,7 +623,7 @@ Create a program that shows 20 sprites bouncing off the edges of the screen.
 
 ---
 
-## 7. BOBs (uCode2)
+## 7. BOBs
 
 ### What is a BOB?
 

@@ -7,6 +7,11 @@ tags: [devstudio, architecture, grid-algebra, teletext, terminal, viewport, ucod
 description: "**Document ID:** UDN-GRID-ARCH-001 — The definitive reference for how Terminal, Teletext, uServer Feed Surface, and proseui/uCode2 all share a single grid algebra data model."
 ---
 
+> **SUPERSEDED (2026-12-09)** — this pre-lattice draft describes one shared grid
+> algebra for proseui/uCode 2. See `docs/UCODE_ARCHITECTURE.md` (lattice-first,
+> two generations) and `docs/GRID_CELL_ALGEBRA.md`. Kept for historical
+> reference only.
+
 # Grid Algebra & Viewport Architecture
 
 **Document ID:** UDN-GRID-ARCH-001  

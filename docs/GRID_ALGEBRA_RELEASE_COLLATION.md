@@ -39,9 +39,9 @@ This collates the live Grid Algebra implementation points from uCore and maps th
 
 The following requested archive roots were not found on this machine during implementation:
 
-- /Users/fredbook/Code/uCode1
-- /Users/fredbook/Code/UniversalSketchSVG
-- /Users/fredbook/Code/ThinUI
+- uCode1 (archived snapshot)
+- UniversalSketchSVG (archived snapshot)
+- ThinUI (archived snapshot)
 
 To avoid blocking the release track, collation used live uCore implementations and existing in-repo specs as source-of-truth inputs.
 

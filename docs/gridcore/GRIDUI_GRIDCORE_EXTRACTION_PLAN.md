@@ -27,9 +27,9 @@ Refactor GridUI into a thin wrapper surface while moving reusable algebra and vi
 
 Requested legacy paths were audited in the local development machine context:
 
-- /Users/fredbook/Code/uCode1
-- /Users/fredbook/Code/UniversalSketchSVG
-- /Users/fredbook/Code/ThinUI
+- uCode1 (archived snapshot)
+- UniversalSketchSVG (archived snapshot)
+- ThinUI (archived snapshot)
 
 Result: these paths were not present in the current environment, so the collation baseline for this release was built from live uCore sources plus the locked architecture briefs.
 

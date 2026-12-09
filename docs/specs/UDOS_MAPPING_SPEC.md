@@ -18,7 +18,7 @@ Primary near-term target:
 
 Future target:
 
-1. Virtual/3D world mapping and advanced uCode2-profile rendering paths.
+1. Virtual/3D world mapping and advanced spatial-presentation rendering paths.
 
 ## 2. Architectural Position
 
@@ -189,7 +189,7 @@ Phase 5:
 ## 14. Future Expansion (Not in current implementation scope)
 
 1. Virtual/3D world coordinate bindings.
-2. uCode2-profile advanced visual overlays and scene integration.
+2. Spatial-presentation advanced visual overlays and scene integration.
 3. Hybrid geospatial + simulation entities across layered runtime scenes.
 
 These future tracks must preserve compatibility with the GridCore/uCode
