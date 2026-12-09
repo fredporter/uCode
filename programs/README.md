@@ -9,7 +9,7 @@
 | [Elite](elite/) | Adapt 6502 source (BeebAsm) | Medium | 3 | ✅ Pipeline done, 287-line BBC BASIC |
 | [NetHack](nethack/) | Adapt C source → BBC BASIC | Medium | 3 | ✅ Research + 52-line skeleton |
 | [Repton](repton/) | Research 6502 source (Repton 1 disassembly) | Small | 2 | ✅ [Research record](repton/src/source_research.md); skeletons not runnable |
-| [Knight Orc](knight-orc/) | Rewrite (inspired by KAOS engine) | Large | 10 | ✅ GDD + 64-line skeleton |
+| [Knight Orc](knight-orc/) | Rewrite (inspired by KAOS engine) | Large | 10 | ✅ Verified capsule, 414-line BBC BASIC, [compatibility evidence](knight-orc/evidence/compatibility.json) |
 | [Apple Panic](apple-panic/) | Rewrite (inspired by Space Panic) | Small | 2 | ✅ GDD + 281-line skeleton |
 | [uConstruct](uconstruct/) | Rewrite (inspired by ACS, 1984) | Large | 10 | ✅ Scaffold + 49-line skeleton |
 | [Eamon](eamon/) | Adapt Applesoft BASIC source | Medium | 3 | ✅ Research + 63-line skeleton |
@@ -39,7 +39,7 @@ programs/<name>/
 4. **Elite** ✅ Pipeline complete, station economy + flight loop
 5. **NetHack** ✅ Research done, BBC BASIC skeleton generated
 6. **uConstruct** ✅ Scaffold done, BBC BASIC skeleton generated
-7. **Knight Orc** ✅ GDD + BBC BASIC skeleton generated
+7. **Knight Orc** ✅ Verified capsule with recorded compatibility evidence and a runnable 414-line BBC BASIC program
 
 All 7 programs now have BBC BASIC skeletons via the Skills Framework pipeline.
 

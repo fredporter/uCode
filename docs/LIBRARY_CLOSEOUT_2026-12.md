@@ -28,21 +28,21 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | `nethack-basic-prototype` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/nethack/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `apple-panic` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
 | `eamon` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
-| `knight-orc` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
+| `knight-orc` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/knight-orc/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `uconstruct` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
 | `repton` | `1.0` (adaptation; no legacy edition selected) | `bbc-console` | `research-only` | **not recorded** | 3 — evidence, exact legacy edition, no distribution path | Fred Porter / uCode maintainer | 601–609 |
 | `elite` | `1.0` (adaptation; no media edition selected) | `bbc-emulator` | `user-supplied` | **not recorded** | 4 — evidence, exact media edition, absent `elite.ssd`, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 | `nethack-upstream` | `3.6.x` console build; build and image digest **not pinned** | `container` | `catalogue-owned` | **not recorded** | 5 — digest, empty entry, evidence, no container lifecycle API, save across recreate | Fred Porter (uCore card `ac963`) | 601–609 |
 
-Two titles launch from the Library today: `basic-lab` and
-`nethack-basic-prototype`. Both are BBC BASIC capsules with a matching
-`entrySha256`. Every other title reports its block reason rather than a launch:
-`elite` "User-supplied media required", `nethack-upstream` and `repton`
-"Edition is not marked launchable", and the four configured titles
-"Compatibility evidence is not recorded" (two verified, four configured, three
-research). `nethack-upstream` also has an empty
-entry and a runtime (`container`) the Library cannot start, and `elite` declares
-`programs/elite/elite.ssd`, which is not in the repository; only
+Three titles launch from the Library today: `basic-lab`,
+`nethack-basic-prototype` and `knight-orc`. All three are BBC BASIC capsules with
+a matching `entrySha256`. Every other title reports its block reason rather than
+a launch: `elite` "User-supplied media required", `nethack-upstream` and
+`repton` "Edition is not marked launchable", and the three configured titles
+`apple-panic`, `eamon` and `uconstruct` "Compatibility evidence is not recorded"
+(three verified, three configured, three research). `nethack-upstream` also has
+an empty entry and a runtime (`container`) the Library cannot start, and `elite`
+declares `programs/elite/elite.ssd`, which is not in the repository; only
 `programs/elite/src/elite.bbc` exists.
 
 ### P600 and P601–609

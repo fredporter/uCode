@@ -69,15 +69,14 @@
       "summary": "An interactive-fiction reinterpretation with inspectable narrative state.",
       "year": 1987,
       "platform": "uCode / BBC BASIC",
-      "status": "configured",
+      "status": "verified",
       "edition": "1.0",
-      "missingCapabilities": [
-        "Compatibility evidence is not recorded"
-      ],
+      "missingCapabilities": [],
       "nextOwner": "Fred Porter / uCode maintainer",
       "treatment": "adapted",
       "runtime": "bbc-console",
       "entry": "programs/knight-orc/src/knight_orc.bbc",
+      "evidence": "programs/knight-orc/evidence/compatibility.json",
       "learning": [],
       "mediaPolicy": "catalogue-owned",
       "lensCoverage": "state-observed",
