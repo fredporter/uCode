@@ -1,0 +1,6 @@
+format: "ucode-skin/1"
+name: "Missing Id"
+version: "1.0"
+palette:
+  '0': "not-a-colour"
+  '1': '#FF0000'

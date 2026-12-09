@@ -189,6 +189,64 @@ metadata, symbols, or other deterministic fingerprints.
 All enhancements are opt-in and reversible. The original presentation remains
 available whenever the engine can expose it.
 
+### Canonical connector manifests
+
+SKIN and LENS connectors ship as YAML sidecars that conform to a single
+envelope. The declarative contracts are `schemas/skin/ucode-skin-1.schema.json`
+and `schemas/lens/ucode-lens-1.schema.json`; the runtime validator is
+`ucode_runtime/connector.py`, which returns structured diagnostics instead of
+failing fast.
+
+```yaml
+# *.skin.yaml
+format: ucode-skin/1
+id: teletext_classic
+name: Teletext Classic
+version: "1.0"
+palette:                 # canonical: BBC colour indices 0-7
+  '0': '#000000'
+  # ...
+character_mappings: []   # source asset -> target char/colour
+teletext_overrides: {}   # per-row fg/bg/bold/double_height/flash
+compatible_editions: []  # exact edition + optional sha256 fingerprints
+permissions: {}          # filesystem/network/max_memory_mb/timeout_sec
+```
+
+```yaml
+# *.lens.yaml
+format: ucode-lens/1
+id: repton
+name: Repton LENS
+version: "1.0"
+coverage: state-observed   # one of the five levels below
+extractor:
+  module: repton_lens
+  class: ReptonLensExtractor
+  source: programs/repton/lens/repton_lens.py
+compatible_editions: []    # exact edition + optional sha256 fingerprints
+permissions: {}            # same vocabulary as capsules
+output:                    # semantic-state shape, later consumed by uvox/2
+  kind: semantic-state
+  fields: [level_state, score]
+```
+
+#### Shape reconciliation
+
+The repository grew two SKIN shapes and several LENS concepts before Sprint 10.
+The canonical envelope reconciles them:
+
+| Concern | Legacy shape A (apple-panic) | Legacy shape B (repton, elite, SKIN-Weaver) | Canonical |
+| --- | --- | --- | --- |
+| Envelope | `format`, `id`, `name`, `version` at top level | `skin: {name, version}` wrapper | flat `format`/`id`/`name`/`version` |
+| Palette | named keys (`background`, `player`, ...) | index keys `'0'`-`'7'` | index keys `'0'`-`'7'`; named keys validate with a migration warning |
+| Glyphs | `glyphs`, `teletext_glyphs`, `sprites`, `sounds` | `character_mappings`, `teletext_overrides` | both retained; `character_mappings`/`teletext_overrides` preferred |
+| LENS | bare `.py` with no sidecar | `bridge/lens.py`, `bbc/lens.py`, `bbc/lens_rules.py`, `programs/*/lens/*.py` | one `*.lens.yaml` sidecar beside each program's connector, plus the extractor module |
+
+LENS connectors stay **code + sidecar**: memory-map and printed-snapshot
+extraction require real code, so the manifest declares the extractor module and
+class while the `.lens.yaml` carries edition, coverage, permissions, and the
+semantic output shape.
+
 ## Compatibility evidence
 
 An edition is catalogue-ready only when it records:

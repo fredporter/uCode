@@ -1,0 +1,30 @@
+format: "ucode-lens/1"
+id: "repton"
+name: "Repton LENS"
+version: "1.0"
+description: "Golden canonical LENS connector for validator tests."
+edition: "repton-1.0"
+coverage: "state-observed"
+extractor:
+  module: "repton_lens"
+  class: "ReptonLensExtractor"
+  source: "programs/repton/lens/repton_lens.py"
+  kind: "printed-snapshot"
+compatible_editions:
+  - edition: "repton-1.0"
+    version: "1.0"
+    fingerprints:
+      sha256: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - level_state
+    - map_data
+    - score
+    - time_remaining
+  target: "uvox/2"

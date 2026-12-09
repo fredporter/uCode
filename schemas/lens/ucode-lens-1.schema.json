@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ucode.dev/schemas/ucode-lens-1.schema.json",
+  "title": "ucode-lens/1 — canonical LENS connector manifest",
+  "type": "object",
+  "required": ["format", "id", "name", "version", "coverage", "extractor"],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "ucode-lens/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "edition": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "string",
+      "enum": [
+        "framebuffer-only",
+        "input-aware",
+        "state-observed",
+        "world-extracted",
+        "fully-semantic"
+      ]
+    },
+    "extractor": {
+      "$ref": "#/definitions/extractor"
+    },
+    "compatible_editions": {
+      "$ref": "#/definitions/compatibleEditions"
+    },
+    "permissions": {
+      "$ref": "#/definitions/connectorPermissions"
+    },
+    "output": {
+      "$ref": "#/definitions/output"
+    }
+  },
+  "definitions": {
+    "extractor": {
+      "type": "object",
+      "required": ["module"],
+      "properties": {
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["emulator-memory-map", "printed-snapshot", "container-snapshot"]
+        }
+      }
+    },
+    "fingerprints": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        }
+      }
+    },
+    "compatibleEdition": {
+      "type": "object",
+      "required": ["edition", "version"],
+      "properties": {
+        "edition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprints": {
+          "$ref": "#/definitions/fingerprints"
+        }
+      }
+    },
+    "compatibleEditions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/compatibleEdition"
+      }
+    },
+    "connectorPermissions": {
+      "type": "object",
+      "properties": {
+        "filesystem": {
+          "type": "string",
+          "enum": ["read_only", "scoped_write", "none"]
+        },
+        "network": {
+          "type": "boolean"
+        },
+        "max_memory_mb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout_sec": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "semantic-state"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

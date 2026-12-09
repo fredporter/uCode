@@ -1,0 +1,489 @@
+"""Connector contracts: SKIN and LENS schemas, validation, and edition matching.
+
+Sprint 10 makes LENS and SKIN connectors authorable, testable, and
+distributable. This module is the runtime half of that contract:
+
+* ``validate_skin`` / ``validate_lens`` enforce the canonical envelope
+  (``ucode-skin/1`` / ``ucode-lens/1``) with structured, actionable
+  diagnostics rather than fail-fast errors.
+* ``match_edition`` verifies that a connector's declared compatible editions
+  match the exact edition the catalogue is about to launch, using version
+  metadata and optional deterministic SHA-256 fingerprints.
+
+The declarative JSON Schema sources live in ``schemas/skin/`` and
+``schemas/lens/``. This validator intentionally has no third-party
+dependency (``jsonschema`` is not part of the product-owned environment), so
+the checks here mirror the schema and are exercised by
+``tests/test_connector_schema.py``.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+SKIN_FORMAT = "ucode-skin/1"
+LENS_FORMAT = "ucode-lens/1"
+
+LENS_COVERAGE_LEVELS = (
+    "framebuffer-only",
+    "input-aware",
+    "state-observed",
+    "world-extracted",
+    "fully-semantic",
+)
+
+FILESYSTEM_MODES = ("read_only", "scoped_write", "none")
+SKIN_INDEX_KEYS = {str(i) for i in range(8)}
+
+_HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+@dataclass
+class Diagnostic:
+    """One structured finding: a severity, a JSON-path, and a message."""
+
+    level: str  # "error" | "warning"
+    path: str
+    message: str
+
+    def to_dict(self) -> Dict[str, str]:
+        return {"level": self.level, "path": self.path, "message": self.message}
+
+
+@dataclass
+class ValidationResult:
+    """Aggregated validation outcome with actionable diagnostics."""
+
+    valid: bool
+    diagnostics: List[Diagnostic] = field(default_factory=list)
+
+    def errors(self) -> List[Diagnostic]:
+        return [d for d in self.diagnostics if d.level == "error"]
+
+    def warnings(self) -> List[Diagnostic]:
+        return [d for d in self.diagnostics if d.level == "warning"]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "valid": self.valid,
+            "errors": [d.to_dict() for d in self.errors()],
+            "warnings": [d.to_dict() for d in self.warnings()],
+        }
+
+
+@dataclass
+class EditionMatch:
+    """Result of matching a connector against a candidate edition."""
+
+    matched: bool
+    diagnostics: List[Diagnostic] = field(default_factory=list)
+    edition: Optional[str] = None
+    version: Optional[str] = None
+    fingerprint_verified: bool = False
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "matched": self.matched,
+            "edition": self.edition,
+            "version": self.version,
+            "fingerprint_verified": self.fingerprint_verified,
+            "diagnostics": [d.to_dict() for d in self.diagnostics],
+        }
+
+
+def _error(path: str, message: str) -> Diagnostic:
+    return Diagnostic("error", path, message)
+
+
+def _warning(path: str, message: str) -> Diagnostic:
+    return Diagnostic("warning", path, message)
+
+
+def _require_str(data: Dict[str, Any], key: str, diags: List[Diagnostic]) -> None:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        diags.append(_error(f"/{key}", f"{key} must be a non-empty string"))
+    elif value != value.strip():
+        diags.append(_warning(f"/{key}", f"{key} has leading/trailing whitespace"))
+
+
+def _optional_str(data: Dict[str, Any], key: str, diags: List[Diagnostic]) -> None:
+    if key in data and not isinstance(data.get(key), str):
+        diags.append(_error(f"/{key}", f"{key} must be a string"))
+
+
+def _validate_palette(palette: Any, diags: List[Diagnostic]) -> None:
+    if not isinstance(palette, dict) or not palette:
+        diags.append(_error("/palette", "palette must be a non-empty object"))
+        return
+
+    named_keys = [k for k in palette if str(k) not in SKIN_INDEX_KEYS]
+    if named_keys:
+        diags.append(
+            _warning(
+                "/palette",
+                "palette uses named keys instead of BBC colour indices 0-7; "
+                "named palettes are the legacy SKIN shape and should migrate to "
+                "an index palette (see docs/SOFTWARE_LIBRARY_CAPSULE_SPEC.md)",
+            )
+        )
+
+    for key, value in palette.items():
+        if not isinstance(value, str) or not _HEX_COLOR.match(value):
+            diags.append(
+                _error(f"/palette/{key}", f"palette value must be a #RRGGBB colour, got {value!r}")
+            )
+
+
+def _validate_character_mappings(mappings: Any, diags: List[Diagnostic]) -> None:
+    if mappings is None:
+        return
+    if not isinstance(mappings, list):
+        diags.append(_error("/character_mappings", "character_mappings must be a list"))
+        return
+    for index, mapping in enumerate(mappings):
+        base = f"/character_mappings/{index}"
+        if not isinstance(mapping, dict):
+            diags.append(_error(base, "must be an object"))
+            continue
+        for key in ("source", "target_char"):
+            if not isinstance(mapping.get(key), str) or not mapping.get(key):
+                diags.append(_error(f"{base}/{key}", f"{key} must be a non-empty string"))
+        for key in ("target_fg", "target_bg"):
+            value = mapping.get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 7:
+                diags.append(_error(f"{base}/{key}", f"{key} must be an integer 0..7"))
+        for key in ("description",):
+            if key in mapping and not isinstance(mapping.get(key), str):
+                diags.append(_error(f"{base}/{key}", f"{key} must be a string"))
+        for key in ("bold", "double_height", "flash"):
+            if key in mapping and not isinstance(mapping.get(key), bool):
+                diags.append(_error(f"{base}/{key}", f"{key} must be a boolean"))
+
+
+def _validate_teletext_overrides(overrides: Any, diags: List[Diagnostic]) -> None:
+    if overrides is None:
+        return
+    if not isinstance(overrides, dict):
+        diags.append(_error("/teletext_overrides", "teletext_overrides must be an object"))
+        return
+    for row_name, row in overrides.items():
+        base = f"/teletext_overrides/{row_name}"
+        if not isinstance(row, dict):
+            diags.append(_error(base, "must be an object"))
+            continue
+        for key in ("fg", "bg"):
+            value = row.get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 7:
+                diags.append(_error(f"{base}/{key}", f"{key} must be an integer 0..7"))
+        for key in ("bold", "double_height", "flash"):
+            if key in row and not isinstance(row.get(key), bool):
+                diags.append(_error(f"{base}/{key}", f"{key} must be a boolean"))
+
+
+def _validate_permissions(permissions: Any, diags: List[Diagnostic], base: str = "/permissions") -> None:
+    if permissions is None:
+        return
+    if not isinstance(permissions, dict):
+        diags.append(_error(base, "permissions must be an object"))
+        return
+    filesystem = permissions.get("filesystem")
+    if filesystem is not None and filesystem not in FILESYSTEM_MODES:
+        diags.append(
+            _error(
+                f"{base}/filesystem",
+                f"filesystem must be one of {', '.join(FILESYSTEM_MODES)}",
+            )
+        )
+    if "network" in permissions and not isinstance(permissions.get("network"), bool):
+        diags.append(_error(f"{base}/network", "network must be a boolean"))
+    max_memory = permissions.get("max_memory_mb")
+    if max_memory is not None and (
+        not isinstance(max_memory, int) or isinstance(max_memory, bool) or max_memory < 0
+    ):
+        diags.append(_error(f"{base}/max_memory_mb", "max_memory_mb must be a non-negative integer"))
+    timeout = permissions.get("timeout_sec")
+    if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0):
+        diags.append(_error(f"{base}/timeout_sec", "timeout_sec must be a non-negative number"))
+
+
+def _validate_compatible_editions(editions: Any, diags: List[Diagnostic]) -> None:
+    if editions is None:
+        return
+    if not isinstance(editions, list):
+        diags.append(_error("/compatible_editions", "compatible_editions must be a list"))
+        return
+    for index, edition in enumerate(editions):
+        base = f"/compatible_editions/{index}"
+        if not isinstance(edition, dict):
+            diags.append(_error(base, "must be an object"))
+            continue
+        for key in ("edition", "version"):
+            if not isinstance(edition.get(key), str) or not edition.get(key):
+                diags.append(_error(f"{base}/{key}", f"{key} must be a non-empty string"))
+        fingerprints = edition.get("fingerprints")
+        if fingerprints is not None:
+            if not isinstance(fingerprints, dict):
+                diags.append(_error(f"{base}/fingerprints", "fingerprints must be an object"))
+                continue
+            sha256 = fingerprints.get("sha256")
+            if sha256 is not None and (not isinstance(sha256, str) or not _SHA256.match(sha256)):
+                diags.append(_error(f"{base}/fingerprints/sha256", "sha256 must be a 64-character hex digest"))
+
+
+def validate_skin(data: Any) -> ValidationResult:
+    """Validate a ``ucode-skin/1`` manifest and return structured diagnostics."""
+    diags: List[Diagnostic] = []
+    if not isinstance(data, dict):
+        return ValidationResult(False, [_error("/", "SKIN manifest must be a mapping")])
+
+    fmt = data.get("format")
+    if fmt != SKIN_FORMAT:
+        diags.append(_error("/format", f"format must be {SKIN_FORMAT!r}, got {fmt!r}"))
+
+    for key in ("id", "name", "version"):
+        _require_str(data, key, diags)
+
+    _optional_str(data, "description", diags)
+    _optional_str(data, "author", diags)
+
+    _validate_palette(data.get("palette"), diags)
+    _validate_character_mappings(data.get("character_mappings"), diags)
+    _validate_teletext_overrides(data.get("teletext_overrides"), diags)
+
+    for key in ("glyphs", "sprites"):
+        if key in data and not isinstance(data.get(key), dict):
+            diags.append(_error(f"/{key}", f"{key} must be an object"))
+
+    teletext_glyphs = data.get("teletext_glyphs")
+    if teletext_glyphs is not None:
+        if not isinstance(teletext_glyphs, dict):
+            diags.append(_error("/teletext_glyphs", "teletext_glyphs must be an object"))
+        else:
+            for name, code in teletext_glyphs.items():
+                if not isinstance(code, int) or isinstance(code, bool) or not 0 <= code <= 255:
+                    diags.append(_error(f"/teletext_glyphs/{name}", "must be an integer 0..255"))
+
+    sounds = data.get("sounds")
+    if sounds is not None:
+        if not isinstance(sounds, dict):
+            diags.append(_error("/sounds", "sounds must be an object"))
+        else:
+            for name, value in sounds.items():
+                if not isinstance(value, str):
+                    diags.append(_error(f"/sounds/{name}", "sound path must be a string"))
+
+    _validate_compatible_editions(data.get("compatible_editions"), diags)
+    _validate_permissions(data.get("permissions"), diags)
+
+    return ValidationResult(not any(d.level == "error" for d in diags), diags)
+
+
+def validate_lens(data: Any) -> ValidationResult:
+    """Validate a ``ucode-lens/1`` manifest and return structured diagnostics."""
+    diags: List[Diagnostic] = []
+    if not isinstance(data, dict):
+        return ValidationResult(False, [_error("/", "LENS manifest must be a mapping")])
+
+    fmt = data.get("format")
+    if fmt != LENS_FORMAT:
+        diags.append(_error("/format", f"format must be {LENS_FORMAT!r}, got {fmt!r}"))
+
+    for key in ("id", "name", "version"):
+        _require_str(data, key, diags)
+
+    _optional_str(data, "description", diags)
+    _optional_str(data, "edition", diags)
+
+    coverage = data.get("coverage")
+    if coverage not in LENS_COVERAGE_LEVELS:
+        diags.append(
+            _error(
+                "/coverage",
+                f"coverage must be one of {', '.join(LENS_COVERAGE_LEVELS)}, got {coverage!r}",
+            )
+        )
+
+    extractor = data.get("extractor")
+    if not isinstance(extractor, dict):
+        diags.append(_error("/extractor", "extractor must be an object"))
+    else:
+        if not isinstance(extractor.get("module"), str) or not extractor.get("module"):
+            diags.append(_error("/extractor/module", "module must be a non-empty string"))
+        for key in ("class", "source"):
+            if key in extractor and not isinstance(extractor.get(key), str):
+                diags.append(_error(f"/extractor/{key}", f"{key} must be a string"))
+        if "kind" in extractor and extractor.get("kind") not in (
+            "emulator-memory-map",
+            "printed-snapshot",
+            "container-snapshot",
+        ):
+            diags.append(_error("/extractor/kind", "kind is not a recognised extractor kind"))
+
+    _validate_compatible_editions(data.get("compatible_editions"), diags)
+    _validate_permissions(data.get("permissions"), diags)
+
+    output = data.get("output")
+    if output is not None:
+        if not isinstance(output, dict):
+            diags.append(_error("/output", "output must be an object"))
+        else:
+            if output.get("kind") != "semantic-state":
+                diags.append(_error("/output/kind", "output.kind must be 'semantic-state'"))
+            fields = output.get("fields")
+            if fields is not None and (
+                not isinstance(fields, list)
+                or not all(isinstance(field, str) and field for field in fields)
+            ):
+                diags.append(_error("/output/fields", "output.fields must be a list of non-empty strings"))
+
+    return ValidationResult(not any(d.level == "error" for d in diags), diags)
+
+
+def _load_yaml(path: Path) -> Dict[str, Any]:
+    try:
+        import yaml
+    except ImportError as exc:  # pragma: no cover - product environment ships PyYAML
+        raise RuntimeError("PyYAML is required to load connector manifests") from exc
+
+    with open(path, "r", encoding="utf-8") as handle:
+        payload = yaml.safe_load(handle) or {}
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path} does not contain a YAML mapping")
+    return payload
+
+
+def validate_skin_file(path: Path) -> ValidationResult:
+    """Load and validate a ``*.skin.yaml`` file on disk."""
+    try:
+        data = _load_yaml(Path(path))
+    except (OSError, ValueError, RuntimeError) as exc:
+        return ValidationResult(False, [_error("/", f"failed to load SKIN manifest: {exc}")])
+    return validate_skin(data)
+
+
+def validate_lens_file(path: Path) -> ValidationResult:
+    """Load and validate a ``*.lens.yaml`` file on disk."""
+    try:
+        data = _load_yaml(Path(path))
+    except (OSError, ValueError, RuntimeError) as exc:
+        return ValidationResult(False, [_error("/", f"failed to load LENS manifest: {exc}")])
+    return validate_lens(data)
+
+
+def discover_skin_files(root: Path) -> List[Path]:
+    """Every ``*.skin.yaml`` manifest beneath ``root``, in stable order."""
+    return sorted(path for path in Path(root).rglob("*.skin.yaml") if path.is_file())
+
+
+def discover_lens_files(root: Path) -> List[Path]:
+    """Every ``*.lens.yaml`` manifest beneath ``root``, in stable order."""
+    return sorted(path for path in Path(root).rglob("*.lens.yaml") if path.is_file())
+
+
+def match_edition(
+    connector: Dict[str, Any],
+    edition: str,
+    version: Optional[str] = None,
+    sha256: Optional[str] = None,
+) -> EditionMatch:
+    """Check whether a connector declares compatibility with an exact edition.
+
+    Matching is strongest-first: an explicit ``compatible_editions`` entry with
+    a SHA-256 fingerprint is required to satisfy the ``verified`` treatment; a
+    connector that declares no compatible editions is accepted on version alone
+    (the ``configured`` treatment) and reports a warning saying so.
+    """
+    if not isinstance(connector, dict):
+        return EditionMatch(False, [_error("/", "connector must be a mapping")])
+
+    declared = connector.get("compatible_editions")
+    if not declared:
+        return EditionMatch(
+            matched=True,
+            edition=edition,
+            version=version,
+            diagnostics=[
+                _warning(
+                    "/compatible_editions",
+                    "connector declares no compatible_editions; "
+                    "accepted on version metadata only (configured, not verified)",
+                )
+            ],
+        )
+
+    candidates: List[Dict[str, Any]] = []
+    for entry in declared:
+        if not isinstance(entry, dict):
+            continue
+        if edition and entry.get("edition") == edition:
+            candidates.append(entry)
+
+    if not candidates and version:
+        candidates = [entry for entry in declared if entry.get("version") == version]
+
+    if not candidates:
+        return EditionMatch(
+            False,
+            edition=edition,
+            version=version,
+            diagnostics=[
+                _error(
+                    "/compatible_editions",
+                    f"no compatible edition matches edition={edition!r} version={version!r}",
+                )
+            ],
+        )
+
+    candidate = candidates[0]
+    fingerprints = candidate.get("fingerprints") if isinstance(candidate.get("fingerprints"), dict) else {}
+    expected_sha = fingerprints.get("sha256")
+
+    if expected_sha:
+        if not sha256:
+            return EditionMatch(
+                matched=True,
+                edition=edition,
+                version=version,
+                diagnostics=[
+                    _warning(
+                        "/compatible_editions/0/fingerprints/sha256",
+                        "connector requires a SHA-256 fingerprint but none was supplied; "
+                        "version matched, fingerprint not verified",
+                    )
+                ],
+            )
+        if sha256.lower() != expected_sha.lower():
+            return EditionMatch(
+                False,
+                edition=edition,
+                version=version,
+                diagnostics=[
+                    _error(
+                        "/compatible_editions/0/fingerprints/sha256",
+                        f"fingerprint mismatch: expected {expected_sha}, got {sha256}",
+                    )
+                ],
+            )
+        return EditionMatch(
+            True,
+            edition=edition,
+            version=version,
+            fingerprint_verified=True,
+        )
+
+    return EditionMatch(
+        True,
+        edition=edition,
+        version=version,
+        diagnostics=[
+            _warning(
+                "/compatible_editions/0",
+                "compatible edition matches by version but declares no SHA-256 fingerprint",
+            )
+        ],
+    )

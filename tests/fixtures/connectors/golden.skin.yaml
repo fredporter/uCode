@@ -1,0 +1,36 @@
+format: "ucode-skin/1"
+id: "teletext_classic"
+name: "Teletext Classic"
+version: "1.0"
+description: "Golden canonical index-palette SKIN for validator tests."
+author: "uCode"
+palette:
+  '0': '#000000'
+  '1': '#FF0000'
+  '2': '#00FF00'
+  '3': '#FFFF00'
+  '4': '#0000FF'
+  '5': '#FF00FF'
+  '6': '#00FFFF'
+  '7': '#FFFFFF'
+character_mappings:
+  - source: "assets/sprites/wall.png"
+    target_char: "#"
+    target_fg: 4
+    target_bg: 0
+    description: "Wall tile"
+teletext_overrides:
+  header_row:
+    fg: 2
+    bg: 0
+    bold: true
+compatible_editions:
+  - edition: "repton-1.0"
+    version: "1.0"
+    fingerprints:
+      sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0

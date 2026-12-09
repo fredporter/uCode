@@ -1,0 +1,7 @@
+format: "ucode-lens/1"
+id: "broken"
+name: "Broken LENS"
+version: "1.0"
+coverage: "sometimes-semantic"
+extractor:
+  source: "programs/broken/lens/broken_lens.py"

@@ -1,0 +1,8 @@
+format: "ucode-skin/1"
+id: "retro_pixel"
+name: "Retro Pixel"
+version: "1.0"
+palette:
+  background: "#000000"
+  player: "#0000FF"
+  enemy_body: "#FF0000"
