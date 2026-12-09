@@ -1,0 +1,60 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "knight-orc",
+  "edition": "1.0",
+  "engine": "BBC BASIC Console Mode",
+  "entrySha256": "95c915a0c4609dc562e17823a8c6039b3c7b8df7a662ef7cbcd80b035425af65",
+  "licence": "uCode-authored (licence not recorded)",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. It contains no upstream Knight Orc code; the 1987 Level 9 game is referenced as the inspiration only, and nothing was imported from its KAOS engine."
+  },
+  "smoke": {
+    "procedure": "Start BBC BASIC Console Mode (Depot artifact bbcbasic-console-darwin-arm64-6c302988, sha256 9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f, the digest pinned in ucode_runtime/basic_depot.py), then send each line of `input` followed by CR. The entry is a plain-text listing, so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'.",
+    "input": "LOAD \"programs/knight-orc/src/knight_orc.bbc\"\nRUN\nLOOK\nE\nTALK\nE\nN\nEXAMINE KEY\nTAKE KEY\nS\nS\nLOOK",
+    "assertions": [
+      "=== KNIGHT ORC ===",
+      "Village Square",
+      "You see gold coin here.",
+      "Innkeeper: Beware the orc fortress to the east.",
+      "Prison Ruins",
+      "A rusty iron key, bent but still serviceable.",
+      "Taken: rusty key",
+      "\"location\":4",
+      "\"inventory\":[\"rusty key\"]"
+    ]
+  },
+  "input": {
+    "keyboard": "verified",
+    "pointer": "terminal-key mapping",
+    "touch": "terminal-key mapping"
+  },
+  "lens": {
+    "coverage": "state-observed",
+    "variables": [
+      "location",
+      "hp",
+      "gold",
+      "weapon",
+      "armour",
+      "quest_stage",
+      "turn_count",
+      "hour",
+      "freed_prisoner",
+      "obtained_amulet",
+      "defeated_orc",
+      "bridge_repaired",
+      "inventory"
+    ],
+    "progressionGating": false
+  },
+  "knownLimitations": [
+    "No save or resume; the program keeps narrative state only while it runs, so a new session restarts the quest.",
+    "The LENS snapshot is printed by the program as a JSON line and read back from the console; programs/knight-orc/lens/knight_orc_lens.py returns a fixed starting-state dict and observes no memory.",
+    "The silver amulet is present in the fortress but item_visible% is FALSE for it, so LOOK does not list it and the player has to know to TAKE AMULET.",
+    "NPC state is not part of the LENS snapshot: the innkeeper, prisoner, wizard and the two orcs are only visible through room descriptions and messages.",
+    "No frame-rate or timing guarantee; the program is a terminal repaint loop, not an SDL title.",
+    "Combat uses RND, so hit and damage results differ between runs; only the deterministic parts of a run are asserted above."
+  ]
+}

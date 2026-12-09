@@ -8,26 +8,37 @@ program:
   runtime: "bbc_basic_sdl"
 
   assets:
-    teletext:
-      - "text/title_page.ttx"
+    # No teletext art is shipped with this capsule; title-page art belongs to
+    # uCodePlus. The generated scaffold named a text/title_page.ttx that was
+    # never authored.
+    teletext: []
 
   lens:
     capture:
-      - player_location
-      - player_inventory
-      - game_time
-      - npc_statuses
+      - location
+      - hp
+      - gold
+      - weapon
+      - armour
+      - quest_stage
+      - turn_count
+      - hour
+      - freed_prisoner
+      - obtained_amulet
+      - defeated_orc
+      - bridge_repaired
+      - inventory
 
   skin:
     default: "dark_fantasy"
     alternates: ["teletext_classic"]
 
   control:
-    commands: ["SAVE", "LOAD", "TIME_SKIP", "STATUS"]
+    commands: ["NORTH", "SOUTH", "EAST", "WEST", "LOOK", "INVENTORY", "TAKE", "DROP", "TALK", "ATTACK", "USE", "EXAMINE", "WAIT", "STATS", "HELP", "QUIT"]
 
   effort: "large"
   estimated_weeks: 10
-  status: "scaffold"
+  status: "prototype"
 
   references:
     source: "https://www.mobygames.com/game/knight-orc"
