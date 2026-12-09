@@ -32,3 +32,18 @@ jobs:
         run: npm run -w @udos/viewport-renderer test
       - name: Test gridsmith
         run: npm run -w @udos/gridsmith test
+
+  connector-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install connector test dependencies
+        # aiohttp is the runtime dependency declared in pyproject.toml; PyYAML
+        # and pytest exercise ucode_runtime.connector. Product environments use
+        # the Depot-registered bundle instead of a bare index fetch.
+        run: python -m pip install aiohttp pyyaml pytest
+      - name: Validate SKIN/LENS connector contracts
+        run: python -m pytest tests/test_connector_schema.py tests/test_connector_reconciliation.py -q
