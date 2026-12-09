@@ -132,6 +132,7 @@
  1320   PRINT "3. Launch from Station"
  1330   PRINT "4. Save Commander"
  1340   PRINT "5. Load Commander"
+ 1345   PRINT "9. Quit"
  1350   PRINT
  1360   PRINT "Choice? "
  1370   K$ = GET$
@@ -140,6 +141,8 @@
  1400   IF K$ = "3" THEN PROClaunch_ship
  1410   IF K$ = "4" THEN PROCsave_commander
  1420   IF K$ = "5" THEN PROCload_commander
+ 1425   IF K$ = "9" OR K$ = "Q" OR K$ = "q" THEN PROCgoodbye
+ 1427   PROClens_snapshot
  1430 ENDPROC
  1440
  1450 REM ==================================================
@@ -265,6 +268,8 @@
  2650   IF K% = ASC("F") OR K% = ASC("f") THEN PROCfire_laser
  2660   IF K% = ASC("T") OR K% = ASC("t") THEN PROCcycle_target
  2670   IF K% = ASC("M") OR K% = ASC("m") THEN PROCfire_missile
+ 2672   PROClens_snapshot
+ 2675   IF K% = ASC("Q") OR K% = ASC("q") THEN PROCgoodbye
  2680 ENDPROC
  2690
  2700 REM ==================================================
@@ -273,13 +278,14 @@
  2730 DEF PROCmove_npcs
  2740   LOCAL i%
  2750   FOR i% = 0 TO npc_count% - 1
- 2760     IF npc_hp%(i%) <= 0 THEN NEXT
+ 2760     IF npc_hp%(i%) > 0 THEN
  2770     npc_x%(i%) = npc_x%(i%) + (RND(3) - 2)
  2780     npc_y%(i%) = npc_y%(i%) + (RND(3) - 2)
  2790     IF npc_x%(i%) < 1 THEN npc_x%(i%) = 1
  2800     IF npc_x%(i%) > 30 THEN npc_x%(i%) = 30
  2810     IF npc_y%(i%) < 1 THEN npc_y%(i%) = 1
  2820     IF npc_y%(i%) > 20 THEN npc_y%(i%) = 20
+ 2825     ENDIF
  2830   NEXT
  2840 ENDPROC
  2850
@@ -289,19 +295,22 @@
  2890   LOCAL i%
  2900   PRINT "."
  2910   FOR i% = 0 TO npc_count% - 1
- 2920     IF npc_hp%(i%) <= 0 THEN NEXT
+ 2920     IF npc_hp%(i%) > 0 THEN
  2930     IF i% = target_npc% THEN PRINT "["; CHR$(64 + npc_type%(i%)); "]" ELSE PRINT CHR$(64 + npc_type%(i%));
+ 2935     ENDIF
  2940   NEXT
  2950 ENDPROC
  2960
  2970 REM ==================================================
  2980 DEF PROCdisplay_hud
+ 2985   LOCAL tn%
  2990   PRINT "Fuel: "; fuel%; "  Energy: "; ship_energy%
  3000   PRINT "Shields: "; ship_shields%; "  Missiles: "; missile_count%
- 3010   IF target_npc% >= 0 AND npc_hp%(target_npc%) > 0 THEN
+ 3005   tn% = target_npc% : IF tn% < 0 THEN tn% = 0
+ 3010   IF target_npc% >= 0 AND npc_hp%(tn%) > 0 THEN
  3020     PRINT "Target ["; CHR$(64 + npc_type%(target_npc%)); "]: "; npc_hp%(target_npc%); " HP"
  3030   ENDIF
- 3040   PRINT "[D]ock [J]ump [F]ire [T]arget [M]issile"
+ 3040   PRINT "[D]ock [J]ump [F]ire [T]arget [M]issile [Q]uit"
  3050 ENDPROC
  3060
  3070 REM ==================================================
@@ -327,9 +336,11 @@
  3270
  3280 REM ==================================================
  3290 DEF PROCfire_laser
+ 3295   LOCAL tn%
  3300   IF laser_temp% > 200 THEN PRINT "Laser overheated!" : ENDPROC
  3310   laser_temp% = laser_temp% + 10
- 3320   IF target_npc% >= 0 AND npc_hp%(target_npc%) > 0 THEN
+ 3315   tn% = target_npc% : IF tn% < 0 THEN tn% = 0
+ 3320   IF target_npc% >= 0 AND npc_hp%(tn%) > 0 THEN
  3330     npc_hp%(target_npc%) = npc_hp%(target_npc%) - RND(8)
  3340     IF npc_hp%(target_npc%) <= 0 THEN
  3350       PRINT "Target destroyed! +50 cr"
@@ -361,9 +372,11 @@
  3610
  3620 REM ==================================================
  3630 DEF PROCfire_missile
+ 3635   LOCAL tn%
  3640   IF missile_count% <= 0 THEN PRINT "No missiles!" : ENDPROC
  3650   missile_count% = missile_count% - 1
- 3660   IF target_npc% >= 0 AND npc_hp%(target_npc%) > 0 THEN
+ 3655   tn% = target_npc% : IF tn% < 0 THEN tn% = 0
+ 3660   IF target_npc% >= 0 AND npc_hp%(tn%) > 0 THEN
  3670     npc_hp%(target_npc%) = 0
  3680     PRINT "Missile hit! Target destroyed! +100 cr"
  3690     credits_lo% = credits_lo% + 100
@@ -378,13 +391,14 @@
  3780 DEF PROCnpc_counterattack
  3790   LOCAL i%, dmg%
  3800   FOR i% = 0 TO npc_count% - 1
- 3810     IF npc_hp%(i%) <= 0 THEN NEXT
+ 3810     IF npc_hp%(i%) > 0 THEN
  3820     IF RND(10) > 7 THEN
  3830       dmg% = 1 + RND(5)
  3840       ship_shields% = ship_shields% - dmg%
  3850       IF ship_shields% < 0 THEN ship_energy% = ship_energy% + ship_shields% : ship_shields% = 0
  3860       IF ship_energy% < 0 THEN ship_energy% = 0
  3870     ENDIF
+ 3875     ENDIF
  3880   NEXT
  3890 ENDPROC
  3900
@@ -396,3 +410,34 @@
  3960   PRINT "Score: "; credits_hi% * 256 + credits_lo%
  3970   END
  3980 ENDPROC
+ 3990
+ 4000 REM ==================================================
+ 4010 REM Quit: the only path that leaves the program
+ 4020 REM ==================================================
+ 4030 DEF PROCgoodbye
+ 4040   CLS
+ 4050   PRINT "Goodbye, commander."
+ 4060   END
+ 4070 ENDPROC
+ 4080
+ 4090 REM ==================================================
+ 4100 REM LENS snapshot: one JSON line per committed turn
+ 4110 REM ==================================================
+ 4120 DEF PROClens_snapshot
+ 4130   LOCAL L$
+ 4140   L$="{"
+ 4150   L$=L$+"""ship_status"":"+STR$(ship_status%)+","
+ 4160   L$=L$+"""credits_total"":"+STR$(credits_hi%*256+credits_lo%)+","
+ 4170   L$=L$+"""credits_lo"":"+STR$(credits_lo%)+","
+ 4180   L$=L$+"""credits_hi"":"+STR$(credits_hi%)+","
+ 4190   L$=L$+"""fuel"":"+STR$(fuel%)+","
+ 4200   L$=L$+"""ship_energy"":"+STR$(ship_energy%)+","
+ 4210   L$=L$+"""ship_shields"":"+STR$(ship_shields%)+","
+ 4220   L$=L$+"""laser_temp"":"+STR$(laser_temp%)+","
+ 4230   L$=L$+"""missile_count"":"+STR$(missile_count%)+","
+ 4240   L$=L$+"""government"":"+STR$(government%)+","
+ 4250   L$=L$+"""economy"":"+STR$(economy%)+","
+ 4260   L$=L$+"""tech_level"":"+STR$(tech_level%)+","
+ 4270   L$=L$+"""target_npc"":"+STR$(target_npc%)+"}"
+ 4280   PRINT L$
+ 4290 ENDPROC

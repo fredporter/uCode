@@ -1,40 +1,55 @@
 program:
-  name: "BBC Elite"
+  name: "Elite prototype (BASIC)"
   version: "1.0"
   type: "ucode"
-  approach: "adapt-source"
+  approach: "original-adaptation"
 
-  entry: "elite.ssd"
-  runtime: "bbc_basic_sdl"
-  emulation: "6502"
+  entry: "src/elite.bbc"
+  runtime: "bbc-console"
 
   assets:
-    teletext:
-      - "text/planet_descriptions.ttx"
-    sprites:
-      - "sprites/ships/*.bin"
-    sounds:
-      - "sounds/laser.wav"
-      - "sounds/explosion.wav"
+    # No teletext art, ship models or sounds ship with this capsule: none were
+    # ever authored. The generated scaffold named files that do not exist
+    # (text/planet_descriptions.ttx, sprites/ships/*.bin, sounds/*.wav), so the
+    # lists are empty on purpose.
+    teletext: []
 
   lens:
+    # Exactly the keys PROClens_snapshot prints, in printed order.
     capture:
       - ship_status
-      - location
-      - inventory
-      - credits
+      - credits_total
+      - credits_lo
+      - credits_hi
+      - fuel
+      - ship_energy
+      - ship_shields
+      - laser_temp
+      - missile_count
+      - government
+      - economy
+      - tech_level
+      - target_npc
 
   skin:
-    default: "elite_classic"
-    alternates: ["paper_retro", "dark_mode"]
+    default: "teletext-classic"
+    alternates: ["dark-mode"]
 
   control:
-    commands: ["PAUSE", "SAVE", "LOAD", "JUMP", "DOCK", "STATUS"]
+    # The single keys the listings read: station menu 1 2 3 4 5 9, commodity
+    # screen B S Q, flight loop D J F T M Q, and their lower-case aliases.
+    commands: ["1", "2", "3", "4", "5", "9", "B", "S", "Q", "D", "F", "J", "M", "T", "b", "d", "f", "j", "m", "q", "s", "t"]
 
   effort: "medium"
-  estimated_weeks: 3
-  status: "scaffold"
+  status: "prototype"
 
   references:
-    source: "https://github.com/markmoxon/elite-source-code-bbc-micro"
-    docs: "https://www.bbcelite.com/"
+    # Research pointers only. The 6502 editions are read, never imported: this
+    # capsule is an original BBC BASIC adaptation and contains no upstream
+    # Elite code, so the runnable identity has no emulation layer. The 6502
+    # editions stay catalogued separately as `elite`, which needs user-supplied
+    # media.
+    research:
+      - "https://github.com/markmoxon/elite-source-code-bbc-micro-disc"
+      - "https://github.com/markmoxon/elite-source-code-bbc-micro-cassette"
+    note: "No upstream 6502 source was assembled or adapted; the listing in src/elite.bbc was written for uCode."

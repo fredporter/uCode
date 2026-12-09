@@ -1,0 +1,53 @@
+format: ucode-capsule/1
+id: elite-basic-prototype
+treatment: adapted
+
+runtime:
+  type: polyglot-pod
+  engine: bbc-console
+  engine_version: pinned
+  entry: src/elite.bbc
+
+media:
+  policy: catalogue-owned
+  verification: evidence/compatibility.json
+
+display:
+  source: gridcore-2d
+  register: square
+  aspect: 4:3
+  compatibility_viewport: [320, 240]
+  note: "Console text on a 40x25 character grid; the wireframe ship models and planet pages belong to the user-supplied Elite media, not this capsule."
+
+input:
+  profile: flight-keyboard
+  pointer: optional
+  gamepad: optional
+  touch: equivalent
+
+lens:
+  connector: lens/elite_state_lens.py
+  coverage: state-observed
+  # The keys PROClens_snapshot prints, one JSON line per committed turn. The
+  # connector reads that printed line, so these names are observed state.
+  export_symbols:
+    - ship_status
+    - credits_total
+    - credits_lo
+    - credits_hi
+    - fuel
+    - ship_energy
+    - ship_shields
+    - laser_temp
+    - missile_count
+    - government
+    - economy
+    - tech_level
+    - target_npc
+
+skin:
+  default: teletext-classic
+  available: [teletext-classic, dark-mode]
+
+storage:
+  saves: none

@@ -1,0 +1,66 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "elite-basic-prototype",
+  "edition": "1.0.0",
+  "engine": "BBC BASIC Console Mode",
+  "entrySha256": "95b56f7af12ebd7e7b79a49cc3a5b191c5a2650e0a70977d377c5863ff0f03f0",
+  "licence": "uCode-authored (licence not recorded)",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. It contains no upstream Elite code: no 6502 source was imported, assembled or adapted, and the disc/cassette repositories are cited as research pointers only. The commercial editions stay catalogued separately as `elite`, which requires user-supplied media."
+  },
+  "smoke": {
+    "procedure": "Start the Depot-pinned BBC BASIC Console (bbcbasic-console-darwin-arm64-6c302988, the digest pinned in ucode_runtime/basic_depot.py) and send each line of `input` followed by CR. The entry is a plain-text listing, so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'. The third line is a single SPACE: the title screen waits in `REPEAT UNTIL INKEY(0) = 32`. Every line after that is one key press. The station menu reads with GET$ and the flight loop with INKEY(0), so a CR that separates two lines is consumed as an ignored turn rather than as an action; the program's own 'q' prints a farewell and ends the program so the interpreter returns to its prompt.",
+    "input": "LOAD \"programs/elite/src/elite.bbc\"\nRUN\n \n3\nt\nf\nm\nd\n3\nj\nq",
+    "assertions": [
+      "    ELITE",
+      "CORIOLIS STATION - Lave",
+      "1. Buy/Sell Commodities",
+      "Launching...",
+      "Fuel: 70  Energy: 255",
+      "[D]ock [J]ump [F]ire [T]arget [M]issile [Q]uit",
+      "Target [A]: ",
+      "Hit! Target HP: ",
+      "Missile hit! Target destroyed! +100 cr",
+      "Credits: 200 cr",
+      "\"credits_total\":200",
+      "Fuel: 69",
+      "Goodbye, commander."
+    ]
+  },
+  "input": {
+    "keyboard": "verified",
+    "pointer": "terminal-key mapping",
+    "touch": "terminal-key mapping"
+  },
+  "lens": {
+    "coverage": "state-observed",
+    "variables": [
+      "ship_status",
+      "credits_total",
+      "credits_lo",
+      "credits_hi",
+      "fuel",
+      "ship_energy",
+      "ship_shields",
+      "laser_temp",
+      "missile_count",
+      "government",
+      "economy",
+      "tech_level",
+      "target_npc"
+    ],
+    "progressionGating": false
+  },
+  "knownLimitations": [
+    "No flight model: the view is a console line ('.', the target letters) plus the HUD. npc_x%/npc_y% move but nothing reads them as geometry, and there is no radar, wireframe ship, starfield or collision detection.",
+    "No trading economy: price% is the synthetic table `10 + (economy% * i% + government%) MOD 50`, with no supply, demand or drift. Buying and selling only move cargo% and the two credit bytes.",
+    "One NPC class: PROCspawn_npcs creates 1-3 ships of type 1-4 that share one HP counter and one counterattack roll; types differ only in the letter drawn. NPC HP comes from RND, so no assertion above names an HP value.",
+    "No save: '4. Save Commander' and '5. Load Commander' print 'saved/loaded (simulated)' and persist nothing, so a session cannot resume.",
+    "Jump is a fuel counter and a random coordinate, not a galaxy: ship_loc_x%/ship_loc_y% are RND(255) and the destination is named 'System x,y'. The system_seed% table never derives a real galaxy.",
+    "Laser temperature only ever rises: laser_temp% increments by 10 per shot and nothing cools it, so a long fight ends with 'Laser overheated!' and the counter stays above the threshold.",
+    "lens/elite_lens.py reads 6502 addresses (0x222, 0x200, ...) that this program never writes, so its reads are meaningless. The state LENS can observe is the JSON line PROClens_snapshot prints, read back from the console.",
+    "Pointer and touch are terminal key mappings; there is no on-screen target or fire control. The capsule ships no sprites, teletext pages or sounds, so all art belongs to the user-supplied Elite media and not to this program."
+  ]
+}
