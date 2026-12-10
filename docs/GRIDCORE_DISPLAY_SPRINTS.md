@@ -1,10 +1,37 @@
 # uCode — Runtime & GridCore/Display Sprint Series
 
 **Status:** Historical implementation record; completion claim superseded by
-`GRIDCORE_COMPLETION_MACRO_SPRINTS.md` (2026-08-27)
+`GRIDCORE_COMPLETION_MACRO_SPRINTS.md` (2026-08-27); see the successor
+crosswalk below.
 **Started:** 2026-08-14
 **Goal:** Advance uCode from its current state to a fully working runtime and
 GridCore/display system, with every tab fully functional and wired up.
+
+## Successor crosswalk — superseded, do not execute
+
+This record is historical: do not re-execute Sprint 0–7 below. The active
+roadmaps are `GRIDCORE_COMPLETION_MACRO_SPRINTS.md` (Macro A–D; "Active
+source of truth" and completion gates), `UCODE_DELIVERY_SPRINTS_2026.md`
+(Delivery Sprint 0–11; active implementation sequence),
+`GRIDCORE_INTERACTION_AND_CHARACTER_SPRINTS.md` (Interaction B0, F1–F5;
+detailed frontend plan, grouped by Macro), and
+`UCODE_UNIFIED_SURFACE_SPRINTS.md` (Unified Sprint 0–4; maintainer-approved
+surface brief). Where they conflict, the Macro doc controls delivery order
+and completion claims; conflicts owned by the successor docs (for example
+Teletext geometry) are recorded below, not resolved here.
+
+| Historical sprint | Code evidence in this repo | Successor |
+| --- | --- | --- |
+| Sprint 0 — Foundation | `packages/gridcore/src/buffer/convert.ts` (`gridToBuffer`/`bufferToGrid`/`cellToBuffer`/`bufferCellToCell`); `test/convert.test.ts` round-trips. Canonical attribute names are `blink`/`dh` in `geometry/cell.ts` and `buffer/cell.ts`; the `flash`/`doubleHeight`/`doubleWidth` wording below survives only as local state in `teletext/control.ts`. | Delivery Sprint 0 (architecture and drift guard) |
+| Sprint 1 — Runtime bridge | `bridge/runtime-bridge.ts` `loadTeletextPage()` delegates to `bridge/python-process-bridge.ts` `teletextPage()`. | Delivery Sprint 1 / Interaction B0 / Unified Sprint 1 (`ucode-session/1` + BBCSDL); this RPC bridge is superseded, not to be rebuilt |
+| Sprint 2 — Terminal | `terminal/ansi.ts`, `terminal/terminal-surface.ts`; the viewport host mounts a 42×27 terminal surface. | Delivery Sprint 2, Macro B, Unified Sprint 1; the 80×24 geometry below is superseded |
+| Sprint 3 — Teletext | `teletext/` (control, mosaic, reader modules); Interaction F2 is marked Complete in its sprint doc. | Delivery Sprint 3 (74×25) vs Unified decision 1 (80×25 wide + 40×25 classic) — conflict owned by those docs |
+| Sprint 4 — Pixel | `pixel/pixel-editor.ts`, `pixel/pixel-buffer.ts` | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
+| Sprint 5 — Grid | `editor/GridEditor.ts` (snapshot undo) | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
+| Sprint 6 — Layer | `layers/LayerComposer.ts` (`createBaselineLayers`, 6 baseline buffers) | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
+| Sprint 7 — Tab host | `surface/surface-store.ts` (`SurfaceStore`, 5-tab `TABS`); the viewport-renderer `TabHost` renders Pixel/Grid/Layer as previews only (`bufferToGrid(...)`), not editors. | Unified Sprint 3 (eight-tab host, in uCore), Macro C |
+
+The original Sprint 0–7 text follows unchanged, as the historical record.
 
 ## Scope
 

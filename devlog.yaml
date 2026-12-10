@@ -2,6 +2,11 @@ version: "1.0.7"
 updated: "2026-08-18T13:30:00Z"
 round: "sprint-2026-08-16-glyph-atlas-through-ceefax-closed"
 
+changes_2026_12_10_display_sprint_crosswalk:
+  - "Docs: GRIDCORE_DISPLAY_SPRINTS.md successor crosswalk — historical Display Sprint 0-7 mapped to code evidence and successor sequences (Macro, Delivery, Interaction, Unified); original sprint text preserved below the banner"
+  - "Docs: README index row for GRIDCORE_DISPLAY_SPRINTS.md names the successor sequences"
+  - "Docs-only round: no code change (packages/gridcore untouched); canonical attribute names blink/dh remain unchanged"
+
 changes_2026_12_09_sprint0_drift_guard:
   - "Sprint 0 drift guard: scripts/check_docs_drift.py (six non-regression rules) and tests/test_docs_drift.py with negative controls"
   - "Docs aligned to one meaning for uCode 1 / uCode 2: manual, mapping spec and superseded drafts fixed; documentation index completed"

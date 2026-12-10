@@ -22,7 +22,7 @@
 | [GRID_UNIVERSE_MAP_SPEC.md](GRID_UNIVERSE_MAP_SPEC.md) | Grid, universe map and address spec |
 | [GRIDUI_RENDERING_CONTRACT.md](GRIDUI_RENDERING_CONTRACT.md) | Pixel-exact gridui-canvas rendering contract |
 | [GRIDCORE_COMPLETION_MACRO_SPRINTS.md](GRIDCORE_COMPLETION_MACRO_SPRINTS.md) | GridCore completion macro-sprints |
-| [GRIDCORE_DISPLAY_SPRINTS.md](GRIDCORE_DISPLAY_SPRINTS.md) | Runtime/GridCore display sprint record (historical) |
+| [GRIDCORE_DISPLAY_SPRINTS.md](GRIDCORE_DISPLAY_SPRINTS.md) | Runtime/GridCore display sprint record (historical) — superseded; crosswalk to Macro/Delivery/Interaction/Unified sprints |
 | [GRIDCORE_INTERACTION_AND_CHARACTER_SPRINTS.md](GRIDCORE_INTERACTION_AND_CHARACTER_SPRINTS.md) | Interaction and character completion sprints |
 | [UCODE_UNIFIED_SURFACE_SPRINTS.md](UCODE_UNIFIED_SURFACE_SPRINTS.md) | Terminal, Teletext and GridCore delivery brief |
 | [UCODE_STUDENT_PATHWAY.md](UCODE_STUDENT_PATHWAY.md) | Student learning pathway |
