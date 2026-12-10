@@ -185,6 +185,31 @@ export function searchCharacterCatalogue(catalogue: readonly CharacterCatalogueE
 
 export const CHARACTER_CATALOGUE = buildCharacterCatalogue()
 
+/**
+ * Resolve a catalogue entry to a pixel bitmap for Pixel-tab handoff.
+ *
+ * Order: the entry's own `bitmap` (sprite/BOB stamps), then the deterministic
+ * emoji atlas (12×12 colour indices), then Bedstead (presence-only, no pixel
+ * data baked in this repo). Returns null for platform-fallback entries rather
+ * than inventing host-dependent pixels — callers must not count those as
+ * deterministic assets.
+ */
+export function characterToPixels(entry: CharacterCatalogueEntry): {
+  width: number
+  height: number
+  color: boolean
+  pixels: boolean[] | number[]
+} | null {
+  if (entry.bitmap) {
+    return { width: entry.bitmap.width, height: entry.bitmap.height, color: false, pixels: [...entry.bitmap.pixels] }
+  }
+  if (entry.bitmapId && entry.bitmapId in EMOJI_ATLAS.glyphs) {
+    const glyph = EMOJI_ATLAS.glyphs[entry.bitmapId as keyof typeof EMOJI_ATLAS.glyphs]
+    return { width: EMOJI_ATLAS.cellW, height: EMOJI_ATLAS.cellH, color: true, pixels: [...glyph] }
+  }
+  return null
+}
+
 export interface CharacterCatalogueDocument {
   format: 'ucode-character-catalogue-v1'
   version: 1

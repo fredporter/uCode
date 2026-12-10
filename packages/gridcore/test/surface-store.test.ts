@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { buildCharacterCatalogue } from '../src/characters/catalogue'
 import { SurfaceStore, TABS } from '../src/surface/surface-store'
 
 describe('SurfaceStore', () => {
@@ -81,6 +82,30 @@ describe('SurfaceStore', () => {
     s.setActivePixelFrame(0)
     expect(s.pixelEditor.buffer[4 * 24 + 3]).toBe(6)
     expect(s.pixelEditor.buffer[0]).toBe(0)
+  })
+
+  it('sends deterministic catalogue bitmaps to Pixel, refuses platform fallbacks, stamps Grid grapheme-safely', () => {
+    const catalogue = buildCharacterCatalogue()
+    const sprite = catalogue.find(entry => entry.kind === 'sprite')!
+    const s = new SurfaceStore()
+    expect(s.sendCharacterToPixel(sprite)).toBe(true)
+    expect(s.pixelAnimation.current().pixels.some(p => p !== 0)).toBe(true)
+
+    const emoji = catalogue.find(entry => entry.kind === 'emoji' && entry.preview === '🟥')!
+    expect(s.sendCharacterToPixel(emoji)).toBe(true)
+
+    const fallback = catalogue.find(entry => entry.rendering === 'platform-fallback')!
+    expect(fallback.preview).toBeTruthy()
+    expect(s.sendCharacterToPixel(fallback)).toBe(false)
+
+    const zwj = catalogue.find(entry => entry.preview === '👩‍💻')!
+    expect(s.stampCharacterToGrid(zwj, 0, 0)).toBe(true)
+    expect(s.gridEditor.buffer[0][0].char).toBe('👩‍💻')
+
+    const layerId = s.createLayerFromCharacter(zwj, 'dev')
+    expect(layerId).toBeTruthy()
+    expect(s.layerComposer.getLayer(layerId!)?.buffer[0][0].char).toBe('👩‍💻')
+    expect(s.getSelectedLayerId()).toBe(layerId)
   })
 
   it('falls back to the first layer when the selected layer is deleted', () => {

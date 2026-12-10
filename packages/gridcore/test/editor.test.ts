@@ -53,6 +53,43 @@ describe('GridEditor', () => {
     expect(e.buffer[1][1].char).toBe(' ')
   })
 
+  it('stores full grapheme sequences instead of truncating to one code unit', () => {
+    const e = new GridEditor(createBuffer(4, 2))
+    e.placeCharacter(0, 0, '👩‍💻')
+    expect(e.buffer[0][0].char).toBe('👩‍💻')
+    e.placeCharacter(1, 0, '👍🏽')
+    expect(e.buffer[0][1].char).toBe('👍🏽')
+    e.placeCharacter(2, 0, 'AB')
+    expect(e.buffer[0][2].char).toBe('A')
+    e.placeCharacter(3, 0, '')
+    expect(e.buffer[0][3].char).toBe(' ')
+  })
+
+  it('writes text one grapheme per cell and draws lines as single transactions', () => {
+    const e = new GridEditor(createBuffer(6, 3))
+    e.placeText(0, 0, 'A👍🏽B')
+    expect(e.buffer[0][0].char).toBe('A')
+    expect(e.buffer[0][1].char).toBe('👍🏽')
+    expect(e.buffer[0][2].char).toBe('B')
+    e.undo()
+    expect(e.buffer[0][0].char).toBe(' ')
+
+    e.drawLine(0, 1, 2, 1, { char: '─', fg: 3 })
+    expect(e.buffer[1][0].char).toBe('─')
+    expect(e.buffer[1][1].char).toBe('─')
+    expect(e.buffer[1][2].char).toBe('─')
+    e.undo()
+    expect(e.buffer[1][1].char).toBe(' ')
+  })
+
+  it('clamps selections to the buffer', () => {
+    const e = new GridEditor(createBuffer(5, 3))
+    e.select(-2, -1, 10, 10)
+    expect(e.getSelection()).toEqual({ x: 0, y: 0, w: 5, h: 3 })
+    e.select(4, 2, 4, 4)
+    expect(e.getSelection()).toEqual({ x: 4, y: 2, w: 1, h: 1 })
+  })
+
   it('selects, copies, cuts, and pastes', () => {
     const buf = createBuffer(5, 3)
     buf[0][0] = createBufferCell('A')

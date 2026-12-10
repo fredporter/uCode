@@ -1,9 +1,11 @@
-import { createBuffer } from '../buffer/cell'
-import { GridEditor } from '../editor/GridEditor'
+import { createBuffer, createBufferCell } from '../buffer/cell'
+import { firstGrapheme, GridEditor } from '../editor/GridEditor'
 import { LayerComposer } from '../layers/LayerComposer'
 import { PixelAnimation } from '../pixel/pixel-animation'
-import { createPixelBuffer } from '../pixel/pixel-buffer'
+import { createPixelBuffer, setPixel, type PixelBuffer } from '../pixel/pixel-buffer'
 import { PixelEditor } from '../pixel/pixel-editor'
+import type { CharacterCatalogueEntry } from '../characters/catalogue'
+import { characterToPixels } from '../characters/catalogue'
 import { deserializeProject, serializeProject, type ProjectDocument } from './project'
 
 export type TabId = 'terminal' | 'teletext' | 'pixel' | 'grid' | 'layer'
@@ -127,6 +129,53 @@ export class SurfaceStore {
       this.suppressPixelSync = false
     }
     this.emit()
+  }
+
+  /**
+   * Send a catalogue glyph to the Pixel editor as pixels.
+   * Deterministic bitmaps (sprite/BOB stamps, emoji atlas) land verbatim;
+   * platform-fallback entries are refused (return false) — never rasterise
+   * host-dependent glyphs as if they were deterministic assets.
+   */
+  sendCharacterToPixel(entry: CharacterCatalogueEntry, at?: { x: number; y: number }): boolean {
+    const bitmap = characterToPixels(entry)
+    if (!bitmap) return false
+    const base = this.pixelEditor.buffer
+    const merged: PixelBuffer = new Uint8Array(base)
+    const ox = at?.x ?? 0
+    const oy = at?.y ?? 0
+    for (let y = 0; y < bitmap.height; y++) {
+      for (let x = 0; x < bitmap.width; x++) {
+        const value = bitmap.color
+          ? Number(bitmap.pixels[y * bitmap.width + x] ?? 0)
+          : bitmap.pixels[y * bitmap.width + x] ? this.pixelEditor.getColor() || 7 : 0
+        setPixel(merged, ox + x, oy + y, value, this.pixelWidth, this.pixelHeight)
+      }
+    }
+    this.pixelEditor.replace(merged)
+    return true
+  }
+
+  /** Stamp a catalogue glyph into the Grid editor (grapheme-safe). */
+  stampCharacterToGrid(entry: CharacterCatalogueEntry, x: number, y: number): boolean {
+    const grapheme = firstGrapheme(entry.preview)
+    if (!grapheme) return false
+    this.gridEditor.placeCharacter(x, y, grapheme)
+    return true
+  }
+
+  /** Create a new layer whose first cell carries the catalogue glyph. */
+  createLayerFromCharacter(entry: CharacterCatalogueEntry, name?: string): string | null {
+    const grapheme = firstGrapheme(entry.preview)
+    if (!grapheme) return null
+    const buffer = createBuffer(this._cols, this._rows)
+    if (buffer[0]?.[0]) buffer[0][0] = createBufferCell(grapheme)
+    const layer = this.layerComposer.createLayer({
+      name: name ?? entry.label,
+      buffer,
+    })
+    this.setSelectedLayerId(layer.id)
+    return layer.id
   }
 
   markAllSaved(): void {

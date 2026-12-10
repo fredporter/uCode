@@ -5,6 +5,12 @@ import {
   type GridBuffer,
 } from '../buffer/cell'
 import { cropBuffer, overlayBuffer } from '../buffer/transform'
+import { segmentGraphemes } from '../characters/grapheme'
+
+/** First grapheme cluster of a string ('' when empty) — ZWJ/modifier sequences stay intact. */
+export function firstGrapheme(text: string): string {
+  return segmentGraphemes(text)[0]?.text ?? ''
+}
 
 export interface GridSelection {
   x: number
@@ -95,7 +101,43 @@ export class GridEditor {
   placeCharacter(x: number, y: number, char: string): void {
     if (!this.inBounds(x, y)) return
     this.commit()
-    this.state[y][x].char = char.slice(0, 1) || ' '
+    this.state[y][x].char = firstGrapheme(char) || ' '
+    this.notify()
+  }
+
+  /** Write a string left-to-right, one grapheme cluster per cell, as one undoable transaction. */
+  placeText(x: number, y: number, text: string, fg?: number, bg?: number): void {
+    if (y < 0 || y >= this.rows) return
+    const graphemes = segmentGraphemes(text)
+    if (!graphemes.length) return
+    this.commit()
+    graphemes.forEach((grapheme, index) => {
+      const cx = x + index
+      if (!this.inBounds(cx, y)) return
+      const cell = this.state[y][cx]
+      cell.char = grapheme.text
+      if (fg !== undefined) cell.fg = fg
+      if (bg !== undefined) cell.bg = bg
+    })
+    this.notify()
+  }
+
+  /** Draw a straight line of a patch (Bresenham) as one undoable transaction. */
+  drawLine(x0: number, y0: number, x1: number, y1: number, patch: Partial<BufferCell>): void {
+    this.commit()
+    let [cx, cy] = [x0, y0]
+    const dx = Math.abs(x1 - x0)
+    const sx = x0 < x1 ? 1 : -1
+    const dy = -Math.abs(y1 - y0)
+    const sy = y0 < y1 ? 1 : -1
+    let err = dx + dy
+    for (;;) {
+      if (this.inBounds(cx, cy)) this.state[cy][cx] = { ...this.state[cy][cx], ...patch }
+      if (cx === x1 && cy === y1) break
+      const e2 = 2 * err
+      if (e2 >= dy) { err += dy; cx += sx }
+      if (e2 <= dx) { err += dx; cy += sy }
+    }
     this.notify()
   }
 
@@ -153,7 +195,14 @@ export class GridEditor {
   // ── selection / clipboard ──────────────────────────────────────
 
   select(x: number, y: number, w: number, h: number): void {
-    this.selection = { x, y, w, h }
+    const left = Math.max(0, Math.min(this.cols - 1, x))
+    const top = Math.max(0, Math.min(this.rows - 1, y))
+    this.selection = {
+      x: left,
+      y: top,
+      w: Math.max(1, Math.min(w, this.cols - left)),
+      h: Math.max(1, Math.min(h, this.rows - top)),
+    }
   }
 
   getSelection(): GridSelection | null {

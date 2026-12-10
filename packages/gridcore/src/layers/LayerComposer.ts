@@ -294,13 +294,53 @@ export class LayerComposer {
     return this.layers.map(layer => ({ ...layer, buffer: cloneBuffer(layer.buffer) }))
   }
 
-  /** Compose all visible layers bottom-up into a single buffer. */
+  /**
+   * Compose all visible layers bottom-up into a single buffer.
+   * Mixed-size layers are clipped/exposed deterministically against the first
+   * layer's dimensions (see {@link composeSize}).
+   */
   compose(): GridBuffer {
+    const { cols, rows } = this.composeSize()
     const visible = this.layers.filter(layer => layer.visible).sort((a, b) => a.zIndex - b.zIndex)
-    if (visible.length === 0) return createBuffer(this.cols, this.rows)
-    let out = createBuffer(this.cols, this.rows)
+    if (visible.length === 0) return createBuffer(cols, rows)
+    let out = createBuffer(cols, rows)
     for (const layer of visible) out = overlayComposedLayer(out, layer)
     return out
+  }
+
+  /** Deterministic compose dimensions: the first layer's, or 0×0 for an empty composer. */
+  composeSize(): { cols: number; rows: number } {
+    const first = this.layers[0]
+    if (!first?.buffer.length) return { cols: 0, rows: 0 }
+    return { cols: first.buffer[0]?.length ?? 0, rows: first.buffer.length }
+  }
+
+  /** Patch one unlocked layer cell (pointer drawing on the Layer tab). */
+  setLayerCell(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]>): boolean {
+    const layer = this.layers.find(entry => entry.id === layerId)
+    if (!layer || layer.locked || y < 0 || y >= layer.buffer.length || x < 0 || x >= (layer.buffer[y]?.length ?? 0)) {
+      return false
+    }
+    layer.buffer[y][x] = { ...layer.buffer[y][x], ...patch }
+    this.bump()
+    return true
+  }
+
+  /** Fill a rectangle on one unlocked layer with a patch (one revision bump). */
+  fillLayerRegion(layerId: string, x: number, y: number, w: number, h: number, patch: Partial<GridBuffer[number][number]>): boolean {
+    const layer = this.layers.find(entry => entry.id === layerId)
+    if (!layer || layer.locked) return false
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const cx = x + dx
+        const cy = y + dy
+        if (cy >= 0 && cy < layer.buffer.length && cx >= 0 && cx < (layer.buffer[cy]?.length ?? 0)) {
+          layer.buffer[cy][cx] = { ...layer.buffer[cy][cx], ...patch }
+        }
+      }
+    }
+    this.bump()
+    return true
   }
 
   get cols(): number {
