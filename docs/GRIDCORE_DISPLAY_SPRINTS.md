@@ -29,7 +29,7 @@ Teletext geometry) are recorded below, not resolved here.
 | Sprint 4 — Pixel | `pixel/pixel-editor.ts`, `pixel/pixel-buffer.ts` | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
 | Sprint 5 — Grid | `editor/GridEditor.ts` (snapshot undo) | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
 | Sprint 6 — Layer | `layers/LayerComposer.ts` (`createBaselineLayers`, 6 baseline buffers) | Macro A (Complete, 2026-08-28), Delivery Sprint 5, Interaction F3 |
-| Sprint 7 — Tab host | `surface/surface-store.ts` (`SurfaceStore`, 5-tab `TABS`); the viewport-renderer `TabHost` renders Pixel/Grid/Layer as previews only (`bufferToGrid(...)`), not editors. | Unified Sprint 3 (eight-tab host, in uCore), Macro C |
+| Sprint 7 — Tab host | `surface/surface-store.ts` (`SurfaceStore`, 5-tab `TABS`, `ucode-project-v1`); the viewport-renderer `TabHost` now mounts interactive Pixel/Grid/Layer widgets over the shared store (2026-12-10) — the uCore eight-tab Vue host remains the parity gap. | Unified Sprint 3 (eight-tab host, in uCore), Macro C, Delivery Sprint 5 |
 
 The original Sprint 0–7 text follows unchanged, as the historical record.
 

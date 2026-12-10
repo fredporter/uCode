@@ -2,6 +2,14 @@ version: "1.0.7"
 updated: "2026-08-18T13:30:00Z"
 round: "sprint-2026-08-16-glyph-atlas-through-ceefax-closed"
 
+changes_2026_12_10_sprint5_creation_workflow:
+  - "Sprint 5 spine (GridCore): ucode-project-v1 unified document (grid + pixel animation + ucode-layer-project-v2 layers, lossless dh/blink/bold/width, v1 still readable), SurfaceStore owns PixelAnimation with live sync, emits on mutation, unified dirty/markAllSaved"
+  - "GridCore editors: grapheme-safe placeCharacter (ZWJ/modifier intact), clamped selection, placeText/drawLine; LayerComposer revision/dirty, deterministic ids, locked-layer enforcement, deterministic mixed-size compose"
+  - "Viewport: calculateViewportLayout anchored/clamped pan+zoom, viewportPointToCell, zoomPanAtAnchor; CanvasViewport pan/zoom/gridlines + pointToCell"
+  - "Viewport-renderer: interactive PixelWidget (paint/fill, onion skin, frames, playback), GridWidget (place/erase/line/select/clipboard), LayerWidget (CRUD/visibility/lock/opacity/blend/merge, pointer paint), shared GlyphPanelWidget (search, 4-family default, deterministic vs platform-fallback badges, Pixel/Grid/Layer handoffs); TabHost applyGridAction + Save/Load project"
+  - "Docs: Delivery Sprint 5 checkpoint, F3 in-repo host note, Display crosswalk row updated; reviewed asset packs (F4) and uCore Vue parity remain follow-ups"
+  - "Verification: gridcore 359 tests, viewport-renderer 15 tests, builds green; no seed changes"
+
 changes_2026_12_10_display_sprint_crosswalk:
   - "Docs: GRIDCORE_DISPLAY_SPRINTS.md successor crosswalk — historical Display Sprint 0-7 mapped to code evidence and successor sequences (Macro, Delivery, Interaction, Unified); original sprint text preserved below the banner"
   - "Docs: README index row for GRIDCORE_DISPLAY_SPRINTS.md names the successor sequences"

@@ -110,6 +110,36 @@ Release requires separately versioned, reviewed asset packs for deterministic
 icons, emoji, Teletext graphics, sprites and BOBs; host-font fallbacks remain
 discoverable but cannot be counted as polished assets.
 
+**Implementation checkpoint (2026-12-10):** The creation-workflow spine landed
+in this repo (`packages/gridcore` + `packages/viewport-renderer`):
+
+- `ucode-project-v1` (`surface/project.ts`): one versioned, lossless document
+  embedding the grid buffer, the pixel animation (`ucode-pixel-animation-v1`)
+  and the layer project (`ucode-layer-project-v2`, which preserves
+  `dh/blink/bold/width` that v1 dropped; v1 documents still load). Validated
+  deserialize with cell caps refuses bad format/dimensions/truncated cells.
+- `SurfaceStore` now owns `PixelAnimation` (live-synced to the active frame),
+  selected layer and catalogue pick, emits on any editor mutation, and exposes
+  unified `dirty` / `markAllSaved()`; undo-to-save-point restores clean state.
+- Grid editing is grapheme-safe (`placeCharacter` keeps the first grapheme
+  cluster; ZWJ/modifier emoji are no longer truncated); selection is clamped;
+  `placeText`/`drawLine` added.
+- `LayerComposer`: revision/dirty, deterministic counter ids, locked layers
+  reject content mutations, mixed-size `compose()` is deterministic against
+  `composeSize()`.
+- Viewport pan/zoom/gridlines: `calculateViewportLayout` (anchored, clamped
+  zoom; clamped pan), `viewportPointToCell`, `zoomPanAtAnchor`; `CanvasViewport`
+  forwards `pan`/`zoom`/`drag` `GridAction`s via `TabHost.applyGridAction`.
+- Interactive `PixelWidget`/`GridWidget`/`LayerWidget` in `TabHost` (pointer
+  paint/select, animation frames + onion skin + playback, layer CRUD) sharing
+  one `GlyphPanelWidget` (search, 4-family collection default, honest
+  deterministic-vs-platform-fallback badges; deterministic bitmaps to Pixel,
+  grapheme-safe stamp to Grid, new-layer-with-glyph).
+
+Remaining for Sprint 5 close: reviewed deterministic asset packs (F4) and
+uCore Vue host parity (eight-tab host, lossless `ucode-grid/1`) — both tracked
+outside this checkpoint; platform-fallback labelling stays the interim state.
+
 ## Sprint 6 — uCode 1 sprites, BOBs, and AMOS compatibility
 
 **Goal:** Complete the enhanced 2D runtime without forking BBC BASIC.

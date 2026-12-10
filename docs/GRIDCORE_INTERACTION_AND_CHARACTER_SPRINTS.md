@@ -146,6 +146,14 @@ real duration-aware playback are wired. Pixel and Grid drag paths now use
 pointer events with touch scrolling suppressed only on their editing canvases.
 Further responsive visual tuning belongs to the shared F5 cross-surface gate.
 
+**In-repo editor host (2026-12-10):** the viewport-renderer `TabHost` now mounts
+interactive Pixel/Grid/Layer widgets over the shared `SurfaceStore`
+(`ucode-project-v1`: grid + pixel animation + `ucode-layer-project-v2` layers,
+unified dirty/save, live animation sync), grapheme-safe Grid placement, and
+anchored pan/zoom/gridlines forwarded as `pan`/`zoom`/`drag` `GridAction`s.
+One `GlyphPanelWidget` is shared across tabs. The uCore Vue host parity and
+reviewed asset packs (F4) remain separate follow-ups.
+
 - Shared project/document state, selection model, dirty state and undo/redo.
 - Shared tool semantics, shortcuts, pointer/touch gestures and context actions.
 - Pixel: zoom/pan, selection transforms, animation frames, onion skin and
