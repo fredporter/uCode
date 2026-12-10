@@ -26,6 +26,17 @@ export class GridEditor {
   private clipboard: GridBuffer | null = null
   private revision = 0
   private savedRevision = 0
+  private listeners: Set<() => void> = new Set()
+
+  /** Notify subscribers after a mutating operation completes. */
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn)
+    return () => { this.listeners.delete(fn) }
+  }
+
+  private notify(): void {
+    this.listeners.forEach(fn => fn())
+  }
 
   constructor(initial: GridBuffer) {
     this.state = cloneBuffer(initial)
@@ -69,12 +80,14 @@ export class GridEditor {
     operation(draft)
     this.commit()
     this.state = draft
+    this.notify()
   }
 
   /** Replace the document buffer as one undoable transaction. */
   replace(buffer: GridBuffer): void {
     this.commit()
     this.state = cloneBuffer(buffer)
+    this.notify()
   }
 
   // ── cell editing ───────────────────────────────────────────────
@@ -83,18 +96,21 @@ export class GridEditor {
     if (!this.inBounds(x, y)) return
     this.commit()
     this.state[y][x].char = char.slice(0, 1) || ' '
+    this.notify()
   }
 
   setForeground(x: number, y: number, fg: number): void {
     if (!this.inBounds(x, y)) return
     this.commit()
     this.state[y][x].fg = fg
+    this.notify()
   }
 
   setBackground(x: number, y: number, bg: number): void {
     if (!this.inBounds(x, y)) return
     this.commit()
     this.state[y][x].bg = bg
+    this.notify()
   }
 
   /** Backward-compatible alias for setForeground. */
@@ -106,6 +122,7 @@ export class GridEditor {
     if (!this.inBounds(x, y)) return
     this.commit()
     this.state[y][x] = createBufferCell()
+    this.notify()
   }
 
   getCell(x: number, y: number): BufferCell | null {
@@ -123,12 +140,14 @@ export class GridEditor {
         if (this.inBounds(cx, cy)) this.state[cy][cx] = { ...this.state[cy][cx], ...patch }
       }
     }
+    this.notify()
   }
 
   /** Stamp an arbitrary buffer (e.g. a tile brush) at a position. */
   stamp(buffer: GridBuffer, x: number, y: number): void {
     this.commit()
     this.state = overlayBuffer(this.state, buffer, x, y)
+    this.notify()
   }
 
   // ── selection / clipboard ──────────────────────────────────────
@@ -172,6 +191,7 @@ export class GridEditor {
     this.redoStack.push(cloneBuffer(this.state))
     this.state = prev
     this.revision--
+    this.notify()
   }
 
   redo(): void {
@@ -180,6 +200,7 @@ export class GridEditor {
     this.undoStack.push(cloneBuffer(this.state))
     this.state = next
     this.revision++
+    this.notify()
   }
 
   // ── internal ───────────────────────────────────────────────────

@@ -118,6 +118,12 @@ export class PixelAnimation {
     return restored
   }
 
+  /** Declare frame dimensions (used by project restore when the editor resizes). */
+  setSize(width: number, height: number): void {
+    this.width = width
+    this.height = height
+  }
+
   private makeFrame(pixels: PixelBuffer, durationMs: number, name: string): PixelFrame {
     return { id: `frame-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name, durationMs, pixels: clonePixelBuffer(pixels) }
   }

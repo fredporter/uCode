@@ -1,4 +1,40 @@
-import { cloneBuffer, createBuffer, type GridBuffer } from '../buffer/cell'
+import { cloneBuffer, createBuffer, createBufferCell, type GridBuffer } from '../buffer/cell'
+
+export interface EncodedGridCell {
+  c: string
+  f: number
+  b: number
+  bold?: boolean
+  blink?: boolean
+  dh?: 'top' | 'bottom'
+  mosaic?: boolean
+  width?: number
+}
+
+/** Lossless cell encoding shared by the layer project and the unified project document. */
+export function encodeGridBuffer(buffer: GridBuffer): EncodedGridCell[][] {
+  return buffer.map(row => row.map(cell => ({
+    c: cell.char,
+    f: cell.fg,
+    b: cell.bg,
+    ...(cell.bold ? { bold: true } : {}),
+    ...(cell.blink ? { blink: true } : {}),
+    ...(cell.dh ? { dh: cell.dh } : {}),
+    ...(cell.mosaic ? { mosaic: true } : {}),
+    ...(cell.width !== undefined ? { width: cell.width } : {}),
+  })))
+}
+
+export function decodeEncodedCell(cell: EncodedGridCell): GridBuffer[number][number] {
+  return {
+    ...createBufferCell(cell.c, cell.f ?? 7, cell.b ?? 0),
+    ...(cell.bold ? { bold: true } : {}),
+    ...(cell.blink ? { blink: true } : {}),
+    ...(cell.dh ? { dh: cell.dh } : {}),
+    ...(cell.mosaic ? { mosaic: true } : {}),
+    ...(cell.width !== undefined ? { width: cell.width } : {}),
+  }
+}
 
 export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay'
 
@@ -26,7 +62,7 @@ export interface CreateLayerOptions {
   rows?: number
 }
 
-export interface LayerProjectDocument {
+export interface LayerProjectDocumentV1 {
   format: 'ucode-layer-project-v1'
   version: 1
   cols: number
@@ -41,6 +77,24 @@ export interface LayerProjectDocument {
     cells: Array<Array<{ c: string; f: number; b: number; mosaic?: boolean }>>
   }>
 }
+
+export interface LayerProjectDocumentV2 {
+  format: 'ucode-layer-project-v2'
+  version: 2
+  cols: number
+  rows: number
+  selectedLayer?: number
+  layers: Array<{
+    name: string
+    visible: boolean
+    opacity: number
+    blendMode: BlendMode
+    locked: boolean
+    cells: EncodedGridCell[][]
+  }>
+}
+
+export type LayerProjectDocument = LayerProjectDocumentV1 | LayerProjectDocumentV2
 
 export const BASELINE_LAYER_NAMES = ['terrain', 'details', 'foreground', 'lighting', 'collision', 'entities'] as const
 export const MAX_LAYER_PROJECT_CELLS = 1_000_000
@@ -58,7 +112,7 @@ function overlayComposedLayer(base: GridBuffer, layer: ComposedLayer): GridBuffe
   const out = cloneBuffer(base)
   const threshold = Math.round(layer.opacity * 4)
   for (let y = 0; y < Math.min(out.length, layer.buffer.length); y++) {
-    for (let x = 0; x < Math.min(out[y].length, layer.buffer[y].length); x++) {
+    for (let x = 0; x < Math.min(out[y]?.length ?? 0, layer.buffer[y].length); x++) {
       const top = layer.buffer[y][x]
       if (top.char === ' ' && top.bg === 0) continue
       if (threshold < 4 && BAYER_2X2[(y % 2) * 2 + (x % 2)] >= threshold) continue
@@ -86,24 +140,57 @@ export function createBaselineLayers(cols = 80, rows = 24): ComposedLayer[] {
   }))
 }
 
+export interface LayerComposerOptions {
+  /** Override id generation (defaults to a deterministic per-composer counter). */
+  nextId?: () => string
+}
+
 export class LayerComposer {
   private layers: ComposedLayer[] = []
+  private revision = 0
+  private savedRevision = 0
+  private idCounter = 0
+  private listeners: Set<() => void> = new Set()
+  private readonly nextId: () => string
+
+  constructor(options: LayerComposerOptions = {}) {
+    this.nextId = options.nextId ?? (() => `layer-${++this.idCounter}`)
+  }
+
+  get dirty(): boolean {
+    return this.revision !== this.savedRevision
+  }
+
+  markSaved(): void {
+    this.savedRevision = this.revision
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn)
+    return () => { this.listeners.delete(fn) }
+  }
+
+  private bump(): void {
+    this.revision++
+    this.listeners.forEach(fn => fn())
+  }
 
   createLayer(options: CreateLayerOptions): ComposedLayer {
     const buffer = options.buffer ?? createBuffer(options.cols ?? 80, options.rows ?? 24)
     const layer: ComposedLayer = {
-      id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: this.nextId(),
       name: options.name,
       zIndex: options.zIndex ?? this.layers.length,
       visible: options.visible ?? true,
       opacity: options.opacity ?? 1,
       blendMode: options.blendMode ?? 'normal',
       locked: options.locked ?? false,
-      buffer,
+      buffer: cloneBuffer(buffer),
     }
     this.layers.push(layer)
     this.layers.sort((a, b) => a.zIndex - b.zIndex)
-    return layer
+    this.bump()
+    return { ...layer, buffer: cloneBuffer(layer.buffer) }
   }
 
   getLayer(layerId: string): ComposedLayer | null {
@@ -111,36 +198,48 @@ export class LayerComposer {
   }
 
   setLayerBuffer(layerId: string, buffer: GridBuffer): void {
+    if (this.layers.find(layer => layer.id === layerId)?.locked) return
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, buffer: cloneBuffer(buffer) } : layer))
+    this.bump()
   }
 
   deleteLayer(layerId: string): void {
+    if (this.layers.find(layer => layer.id === layerId)?.locked) return
     this.layers = this.layers.filter(layer => layer.id !== layerId)
+    this.bump()
   }
 
   setLayerVisibility(layerId: string, visible: boolean): void {
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, visible } : layer))
+    this.bump()
   }
 
   setLayerOpacity(layerId: string, opacity: number): void {
+    if (this.layers.find(layer => layer.id === layerId)?.locked) return
     this.layers = this.layers.map(layer =>
       layer.id === layerId ? { ...layer, opacity: Math.max(0, Math.min(opacity, 1)) } : layer,
     )
+    this.bump()
   }
 
   setLayerBlendMode(layerId: string, blendMode: BlendMode): void {
+    if (this.layers.find(layer => layer.id === layerId)?.locked) return
     this.layers = this.layers.map(layer =>
       layer.id === layerId ? { ...layer, blendMode } : layer,
     )
+    this.bump()
   }
 
   duplicateLayer(layerId: string, name?: string): ComposedLayer | null {
     const source = this.layers.find(layer => layer.id === layerId)
     if (!source) return null
     const duplicate = this.createLayer({
-      ...source,
       name: name ?? `${source.name} copy`,
       zIndex: source.zIndex + 1,
+      visible: source.visible,
+      opacity: source.opacity,
+      blendMode: source.blendMode,
+      locked: false,
       buffer: cloneBuffer(source.buffer),
     })
     this.reorderLayer(duplicate.id, source.zIndex + 1)
@@ -148,12 +247,14 @@ export class LayerComposer {
   }
 
   reorderLayer(layerId: string, newIndex: number): void {
+    if (this.layers.find(layer => layer.id === layerId)?.locked) return
     const idx = this.layers.findIndex(layer => layer.id === layerId)
     if (idx === -1) return
     const [layer] = this.layers.splice(idx, 1)
     const target = Math.max(0, Math.min(this.layers.length, newIndex))
     this.layers.splice(target, 0, layer)
     this.layers = this.layers.map((entry, index) => ({ ...entry, zIndex: index }))
+    this.bump()
   }
 
   mergeLayers(layerId1: string, layerId2: string): ComposedLayer | null {
@@ -162,7 +263,7 @@ export class LayerComposer {
     if (!l1 || !l2) return null
 
     const merged: ComposedLayer = {
-      id: `merge-${Date.now()}`,
+      id: this.nextId(),
       name: `${l1.name} + ${l2.name}`,
       zIndex: Math.max(l1.zIndex, l2.zIndex),
       visible: l1.visible || l2.visible,
@@ -175,15 +276,18 @@ export class LayerComposer {
     this.layers = this.layers.filter(layer => layer.id !== layerId1 && layer.id !== layerId2)
     this.layers.push(merged)
     this.layers.sort((a, b) => a.zIndex - b.zIndex)
-    return merged
+    this.bump()
+    return { ...merged, buffer: cloneBuffer(merged.buffer) }
   }
 
   lockLayer(layerId: string): void {
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, locked: true } : layer))
+    this.bump()
   }
 
   unlockLayer(layerId: string): void {
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, locked: false } : layer))
+    this.bump()
   }
 
   list(): ComposedLayer[] {
@@ -209,18 +313,18 @@ export class LayerComposer {
   }
 }
 
-/** Serialize all layer buffers without flattening their document semantics. */
+/** Serialize all layer buffers without flattening their document semantics (lossless v2). */
 export function serializeLayerProject(
   composer: LayerComposer,
   selectedLayerId?: string | null,
-): LayerProjectDocument {
+): LayerProjectDocumentV2 {
   const layers = composer.list()
   const selectedLayer = selectedLayerId
     ? layers.findIndex(layer => layer.id === selectedLayerId)
     : undefined
   return {
-    format: 'ucode-layer-project-v1',
-    version: 1,
+    format: 'ucode-layer-project-v2',
+    version: 2,
     cols: composer.cols,
     rows: composer.rows,
     ...(selectedLayer !== undefined && selectedLayer >= 0 ? { selectedLayer } : {}),
@@ -230,12 +334,7 @@ export function serializeLayerProject(
       opacity: layer.opacity,
       blendMode: layer.blendMode,
       locked: layer.locked ?? false,
-      cells: layer.buffer.map(row => row.map(cell => ({
-        c: cell.char,
-        f: cell.fg,
-        b: cell.bg,
-        ...(cell.mosaic ? { mosaic: true } : {}),
-      }))),
+      cells: encodeGridBuffer(layer.buffer),
     })),
   }
 }
@@ -247,11 +346,13 @@ export function deserializeLayerProject(value: unknown): {
 } {
   if (!value || typeof value !== 'object') throw new Error('Invalid layer project')
   const document = value as Partial<LayerProjectDocument>
-  if (document.format !== 'ucode-layer-project-v1') {
+  const isV1 = document.format === 'ucode-layer-project-v1' && document.version === 1
+  const isV2 = document.format === 'ucode-layer-project-v2' && document.version === 2
+  if (!isV1 && !isV2) {
+    if (document.format === 'ucode-layer-project-v1' || document.format === 'ucode-layer-project-v2') {
+      throw new Error('Unsupported layer project version')
+    }
     throw new Error('Unsupported layer project format')
-  }
-  if (document.version !== 1) {
-    throw new Error('Unsupported layer project version')
   }
   if (!Number.isInteger(document.cols) || !Number.isInteger(document.rows) ||
       !document.cols || !document.rows || !Array.isArray(document.layers) || !document.layers.length) {
@@ -274,6 +375,10 @@ export function deserializeLayerProject(value: unknown): {
         if (!cell || typeof cell.c !== 'string') {
           throw new Error(`Invalid layer cell ${colIndex},${rowIndex}`)
         }
+        const dh = (cell as EncodedGridCell).dh
+        if (dh !== undefined && dh !== 'top' && dh !== 'bottom') {
+          throw new Error(`Invalid layer cell ${colIndex},${rowIndex}`)
+        }
       })
     })
   })
@@ -283,8 +388,7 @@ export function deserializeLayerProject(value: unknown): {
     const buffer = createBuffer(document.cols!, document.rows!)
     for (let row = 0; row < document.rows!; row++) {
       for (let col = 0; col < document.cols!; col++) {
-        const cell = source.cells[row][col]
-        buffer[row][col] = { char: cell.c, fg: cell.f ?? 7, bg: cell.b ?? 0, ...(cell.mosaic ? { mosaic: true } : {}) }
+        buffer[row][col] = decodeEncodedCell(source.cells[row][col])
       }
     }
     const layer = composer.createLayer({
@@ -298,6 +402,7 @@ export function deserializeLayerProject(value: unknown): {
     })
     ids.push(layer.id)
   })
+  composer.markSaved()
   const selectedIndex = Math.max(0, Math.min(ids.length - 1, document.selectedLayer ?? 0))
   return { composer, selectedLayerId: ids[selectedIndex] ?? null }
 }

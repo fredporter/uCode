@@ -108,7 +108,53 @@ describe('LayerComposer', () => {
     expect(layers[1]).toMatchObject({ name: 'entities', visible: false, opacity: 0.5, blendMode: 'screen', locked: true })
     expect(layers[1].buffer[1][2].char).toBe('@')
     expect(restored.selectedLayerId).toBe(layers[1].id)
-    expect(terrain.id).not.toBe(layers[0].id)
+    // Deterministic counter ids: distinct within a composer, reproducible across composers.
+    expect(terrain.id).toBe('layer-1')
+    expect(entities.id).toBe('layer-2')
+    expect(layers[0].id).toBe('layer-1')
+    expect(layers[1].id).toBe('layer-2')
+  })
+
+  it('round-trips cells with bold/blink/dh/width losslessly in v2', () => {
+    const source = new LayerComposer()
+    const buffer = createBuffer(2, 1)
+    buffer[0][0] = createBufferCell('#', 2, 1, true, true, true, 'top', 30)
+    buffer[0][1] = createBufferCell('X', 3, 4, false, false, false, 'bottom', 12)
+    source.createLayer({ name: 'lossless', buffer })
+    const document = serializeLayerProject(source)
+    expect(document.format).toBe('ucode-layer-project-v2')
+    const restored = deserializeLayerProject(JSON.parse(JSON.stringify(document)))
+    const cells = restored.composer.list()[0].buffer[0]
+    expect(cells[0]).toMatchObject({ char: '#', fg: 2, bg: 1, bold: true, blink: true, mosaic: true, dh: 'top', width: 30 })
+    expect(cells[1]).toMatchObject({ char: 'X', fg: 3, bg: 4, dh: 'bottom', width: 12 })
+    expect(restored.composer.dirty).toBe(false)
+  })
+
+  it('still reads legacy v1 documents', () => {
+    const restored = deserializeLayerProject({
+      format: 'ucode-layer-project-v1', version: 1, cols: 1, rows: 1,
+      layers: [{ name: 'old', visible: true, opacity: 1, blendMode: 'normal', locked: false, cells: [[{ c: 'A', f: 7, b: 0, mosaic: true }]] }],
+    })
+    expect(restored.composer.list()[0].buffer[0][0]).toMatchObject({ char: 'A', mosaic: true })
+  })
+
+  it('rejects content mutations on locked layers but allows visibility toggles', () => {
+    const c = new LayerComposer()
+    const layer = c.createLayer({ name: 'locked', buffer: withChar(createBuffer(2, 1), 0, 0, 'A') })
+    c.lockLayer(layer.id)
+    c.setLayerBuffer(layer.id, withChar(createBuffer(2, 1), 0, 0, 'B'))
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe('A')
+    c.setLayerOpacity(layer.id, 0.5)
+    expect(c.getLayer(layer.id)?.opacity).toBe(1)
+    c.setLayerBlendMode(layer.id, 'screen')
+    expect(c.getLayer(layer.id)?.blendMode).toBe('normal')
+    c.deleteLayer(layer.id)
+    expect(c.list()).toHaveLength(1)
+    c.setLayerVisibility(layer.id, false)
+    expect(c.getLayer(layer.id)?.visible).toBe(false)
+    c.unlockLayer(layer.id)
+    c.setLayerBuffer(layer.id, withChar(createBuffer(2, 1), 0, 0, 'B'))
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe('B')
   })
 
   it('rejects malformed layered projects', () => {

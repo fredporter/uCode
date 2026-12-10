@@ -39,4 +39,56 @@ describe('SurfaceStore', () => {
   it('exposes the five tab ids', () => {
     expect(TABS).toEqual(['terminal', 'teletext', 'pixel', 'grid', 'layer'])
   })
+
+  it('emits on grid, pixel and layer edits so hosts can re-render', () => {
+    const s = new SurfaceStore({ cols: 4, rows: 2 })
+    let count = 0
+    const unsub = s.subscribe(() => count++)
+    s.gridEditor.placeCharacter(0, 0, 'A')
+    expect(count).toBeGreaterThan(0)
+    const afterGrid = count
+    s.pixelEditor.paint(0, 0, 3)
+    expect(count).toBeGreaterThan(afterGrid)
+    const afterPixel = count
+    const layer = s.layerComposer.createLayer({ name: 'terrain' })
+    expect(count).toBeGreaterThan(afterPixel)
+    s.setSelectedLayerId(layer.id)
+    expect(s.getSelectedLayerId()).toBe(layer.id)
+    unsub()
+  })
+
+  it('tracks unified dirty state and undo-to-save-point restores clean', () => {
+    const s = new SurfaceStore({ cols: 4, rows: 2 })
+    expect(s.dirty).toBe(false)
+    s.gridEditor.placeCharacter(0, 0, 'A')
+    expect(s.dirty).toBe(true)
+    s.markAllSaved()
+    expect(s.dirty).toBe(false)
+    s.gridEditor.placeCharacter(1, 0, 'B')
+    expect(s.dirty).toBe(true)
+    s.gridEditor.undo()
+    expect(s.dirty).toBe(false)
+  })
+
+  it('syncs pixel edits into the active animation frame without a feedback loop', () => {
+    const s = new SurfaceStore()
+    s.pixelEditor.paint(3, 4, 6)
+    expect(s.pixelAnimation.current().pixels[4 * 24 + 3]).toBe(6)
+    const frame = s.pixelAnimation.add()
+    expect(frame.pixels.every(p => p === 0)).toBe(true)
+    s.pixelEditor.paint(0, 0, 2)
+    expect(s.pixelAnimation.current().pixels[0]).toBe(2)
+    s.setActivePixelFrame(0)
+    expect(s.pixelEditor.buffer[4 * 24 + 3]).toBe(6)
+    expect(s.pixelEditor.buffer[0]).toBe(0)
+  })
+
+  it('falls back to the first layer when the selected layer is deleted', () => {
+    const s = new SurfaceStore()
+    const a = s.layerComposer.createLayer({ name: 'a' })
+    const b = s.layerComposer.createLayer({ name: 'b' })
+    s.setSelectedLayerId(b.id)
+    s.layerComposer.deleteLayer(b.id)
+    expect(s.getSelectedLayerId()).toBe(a.id)
+  })
 })

@@ -26,6 +26,17 @@ export class PixelEditor {
   private savedRevision = 0;
   private selection: PixelSelection | null = null;
   private clipboard: PixelClipboard | null = null;
+  private listeners: Set<() => void> = new Set();
+
+  /** Notify subscribers after a mutating operation completes. */
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+
+  private notify(): void {
+    this.listeners.forEach(fn => fn());
+  }
 
   constructor(
     initial?: PixelBuffer,
@@ -63,6 +74,13 @@ export class PixelEditor {
     this.savedRevision = this.revision;
   }
 
+  /** Replace the contents as one undoable transaction (project import, badge import). */
+  replace(pixels: PixelBuffer): void {
+    this.commit();
+    this.data = clonePixelBuffer(pixels);
+    this.notify();
+  }
+
   getSelection(): PixelSelection | null {
     return this.selection ? { ...this.selection } : null;
   }
@@ -97,6 +115,7 @@ export class PixelEditor {
     if (!copied || !this.selection) return copied;
     this.commit();
     this.forSelection((x, y) => setPixel(this.data, x, y, 0, this._width, this._height));
+    this.notify();
     return copied;
   }
 
@@ -106,6 +125,7 @@ export class PixelEditor {
     for (let row = 0; row < this.clipboard.height; row++) for (let col = 0; col < this.clipboard.width; col++) {
       setPixel(this.data, x + col, y + row, this.clipboard.pixels[row * this.clipboard.width + col], this._width, this._height);
     }
+    this.notify();
   }
 
   flipSelection(horizontal: boolean): void {
@@ -119,6 +139,7 @@ export class PixelEditor {
       const sourceY = horizontal ? row : height - 1 - row;
       setPixel(this.data, x + col, y + row, copied.pixels[sourceY * width + sourceX], this._width, this._height);
     }
+    this.notify();
   }
 
   moveSelection(dx: number, dy: number): void {
@@ -134,6 +155,7 @@ export class PixelEditor {
       setPixel(this.data, targetX + col, targetY + row, copied.pixels[row * copied.width + col], this._width, this._height);
     }
     this.selection = { x: targetX, y: targetY, width: copied.width, height: copied.height };
+    this.notify();
   }
 
   rotateSelection(clockwise = true): void {
@@ -156,6 +178,7 @@ export class PixelEditor {
       width: Math.min(width, this._width - x),
       height: Math.min(height, this._height - y),
     };
+    this.notify();
   }
 
   private forSelection(operation: (x: number, y: number) => void): void {
@@ -176,11 +199,13 @@ export class PixelEditor {
   paint(x: number, y: number, color?: PixelColor): void {
     this.commit();
     setPixel(this.data, x, y, color ?? this.color, this._width, this._height);
+    this.notify();
   }
 
   erase(x: number, y: number): void {
     this.commit();
     setPixel(this.data, x, y, 0, this._width, this._height);
+    this.notify();
   }
 
   /** Flood-fill the connected region at (x, y) with the current colour. */
@@ -202,16 +227,19 @@ export class PixelEditor {
       this.data[key] = fill;
       stack.push([cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]);
     }
+    this.notify();
   }
 
   fill(color?: PixelColor): void {
     this.commit();
     fillPixelBuffer(this.data, color ?? this.color);
+    this.notify();
   }
 
   clear(): void {
     this.commit();
     clearPixelBuffer(this.data);
+    this.notify();
   }
 
   undo(): void {
@@ -220,6 +248,7 @@ export class PixelEditor {
     this.redoStack.push(clonePixelBuffer(this.data));
     this.data = prev;
     this.revision--;
+    this.notify();
   }
 
   redo(): void {
@@ -228,6 +257,7 @@ export class PixelEditor {
     this.undoStack.push(clonePixelBuffer(this.data));
     this.data = next;
     this.revision++;
+    this.notify();
   }
 
   private commit(): void {
