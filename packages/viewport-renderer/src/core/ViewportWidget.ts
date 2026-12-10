@@ -9,6 +9,8 @@ export interface CanvasViewportOptions {
   palette: 'usx' | 'c64' | 'teletext' | 'nes'
   font: 'petme64' | 'teletext50' | 'press-start-2p' | 'custom'
   flashInterval?: number
+  /** Show cell gridlines (editor surfaces; rendering-only, buffer untouched). */
+  showGridlines?: boolean
   crtEffects?: {
     scanlines: boolean
     glow: boolean

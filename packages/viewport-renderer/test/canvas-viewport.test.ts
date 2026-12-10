@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest'
+import { bufferToGrid, createBuffer } from '@udos/gridcore'
+import { CanvasViewport } from '../src/canvas/CanvasViewport'
+
+function makeFakeContext() {
+  return {
+    clearRect: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    fillRect: vi.fn(),
+    fillText: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    strokeStyle: '',
+    fillStyle: '',
+    font: '',
+    textBaseline: '',
+    textAlign: '',
+    lineWidth: 1,
+  }
+}
+
+function makeFakeCanvas() {
+  const canvas = {
+    width: 0,
+    height: 0,
+    style: { filter: '', padding: '' },
+    getContext: () => makeFakeContext(),
+  }
+  return canvas
+}
+
+;(globalThis as unknown as { document: unknown }).document = {
+  createElement: (tag: string) => (tag === 'canvas' ? makeFakeCanvas() : {}),
+}
+
+function makeViewport(withGridlines = false) {
+  const viewport = new CanvasViewport({
+    width: 600,
+    height: 400,
+    zoom: 1,
+    borderMode: 2,
+    displayMode: 'teletext',
+    palette: 'teletext',
+    font: 'teletext50',
+    showGridlines: withGridlines,
+  })
+  viewport.render(bufferToGrid(createBuffer(40, 25)))
+  return viewport
+}
+
+describe('CanvasViewport pan/zoom/gridlines', () => {
+  it('maps canvas points to cells through the current layout', () => {
+    const viewport = makeViewport()
+    const layout = viewport.getLayout()!
+    expect(layout).toBeTruthy()
+    const cell = viewport.pointToCell(layout.offsetX + 2 * 24 * layout.scale + 1, layout.offsetY + 1)
+    expect(cell).toEqual({ x: 2, y: 0 })
+    expect(viewport.pointToCell(-100, -100)).toBeNull()
+  })
+
+  it('keeps the anchored cell stationary on anchored zoom', () => {
+    const viewport = makeViewport()
+    const layout = viewport.getLayout()!
+    const anchor = { x: layout.offsetX + 10 * 24 * layout.scale + 4, y: layout.offsetY + 5 * 24 * layout.scale + 4 }
+    const before = viewport.pointToCell(anchor.x, anchor.y)
+    expect(before).toEqual({ x: 10, y: 5 })
+    viewport.setZoom(2, anchor)
+    const after = viewport.pointToCell(anchor.x, anchor.y)
+    expect(after).toEqual({ x: 10, y: 5 })
+  })
+
+  it('clamps pan so content cannot be panned away', () => {
+    const viewport = makeViewport()
+    viewport.setZoom(4)
+    viewport.panBy(100_000, 100_000)
+    const pan = viewport.getPan()
+    expect(pan.x).toBeGreaterThanOrEqual(0)
+    expect(pan.y).toBeGreaterThanOrEqual(0)
+    viewport.panBy(-100_000, -100_000)
+    const maxed = viewport.getPan()
+    expect(maxed.x).toBeLessThan(100_000)
+    expect(maxed.y).toBeLessThan(100_000)
+    const layout = viewport.getLayout()!
+    expect(layout.panX).toBe(maxed.x)
+  })
+
+  it('toggles gridlines without changing zoom or pan state', () => {
+    const viewport = makeViewport(false)
+    expect(viewport.getShowGridlines()).toBe(false)
+    viewport.setShowGridlines(true)
+    expect(viewport.getShowGridlines()).toBe(true)
+    expect(viewport.getZoom()).toBe(1)
+    viewport.setShowGridlines(false)
+    expect(viewport.getShowGridlines()).toBe(false)
+  })
+
+  it('clamps zoom to the GridCore range', () => {
+    const viewport = makeViewport()
+    viewport.setZoom(1000)
+    expect(viewport.getZoom()).toBe(16)
+    viewport.setZoom(0)
+    expect(viewport.getZoom()).toBe(1)
+  })
+})

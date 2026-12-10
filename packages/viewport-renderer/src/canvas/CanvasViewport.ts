@@ -1,11 +1,15 @@
 import {
   BORDER_MODE_CONFIGS,
-  calculateViewportSize,
+  calculateViewportLayout,
   charToPattern,
+  clampViewportZoom,
   getViewportCells,
+  viewportPointToCell,
+  zoomPanAtAnchor,
   type Cell,
   type Grid,
   type Viewport,
+  type ViewportLayout,
 } from '@udos/gridcore'
 import { applyCRTEffectsFilter } from '../effects/crt'
 import { getPalette } from '../palette/usx'
@@ -19,12 +23,17 @@ const FONT_FAMILIES: Record<string, string> = {
   custom: 'custom-font, monospace',
 }
 
+export const CANVAS_CELL_PX = 24
+
 export class CanvasViewport extends ViewportWidget {
   private canvas: HTMLCanvasElement
   private context: CanvasRenderingContext2D
   private lastGrid: Grid | null = null
   private blinkOn = true
   private blinkTimer: ReturnType<typeof setInterval> | null = null
+  private panX = 0
+  private panY = 0
+  private lastLayout: ViewportLayout | null = null
 
   constructor(options: CanvasViewportOptions) {
     super(options)
@@ -54,9 +63,60 @@ export class CanvasViewport extends ViewportWidget {
     this.drawGrid(this.lastGrid)
   }
 
-  setZoom(zoom: number): void {
-    this.options.zoom = zoom
+  setZoom(zoom: number, anchor?: { x: number; y: number }): void {
+    const nextZoom = clampViewportZoom(zoom)
+    if (anchor && this.lastLayout && this.lastLayout.scale > 0) {
+      const base = this.buildViewport(this.lastGrid!)
+      const provisional = calculateViewportLayout(this.options.width, this.options.height, { ...base, zoom: nextZoom }, CANVAS_CELL_PX, CANVAS_CELL_PX)
+      const pan = zoomPanAtAnchor(
+        this.panX,
+        this.panY,
+        this.lastLayout.scale,
+        provisional.scale,
+        anchor.x,
+        anchor.y,
+        this.lastLayout.offsetX,
+        this.lastLayout.offsetY,
+      )
+      this.panX = pan.panX
+      this.panY = pan.panY
+    }
+    this.options.zoom = nextZoom
     if (this.lastGrid) this.drawGrid(this.lastGrid)
+  }
+
+  getZoom(): number {
+    return typeof this.options.zoom === 'number' ? this.options.zoom : 1
+  }
+
+  /** Pan in container px (positive dx moves content right). Clamped by the layout. */
+  panBy(dx: number, dy: number): void {
+    this.panX = Math.max(0, this.panX - dx)
+    this.panY = Math.max(0, this.panY - dy)
+    if (this.lastGrid) this.drawGrid(this.lastGrid)
+  }
+
+  getPan(): { x: number; y: number } {
+    return { x: this.lastLayout?.panX ?? this.panX, y: this.lastLayout?.panY ?? this.panY }
+  }
+
+  setShowGridlines(show: boolean): void {
+    this.options.showGridlines = show
+    if (this.lastGrid) this.drawGrid(this.lastGrid)
+  }
+
+  getShowGridlines(): boolean {
+    return this.options.showGridlines ?? false
+  }
+
+  /** Map a canvas-relative point to a grid cell (null outside the content). */
+  pointToCell(px: number, py: number): { x: number; y: number } | null {
+    if (!this.lastGrid || !this.lastLayout) return null
+    return viewportPointToCell(px, py, this.lastLayout, CANVAS_CELL_PX, CANVAS_CELL_PX, this.lastGrid.cols, this.lastGrid.rows)
+  }
+
+  getLayout(): ViewportLayout | null {
+    return this.lastLayout
   }
 
   toDataURL(format: 'image/png' = 'image/png'): string {
@@ -93,29 +153,39 @@ export class CanvasViewport extends ViewportWidget {
     }
   }
 
-  private drawGrid(grid: Grid): void {
-    const viewport: Viewport = {
+  private buildViewport(grid: Grid): Viewport {
+    return {
       cols: grid.cols,
       rows: grid.rows,
       zoom: typeof this.options.zoom === 'number' ? this.options.zoom : 1,
       borderMode: this.options.borderMode,
       displayMode: this.options.displayMode,
+      panX: this.panX,
+      panY: this.panY,
+      showGridlines: this.options.showGridlines,
     }
+  }
+
+  private drawGrid(grid: Grid): void {
+    const viewport = this.buildViewport(grid)
 
     const visible = getViewportCells(grid, viewport)
-    const metrics = calculateViewportSize(
+    const metrics = calculateViewportLayout(
       this.options.width,
       this.options.height,
       viewport,
-      24,
-      24,
+      CANVAS_CELL_PX,
+      CANVAS_CELL_PX,
     )
+    this.lastLayout = metrics
+    this.panX = metrics.panX
+    this.panY = metrics.panY
     const palette = getPalette(this.options.palette)
     const fontFamily = FONT_FAMILIES[this.options.font] ?? FONT_FAMILIES.petme64
 
     this.context.clearRect(0, 0, this.canvas.width, this.canvas.height)
     this.context.save()
-    this.context.translate(metrics.padX, metrics.padY)
+    this.context.translate(metrics.offsetX, metrics.offsetY)
     this.context.scale(metrics.scale, metrics.scale)
 
     for (const cell of visible) {
@@ -153,6 +223,22 @@ export class CanvasViewport extends ViewportWidget {
     }
 
     this.context.restore()
+
+    if (this.options.showGridlines) {
+      // Rendering-only overlay: strokes cell borders without touching the buffer.
+      this.context.strokeStyle = 'rgba(128,128,128,0.5)'
+      this.context.lineWidth = 1 / Math.max(metrics.scale, 0.0001)
+      this.context.beginPath()
+      for (let x = 0; x <= grid.cols; x++) {
+        this.context.moveTo(x * CANVAS_CELL_PX, 0)
+        this.context.lineTo(x * CANVAS_CELL_PX, grid.rows * CANVAS_CELL_PX)
+      }
+      for (let y = 0; y <= grid.rows; y++) {
+        this.context.moveTo(0, y * CANVAS_CELL_PX)
+        this.context.lineTo(grid.cols * CANVAS_CELL_PX, y * CANVAS_CELL_PX)
+      }
+      this.context.stroke()
+    }
 
     if (this.options.crtEffects) {
       this.canvas.style.filter = applyCRTEffectsFilter(this.options.crtEffects)
