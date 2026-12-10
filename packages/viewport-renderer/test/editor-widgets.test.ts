@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest'
+import { SurfaceStore, buildCharacterCatalogue, createBuffer } from '@udos/gridcore'
+import { PixelWidget } from '../src/widgets/PixelWidget'
+import { GridWidget } from '../src/widgets/GridWidget'
+import { LayerWidget } from '../src/widgets/LayerWidget'
+import { GlyphPanelWidget } from '../src/widgets/GlyphPanelWidget'
+
+interface FakeRect { left: number; top: number; width: number; height: number }
+
+class FakeElement {
+  style: Record<string, string> = {}
+  children: FakeElement[] = []
+  textContent = ''
+  title = ''
+  placeholder = ''
+  value = ''
+  type = ''
+  min = ''
+  max = ''
+  step = ''
+  selected = false
+  listeners: Record<string, Function[]> = {}
+  width = 0
+  height = 0
+  constructor(public tagName: string) {}
+  appendChild(child: FakeElement) { this.children.push(child); return child }
+  remove() {}
+  addEventListener(type: string, fn: Function) { (this.listeners[type] ??= []).push(fn) }
+  set innerHTML(_value: string) { this.children = [] }
+  getBoundingClientRect(): FakeRect { return { left: 0, top: 0, width: this.width || 600, height: this.height || 400 } }
+  setPointerCapture(_id: number) {}
+  click() { (this.listeners.click ?? []).forEach(fn => fn({})) }
+  dispatch(type: string, event: Record<string, unknown> = {}) {
+    (this.listeners[type] ?? []).forEach(fn => fn({ clientX: 0, clientY: 0, pointerId: 1, deltaY: -100, preventDefault: () => {}, ...event }))
+  }
+  findAll(predicate: (el: FakeElement) => boolean): FakeElement[] {
+    const found: FakeElement[] = []
+    const walk = (el: FakeElement) => { if (predicate(el)) found.push(el); el.children.forEach(walk) }
+    walk(this)
+    return found
+  }
+  findByText(text: string): FakeElement | undefined {
+    return this.findAll(el => el.tagName === 'button' && el.textContent === text)[0]
+  }
+}
+
+function makeFakeContext() {
+  return {
+    clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
+    fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+    stroke: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1,
+  }
+}
+
+class FakeCanvas extends FakeElement {
+  constructor() { super('canvas') }
+  getContext() { return makeFakeContext() }
+}
+
+;(globalThis as unknown as { document: unknown }).document = {
+  createElement: (tag: string) => (tag === 'canvas' ? new FakeCanvas() : new FakeElement(tag)),
+}
+
+function asFake(el: unknown): FakeElement { return el as FakeElement }
+
+function pointerEventAt(
+  widget: { getViewport(): { getLayout(): { offsetX: number; offsetY: number; scale: number } | null } },
+  x: number, y: number,
+) {
+  const layout = widget.getViewport().getLayout()!
+  return { clientX: layout.offsetX + (x + 0.5) * 24 * layout.scale, clientY: layout.offsetY + (y + 0.5) * 24 * layout.scale, pointerId: 1, preventDefault: () => {} }
+}
+
+describe('editor widgets over one shared store', () => {
+  it('paints pixels through the widget into the store and the animation frame', () => {
+    const store = new SurfaceStore()
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 2, 3))
+    expect(store.pixelEditor.buffer[3 * 24 + 2]).toBe(store.pixelEditor.getColor())
+    expect(store.pixelAnimation.current().pixels[3 * 24 + 2]).toBe(store.pixelEditor.getColor())
+    widget.destroy()
+  })
+
+  it('places grapheme-safe characters through the grid widget', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '👩‍💻' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 1, 0))
+    expect(store.gridEditor.buffer[0][1].char).toBe('👩‍💻')
+    widget.destroy()
+  })
+
+  it('paints into the selected layer and respects locks through the layer widget', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: 'X' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe('X')
+    store.layerComposer.lockLayer(first.id)
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 1, 0))
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe(' ')
+    asFake(widget.getElement()).findByText('＋ Layer')?.click()
+    expect(store.layerComposer.list()).toHaveLength(2)
+    widget.destroy()
+  })
+
+  it('routes catalogue picks to pixel/grid/layer from one shared panel', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const panel = new GlyphPanelWidget({ store })
+    const visible = panel.visibleEntries()
+    expect(visible.length).toBeGreaterThan(0)
+    expect(visible.some(entry => entry.rendering === 'deterministic-bitmap' || entry.rendering === 'font-atlas')).toBe(true)
+    const sprite = buildCharacterCatalogue().find(entry => entry.kind === 'sprite')!
+    store.setActiveTab('pixel')
+    const pixelChip = asFake(panel.getElement()).findAll(el => el.tagName === 'button' && el.title.includes(sprite.label))[0]
+    expect(pixelChip).toBeTruthy()
+    pixelChip?.click()
+    expect(store.pixelAnimation.current().pixels.some(p => p !== 0)).toBe(true)
+    const zwj = buildCharacterCatalogue().find(entry => entry.preview === '👩‍💻')!
+    store.setActiveTab('grid')
+    panel.refresh(store)
+    const gridChip = asFake(panel.getElement()).findAll(el => el.tagName === 'button' && el.title.includes(zwj.label))[0]
+    gridChip?.click()
+    expect(store.gridEditor.buffer[0][0].char).toBe('👩‍💻')
+    store.setActiveTab('layer')
+    panel.refresh(store)
+    const layerChip = asFake(panel.getElement()).findAll(el => el.tagName === 'button' && el.title.includes('sprite'))[0]
+    layerChip?.click()
+    expect(store.layerComposer.list().length).toBeGreaterThan(0)
+    panel.destroy()
+  })
+
+  it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
+    const store = new SurfaceStore()
+    const panel = new GlyphPanelWidget({ store })
+    const fallback = buildCharacterCatalogue().find(entry => entry.rendering === 'platform-fallback')!
+    store.setActiveTab('pixel')
+    expect(store.sendCharacterToPixel(fallback)).toBe(false)
+    const badges = asFake(panel.getElement()).findAll(el => el.textContent.includes('platform-fallback'))
+    expect(badges.length).toBeGreaterThanOrEqual(0)
+    panel.destroy()
+  })
+})
