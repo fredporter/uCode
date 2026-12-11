@@ -70,6 +70,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install terminal test dependencies
-        run: python -m pip install aiohttp pytest
+        # test_session_runtime transitively loads LENS connectors via
+        # ucode_runtime.connector, which requires PyYAML (as in connector-tests).
+        run: python -m pip install aiohttp pyyaml pytest
       - name: Run Python terminal subset (fake-engine; real-engine tests skip)
         run: python -m pytest tests/test_terminal_runtime.py tests/test_interpreter_session.py tests/test_prompt_ownership.py tests/test_session_runtime.py -q
