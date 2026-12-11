@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 from pathlib import Path
-from typing import Any, Mapping, Protocol
+from typing import Any, Mapping, Protocol, Sequence
 
 from aiohttp import WSMsgType, web
 
-from .basic_depot import resolve_artifact, resolve_bbcsdl_executable, resolve_console_executable
+from .basic_depot import (
+    resolve_artifact,
+    resolve_bbcsdl_executable,
+    resolve_bbcsdl_library_dir,
+    resolve_console_executable,
+)
 from .terminal_runtime import DEFAULT_COLS, DEFAULT_ROWS, LocalPtySession
 from .software_library import launch_plan
 
@@ -18,9 +24,79 @@ PROTOCOL = "ucode-session/1"
 VALID_SESSION_KINDS = {"shell", "bbcsdl", "capsule"}
 VALID_INPUT_CHANNELS = {"keyboard", "pointer", "touch", "controller", "control"}
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MAX_DIMENSION = 512
+
 
 class SourceLoaderUnavailable(RuntimeError):
     """Raised when a valid BASIC source needs an unavailable bootstrap."""
+
+
+class InvalidSessionMessage(ValueError):
+    """Raised when a client message fails protocol validation.
+
+    Mapped to the `invalid_message` error code by the dispatcher, per
+    `docs/BBCSDL_SESSION_PROTOCOL.md` ("Invalid dimensions and malformed
+    structured input return `invalid_message`").
+    """
+
+
+def default_program_roots() -> tuple[Path, ...]:
+    """Host-trusted roots a client-supplied `program` path may live under.
+
+    Constructor-injected (never client-supplied): the host may widen this,
+    remote clients may not. Catalogue capsule entries are resolved inside
+    the repository by the Software Library, so the capsule session passes
+    the repository root explicitly.
+    """
+    return (REPO_ROOT / "programs",)
+
+
+def resolve_program_path(
+    program: object,
+    roots: Sequence[Path] | None = None,
+) -> Path | None:
+    """Resolve a client `program` reference inside an allowlisted root.
+
+    Returns None when no program was supplied. Raises
+    `InvalidSessionMessage` for paths outside every root (including
+    traversal and absolute paths elsewhere) and `FileNotFoundError` for a
+    missing file inside a root.
+    """
+    if program is None or program == "":
+        return None
+    if not isinstance(program, str):
+        raise InvalidSessionMessage("program must be a string path reference")
+    allowed_roots = tuple(
+        Path(root).expanduser().resolve() for root in (roots or default_program_roots())
+    )
+    candidate = Path(program).expanduser().resolve()
+    if not any(candidate.is_relative_to(root) for root in allowed_roots):
+        allowed = ", ".join(str(root) for root in allowed_roots)
+        raise InvalidSessionMessage(
+            f"program path is outside the allowed roots ({allowed}): {candidate}"
+        )
+    if not candidate.is_file():
+        raise FileNotFoundError(f"BBC BASIC program not found: {candidate}")
+    return candidate
+
+
+def validate_dimensions(
+    message: Mapping[str, Any],
+    *,
+    default_cols: int = DEFAULT_COLS,
+    default_rows: int = DEFAULT_ROWS,
+) -> tuple[int, int]:
+    """Validate `cols`/`rows` as integers 1-512 (bool rejected).
+
+    Parity with `terminal_runtime._handle_runtime_message`, which enforces
+    the same bounds for the Terminal route.
+    """
+    cols = message.get("cols", default_cols)
+    rows = message.get("rows", default_rows)
+    if any(type(value) is not int or not 1 <= value <= MAX_DIMENSION for value in (cols, rows)):
+        raise InvalidSessionMessage("cols and rows must be integers from 1 to 512")
+    return cols, rows
 
 
 class RuntimeSession(Protocol):
@@ -83,77 +159,150 @@ def build_bbcsdl_launch(
     return args, source_format
 
 
+DEFAULT_STARTUP_TIMEOUT = 10.0
+DEFAULT_STOP_TIMEOUT = 5.0
+
+
 class BBCSDLProcessSession:
     """BBCSDL process lifecycle.
 
     BBCSDL is an SDL application. Text stdout is reported when an edition emits
     it, but framebuffer/grid capture is a separate adapter capability.
+
+    Library mount contract (Sprint 1 S4, code side only): when the Depot
+    `bbcbasic-sdl-libraries` bundle resolves, the process is launched with
+    ``cwd`` set to the bundle directory and ``UCODE_BBCLIB`` pointing at it,
+    so programs can ``INSTALL "@lib$/..."`` / ``LOAD`` libraries relative to
+    the mount. A missing bundle is not an error unless the client start
+    message sets ``requiresLibraries: true``.
     """
 
     kind = "bbcsdl"
+    engine = "sdl"
 
-    def __init__(self, output_queue: asyncio.Queue[dict[str, Any]]) -> None:
+    def __init__(
+        self,
+        output_queue: asyncio.Queue[dict[str, Any]],
+        *,
+        program_roots: Sequence[Path] | None = None,
+        startup_timeout: float = DEFAULT_STARTUP_TIMEOUT,
+        stop_timeout: float = DEFAULT_STOP_TIMEOUT,
+        library_dir: Path | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> None:
         self.output_queue = output_queue
         self.process: asyncio.subprocess.Process | None = None
         self.reader_task: asyncio.Task[None] | None = None
         self.program: str | None = None
         self.source_format: str | None = None
         self.state = "stopped"
+        self.program_roots = program_roots
+        self.startup_timeout = startup_timeout
+        self.stop_timeout = stop_timeout
+        self._library_dir_override = library_dir
+        self._env = env
+        self.library_dir: str | None = None
+        self.returncode: int | None = None
+
+    def _resolve_library_dir(self) -> Path | None:
+        if self._library_dir_override is not None:
+            return self._library_dir_override
+        return resolve_bbcsdl_library_dir(self._env)
 
     async def start(self, message: Mapping[str, Any]) -> None:
         if self.process and self.process.returncode is None:
             return
-        executable = resolve_bbcsdl_executable()
-        program = message.get("program")
-        program_path: Path | None = None
-        if isinstance(program, str) and program:
-            candidate = Path(program).expanduser().resolve()
-            if not candidate.is_file():
-                raise FileNotFoundError(f"BBCSDL program not found: {candidate}")
-            self.program = str(candidate)
-            program_path = candidate
-        args, self.source_format = build_bbcsdl_launch(executable, program_path)
+        validate_dimensions(message)
+        program_path = resolve_program_path(message.get("program"), self.program_roots)
+        executable = resolve_bbcsdl_executable(self._env)
+        if program_path is not None:
+            self.program = str(program_path)
+        args, self.source_format = build_bbcsdl_launch(executable, program_path, self._env)
+
+        library_dir = self._resolve_library_dir()
+        self.library_dir = str(library_dir) if library_dir else None
+        if message.get("requiresLibraries") and library_dir is None:
+            raise SourceLoaderUnavailable(
+                "Program requires BBCSDL libraries but no verified library bundle "
+                "is configured in Depot (bbcbasic-sdl-libraries)"
+            )
+        cwd = library_dir if library_dir else (
+            program_path.parent if program_path else None
+        )
+        env = {**os.environ}
+        if library_dir:
+            env["UCODE_BBCLIB"] = str(library_dir)
 
         self.state = "starting"
-        self.process = await asyncio.create_subprocess_exec(
-            *args,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT,
-        )
+        try:
+            self.process = await asyncio.wait_for(
+                asyncio.create_subprocess_exec(
+                    *args,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.STDOUT,
+                    cwd=str(cwd) if cwd else None,
+                    env=env,
+                ),
+                timeout=self.startup_timeout,
+            )
+        except TimeoutError as exc:
+            self.state = "error"
+            raise RuntimeError(
+                f"BBCSDL did not start within {self.startup_timeout}s"
+            ) from exc
+        except BaseException:
+            self.state = "error"
+            raise
         self.state = "running"
         self.reader_task = asyncio.create_task(self._read_output())
 
     async def _read_output(self) -> None:
         assert self.process is not None
         assert self.process.stdout is not None
-        while True:
-            data = await self.process.stdout.read(4096)
-            if not data:
-                break
+        process = self.process
+        try:
+            while True:
+                data = await process.stdout.read(4096)  # type: ignore[union-attr]
+                if not data:
+                    break
+                await self.output_queue.put(
+                    _message(
+                        "output",
+                        channel="text",
+                        data=data.decode("utf-8", errors="replace"),
+                    )
+                )
+        except (OSError, ValueError):
+            pass
+        return_code = await process.wait()
+        self.returncode = return_code
+        if self.state != "stopping":
+            self.state = "stopped" if return_code == 0 else "error"
             await self.output_queue.put(
                 _message(
-                    "output",
-                    channel="text",
-                    data=data.decode("utf-8", errors="replace"),
+                    "state",
+                    state=self.state,
+                    session=self.kind,
+                    engine=self.engine,
+                    returncode=return_code,
                 )
             )
-        return_code = await self.process.wait()
-        self.state = "stopped" if return_code == 0 else "error"
-        await self.output_queue.put(
-            _message("state", state=self.state, session=self.kind, returncode=return_code)
-        )
 
     async def input(self, channel: str, message: Mapping[str, Any]) -> None:
         if channel != "keyboard":
             raise ValueError(f"BBCSDL {channel} input adapter is not implemented")
-        if not self.process or not self.process.stdin:
+        if not self.process or not self.process.stdin or self.process.returncode is not None:
             raise RuntimeError("BBCSDL session is not running")
-        self.process.stdin.write(str(message.get("data", "")).encode("utf-8"))
-        await self.process.stdin.drain()
+        try:
+            self.process.stdin.write(str(message.get("data", "")).encode("utf-8"))
+            await self.process.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError, OSError) as exc:
+            self.state = "error"
+            raise RuntimeError("BBCSDL stdin closed (broken pipe)") from exc
 
     async def resize(self, message: Mapping[str, Any]) -> None:
-        del message
+        validate_dimensions(message)
         raise ValueError("BBCSDL resize adapter is not implemented")
 
     async def pause(self) -> None:
@@ -168,26 +317,55 @@ class BBCSDLProcessSession:
         await self.start({"program": program})
 
     async def stop(self) -> None:
-        if not self.process or self.process.returncode is not None:
-            self.state = "stopped"
+        process = self.process
+        self.process = None
+        if process is None or process.returncode is not None:
+            if process is not None:
+                self.returncode = process.returncode
+            if self.state != "error":
+                self.state = "stopped"
+            if self.reader_task and not self.reader_task.done():
+                self.reader_task.cancel()
+                try:
+                    await self.reader_task
+                except asyncio.CancelledError:
+                    pass
+            self.reader_task = None
             return
         self.state = "stopping"
-        self.process.terminate()
         try:
-            await asyncio.wait_for(self.process.wait(), timeout=5)
+            process.terminate()
+        except ProcessLookupError:
+            pass
+        try:
+            await asyncio.wait_for(process.wait(), timeout=self.stop_timeout)
         except TimeoutError:
-            self.process.kill()
-            await self.process.wait()
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            await process.wait()
+        self.returncode = process.returncode
         if self.reader_task and self.reader_task is not asyncio.current_task():
-            await self.reader_task
-        self.state = "stopped"
+            try:
+                await asyncio.wait_for(self.reader_task, timeout=self.stop_timeout)
+            except (TimeoutError, asyncio.CancelledError):
+                self.reader_task.cancel()
+            except Exception:
+                pass
+        self.reader_task = None
+        if self.state == "stopping":
+            self.state = "stopped"
 
     def status(self) -> Mapping[str, Any]:
         return {
             "state": self.state,
             "session": self.kind,
+            "engine": self.engine,
             "program": self.program,
             "source_format": self.source_format,
+            "libraryDir": self.library_dir,
+            "returncode": self.returncode,
             "capabilities": {
                 "keyboard": True,
                 "pointer": False,
@@ -204,8 +382,14 @@ class BBCConsolePtySession:
 
     kind = "bbcsdl"
 
-    def __init__(self, output_queue: asyncio.Queue[dict[str, Any]]) -> None:
+    def __init__(
+        self,
+        output_queue: asyncio.Queue[dict[str, Any]],
+        *,
+        program_roots: Sequence[Path] | None = None,
+    ) -> None:
         self.output_queue = output_queue
+        self.program_roots = program_roots
         self.text_queue: asyncio.Queue[str] = asyncio.Queue()
         self.pty: LocalPtySession | None = None
         self.forward_task: asyncio.Task[None] | None = None
@@ -221,17 +405,12 @@ class BBCConsolePtySession:
     async def start(self, message: Mapping[str, Any]) -> None:
         if self.pty is not None:
             return
-        executable = resolve_console_executable()
-        cols = max(1, int(message.get("cols", DEFAULT_COLS)))
-        rows = max(1, int(message.get("rows", DEFAULT_ROWS)))
+        cols, rows = validate_dimensions(message)
         self.cols = cols
         self.rows = rows
-        program = message.get("program")
-        program_path: Path | None = None
-        if isinstance(program, str) and program:
-            program_path = Path(program).expanduser().resolve()
-            if not program_path.is_file():
-                raise FileNotFoundError(f"BBC BASIC program not found: {program_path}")
+        program_path = resolve_program_path(message.get("program"), self.program_roots)
+        executable = resolve_console_executable()
+        if program_path is not None:
             if '"' in str(program_path):
                 raise ValueError("BBC BASIC program paths cannot contain a quote")
             self.program = str(program_path)
@@ -302,9 +481,11 @@ class BBCConsolePtySession:
         self.pty.write(str(message.get("data", "")))
 
     async def resize(self, message: Mapping[str, Any]) -> None:
+        cols, rows = validate_dimensions(message)
         if self.pty is None:
             raise RuntimeError("BBC BASIC Console session is not running")
-        self.pty.resize(int(message.get("cols", DEFAULT_COLS)), int(message.get("rows", DEFAULT_ROWS)))
+        self.cols, self.rows = cols, rows
+        self.pty.resize(cols, rows)
 
     async def pause(self) -> None:
         raise ValueError("BBC BASIC Console pause is not implemented")
@@ -357,7 +538,9 @@ class CapsuleConsoleSession(BBCConsolePtySession):
     kind = "capsule"
 
     def __init__(self, output_queue: asyncio.Queue[dict[str, Any]]) -> None:
-        super().__init__(output_queue)
+        # Catalogue entries resolve inside the repository; the capsule path
+        # never accepts a client-supplied host program path.
+        super().__init__(output_queue, program_roots=(REPO_ROOT,))
         self.title_id: str | None = None
 
     async def start(self, message: Mapping[str, Any]) -> None:
@@ -449,6 +632,8 @@ async def dispatch_session_message(
                 _message("state", state="unavailable", session=kind),
                 error_message("source_loader_unavailable", str(exc)),
             ]
+        except InvalidSessionMessage as exc:
+            return session, [error_message("invalid_message", str(exc))]
         except (RuntimeError, ValueError) as exc:
             return session, [error_message("unsupported_operation", str(exc))]
         return session, [_message("state", **dict(session.status()))]
@@ -480,6 +665,8 @@ async def dispatch_session_message(
             return session, [_message("state", **dict(session.status()))]
         else:
             return session, [error_message("unsupported_event", f"Unsupported event: {event_type}")]
+    except InvalidSessionMessage as exc:
+        return session, [error_message("invalid_message", str(exc))]
     except (RuntimeError, ValueError) as exc:
         return session, [error_message("unsupported_operation", str(exc))]
     return session, []

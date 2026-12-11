@@ -72,3 +72,27 @@ def resolve_console_executable(env: Mapping[str, str] | None = None) -> Path:
 
 def resolve_bbcsdl_executable(env: Mapping[str, str] | None = None) -> Path:
     return resolve_artifact(f"bbcbasic-sdl-native-{host_profile()}", env, executable=True)
+
+
+def resolve_bbcsdl_library_dir(env: Mapping[str, str] | None = None) -> Path | None:
+    """Resolve the optional BBCSDL library bundle from Depot, or None.
+
+    Unlike `resolve_artifact` (which requires a single verified file), the
+    library set ships as a directory bundle (`kind: "bundle"`), so the
+    manifest entry is checked for existence and containment only — Depot
+    retains the bundle hash-verified at registration time. Returns None when
+    no bundle is registered; callers treat that as "no mount configured",
+    not an error, unless a program actually requires the libraries.
+    """
+    try:
+        root = resolve_depot_root(env).resolve()
+        manifest = json.loads((root / MANIFEST_NAME).read_text(encoding="utf-8"))
+        artifact = manifest.get("bbcbasic-sdl-libraries")
+        if not isinstance(artifact, dict):
+            return None
+        path = (root / str(artifact.get("relative_path", ""))).resolve()
+        if not path.is_relative_to(root) or not path.is_dir():
+            return None
+        return path
+    except (OSError, ValueError, TypeError):
+        return None
