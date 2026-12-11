@@ -231,10 +231,13 @@ slice.
 - Target Minecraft datapacks first, then schematics and mods as required.
 - Keep original runtime execution in the uCode 1 capsule.
 
-The uCode 2 implementation begins with the independent
-`uCode2/RESET_AND_RESCAFFOLD_PLAN.md`. Existing uCode4-named and multimedia
+The uCode 2 implementation begins with `uCode2/RESET_AND_RESCAFFOLD_PLAN.md`,
+created in the in-repo `uCode2/` workspace at Sprint 11 (not yet created;
+Sprint 0 creates no code moves). Existing uCode4-named and multimedia
 prototype code is reference material until audited; it is not an implicit
-runtime dependency.
+runtime dependency. Minecraft datapacks are a Sprint 11 target fed by
+frozen `uvox/2` — never direct translation of arbitrary BASIC into
+Minecraft commands (architecture non-regression statement 6).
 
 HomeNest is a separate project and is not scheduled in these sprints. Its
 documentation reset is tracked independently in

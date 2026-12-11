@@ -23,7 +23,7 @@ Whether you are writing your very first line of code or integrating external C g
 |---|---|---|---|
 | **[Part 1: First Steps](01-first-steps.md)** | First Steps with uCode & BBC BASIC | Immediate mode, line numbers, variables (`%`, `$`), `PRINT`, `INPUT`, `CLS` | Beginner |
 | **[Part 2: Control Flow](02-control-flow.md)** | Flow of Control, Loops & Logic | `IF..THEN..ELSE`, `FOR..NEXT`, `REPEAT..UNTIL`, `PROC` and `FN` procedures | Basic |
-| **[Part 3: Mode 7 Teletext](03-teletext-mode7.md)** | Mode 7 & Teletext (Ceefax & GridCore) | 40x25 character grid, 7-color palette, mosaic graphics, `TELETEXT.PAGE` | Intermediate |
+| **[Part 3: Mode 7 Teletext](03-teletext-mode7.md)** | Mode 7 & Teletext (Ceefax & GridCore) | Authentic MODE 7 40x25 compatibility grid (modern reader: 74x25), 7-color palette, mosaic graphics, `TELETEXT.PAGE` | Intermediate |
 | **[Part 4: GridCore Algebra](04-gridcore-algebra.md)** | GridCore Spatial Algebra & Surfaces | `GRID SET/GET`, multilayer composition, coordinate systems, world spaces | Intermediate |
 | **[Part 5: Capsules & LENS](05-capsules-and-lens.md)** | Runtime Capsules & the LENS Memory Bridge | Polyglot execution, NetHack Amiga capsule, `CAPSULE.GET`, state extraction | Advanced |
 | **[Part 6: Game Development](06-game-development.md)** | Interactive Game Development & Vault Publishing | Complete game loop, keyboard polling, `VAULT.OPEN`, dungeon crawler project | Advanced |

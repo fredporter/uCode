@@ -8,7 +8,7 @@ description: "Master the iconic Mode 7 teletext display, 7-color palette, mosaic
 
 # Part 3: Mode 7 & Teletext (Ceefax & GridCore)
 
-The BBC Micro’s **MODE 7** was its most distinctive feature, powered by the Mullard SAA5050 teletext character generator. It provides a crisp 40-column by 25-row display that requires only 1 kilobyte of video memory. In uCode, MODE 7 is fully revived as a primary interface for retro applications, data dashboards, and offline vault browsing.
+The BBC Micro’s **MODE 7** was its most distinctive feature, powered by the Mullard SAA5050 teletext character generator. It provides a crisp 40-column by 25-row display that requires only 1 kilobyte of video memory. In uCode, MODE 7 is revived as the authentic compatibility view for retro applications; the modern vault reader defaults to the 74×25 reading register (see [`UCODE_ARCHITECTURE.md`](../UCODE_ARCHITECTURE.md)).
 
 ---
 
@@ -121,7 +121,7 @@ Loading page 200...
 ## Summary & Hands-On Exercise
 
 You now understand:
-- The 40x25 character grid and 7-color palette of MODE 7.
+- The authentic 40x25 MODE 7 compatibility grid and 7-color palette (the modern reader default is 74×25, reading register).
 - How to position text with `TAB(col, row)`.
 - How to switch between text and mosaic graphics.
 - How to navigate the Ceefax live magazine using `TELETEXT.PAGE`.

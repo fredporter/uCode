@@ -11,8 +11,12 @@ inspectable render targets such as terminal and teletext widgets. The `shell/`
 directory is chrome for those targets — static pages that host them — not an
 application framework and not a second desktop.
 
-uCode+ owns the spatial runtime, including the voxel lifter and Minecraft
-export. The standalone uCode2 spatial repository is historical.
+uCode+ owns the deployed spatial runtime, including the voxel lifter and
+Minecraft export. The uCode 2 generation (Delivery Sprint 11) consumes
+frozen `uvox/2` from uCode 1 — Minecraft datapacks are a Sprint 11 target
+fed by that frozen handoff, never direct translation of arbitrary BASIC.
+The in-repo `uCode2/` workspace is prototype/reference until Sprint 11;
+the standalone uCode2 spatial repository is historical.
 
 Application-specific runtime concerns that belong to HomeNest should live in
 **HomeRuntime** rather than in uCode.

@@ -1,5 +1,10 @@
 # uCode User Manual
 
+> Canonical chapters live in [`docs/manual/`](manual/README.md). This monolith
+> is aligned to the same meanings (MODE 7 40×25 is the compatibility view;
+> the modern reader default is 74×25) and is kept as a single-file reading
+> copy. Architecture: [`UCODE_ARCHITECTURE.md`](UCODE_ARCHITECTURE.md).
+
 ## BBC BASIC for SDL 2.0 and AMOS Sprite Programming
 
 **Welcome to uCode. This manual will teach you to program in a language that has inspired generations of programmers. uCode is based on BBC BASIC, the language that powered the BBC Micro — the computer that taught a nation to code. But uCode is not just a museum piece. It has grown up. It now supports sprites, animation, GIFs, and even physics. And it does all of this while keeping the simple, elegant style that made BBC BASIC so beloved.**
@@ -12,7 +17,7 @@
 
 uCode is a modern programming environment built on **BBC BASIC for SDL 2.0 (BBCSDL)** — an open-source re-implementation of the language that ran on the legendary BBC Micro. It gives you two presentation modes:
 
-- **Teletext mode (MODE 7)** — Classic teletext graphics with MODE 7's 40×25 character grid, colours, flashing text, and the warm glow of Ceefax-style displays
+- **Teletext mode (MODE 7)** — Classic teletext graphics with MODE 7's authentic 40×25 compatibility grid (the modern reader default is 74×25), colours, flashing text, and the warm glow of Ceefax-style displays
 - **Sprite and BOB mode** — AMOS-inspired sprite and BOB commands for games, animations, and interactive programs
 
 Both modes belong to uCode 1, the compatible 2D foundation, and run inside the same uCode runtime. You can start with a colourful text display and add animated sprites without learning a new language. The AMOS shim translates AMOS-style commands into BBCSDL's built-in libraries, so you get the best of both worlds. The experimental spatial generation is documented in [`UCODE_ARCHITECTURE.md`](UCODE_ARCHITECTURE.md).
@@ -1159,7 +1164,7 @@ score% = FN_var_get("score")
 | `PRINT`                    | Output text to screen                          |
 | `INPUT`                    | Read user input                                |
 | `REM`                      | Comment (ignored by interpreter)               |
-| `MODE 7`                   | Enter teletext mode (40x25)                    |
+| `MODE 7`                   | Enter authentic MODE 7 teletext compatibility mode (40x25; modern reader default 74x25) |
 | `COLOUR n`                 | Set text colour (0-7, or 128+n for background) |
 | `COLOUR n, r, g, b`        | Set palette colour n to RGB values             |
 | `CLS`                      | Clear screen                                   |

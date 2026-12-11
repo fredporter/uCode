@@ -44,6 +44,12 @@ The native engine executes in its pure original form. The **LENS** memory bridge
 
 ## 2. The Capsule Manifest (`capsule.yaml`)
 
+The canonical capsule, library, LENS and SKIN records are defined by
+[`SOFTWARE_LIBRARY_CAPSULE_SPEC.md`](../SOFTWARE_LIBRARY_CAPSULE_SPEC.md)
+(`ucode-library/1`, `ucode-capsule/1`, `ucode-lens/1`, `ucode-skin/1`). The
+example below is illustrative teaching material and differs in shape from
+the spec record; do not copy it as a production manifest.
+
 Every capsule contains a `capsule.yaml` manifest that declares its protocol, entry point, skins, and memory bridge:
 
 ```yaml

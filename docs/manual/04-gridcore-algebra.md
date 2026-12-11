@@ -3,12 +3,12 @@ title: "Part 4: GridCore Spatial Algebra & Surfaces"
 level: "intermediate"
 relevance: 85
 category: "uCode Manual"
-description: "Understand GridCore's character-as-pixel philosophy, multilayer composition, world spaces, and spatial grid algebra."
+description: "Understand the lattice, dots and cell registers behind GridCore, multilayer composition, world spaces, and spatial grid algebra."
 ---
 
 # Part 4: GridCore Spatial Algebra & Surfaces
 
-**GridCore** is the spatial 2D engine behind uCode. It treats every character cell not merely as text, but as a discrete coordinate in a 2D matrix—a concept called **Character-as-Pixel**. By stacking transparent layers, GridCore can compose intricate game worlds, dungeon maps, UI overlays, and particle effects with zero GPU bloat.
+**GridCore** is the spatial 2D engine behind uCode. The **lattice** precedes every cell: it is the common coordinate space, a **dot** is one lattice unit (currently a 4x4 reference-pixel unit), and a **cell register** groups dots for a display or editing purpose — the square register (2x2 dots) for terminal and character-scale work, the reading register (3x5 dots) for Teletext and vault reading. Cells are register views over the lattice, not pixels. By stacking transparent layers, GridCore can compose intricate game worlds, dungeon maps, UI overlays, and particle effects with zero GPU bloat. See [`UCODE_ARCHITECTURE.md`](../UCODE_ARCHITECTURE.md) for the lattice-first model.
 
 ---
 
@@ -19,9 +19,10 @@ Every GridCore canvas operates on a discrete Cartesian grid:
 - **X axis (columns)** increases to the right (`0` to `width - 1`).
 - **Y axis (rows)** increases downward (`0` to `height - 1`).
 
-Standard viewport sizes include:
-- **Teletext / Classic**: 40 columns x 25 rows
-- **Terminal / Extended**: 80 columns x 24 or 25 rows
+Standard register views include:
+- **Teletext reader (modern default)**: 74 columns x 25 rows, reading register
+- **Teletext / Classic MODE 7 (compatibility)**: 40 columns x 25 rows
+- **Terminal / Extended**: 80 columns x 24 or 25 rows, square register
 - **Dungeon / NetHack**: 80 columns x 21 rows
 
 ---
