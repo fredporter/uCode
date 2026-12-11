@@ -83,49 +83,111 @@ function isCsiFinal(ch: string): boolean {
   return c >= 0x40 && c <= 0x7e;
 }
 
+/** One parsed token from a (possibly chunk-split) byte stream. */
+export type AnsiToken =
+  | { kind: "text"; text: string; style: AnsiStyle }
+  | { kind: "sgr"; style: AnsiStyle }
+  | { kind: "csi"; final: string; params: number[] }
+  | { kind: "control"; char: string }
+  | { kind: "esc"; char: string };
+
+/**
+ * Stateful ANSI parser tolerant of escape sequences split across chunks.
+ *
+ * Feed stream bytes with {@link AnsiParser.push}; a partial sequence at the
+ * end of a chunk is buffered and completed by the next push, so colour and
+ * cursor state persist across chunks. {@link parseAnsiSegments} is a
+ * one-shot convenience over the same logic for complete lines.
+ */
+export class AnsiParser {
+  private style: AnsiStyle = {};
+  private pending = "";
+
+  /** Current SGR style (a copy). */
+  getStyle(): AnsiStyle {
+    return { ...this.style };
+  }
+
+  /** Reset parser state (style and any buffered partial sequence). */
+  reset(): void {
+    this.style = {};
+    this.pending = "";
+  }
+
+  /** Feed one chunk; returns the tokens completed by it. */
+  push(chunk: string): AnsiToken[] {
+    const data = this.pending + chunk;
+    this.pending = "";
+    const tokens: AnsiToken[] = [];
+    let current = "";
+    const flush = (): void => {
+      if (current.length > 0) {
+        tokens.push({ kind: "text", text: current, style: { ...this.style } });
+        current = "";
+      }
+    };
+    let i = 0;
+    while (i < data.length) {
+      const ch = data[i];
+      if (ch === "\x1b") {
+        if (i + 1 >= data.length) {
+          this.pending = data.slice(i);
+          break;
+        }
+        if (data[i + 1] === "[") {
+          let j = i + 2;
+          while (j < data.length && !isCsiFinal(data[j])) j++;
+          if (j >= data.length) {
+            this.pending = data.slice(i);
+            break;
+          }
+          const final = data[j];
+          const raw = data.slice(i + 2, j);
+          const params = raw.length
+            ? raw.split(";").map((s) => (s === "" ? 0 : parseInt(s, 10) || 0))
+            : [0];
+          i = j + 1;
+          if (final === "m") {
+            flush();
+            this.style = applySgr(this.style, params);
+            tokens.push({ kind: "sgr", style: { ...this.style } });
+          } else {
+            flush();
+            tokens.push({ kind: "csi", final, params });
+          }
+          continue;
+        }
+        // Two-character escape (ESC + one byte); incomplete ESC is buffered.
+        flush();
+        tokens.push({ kind: "esc", char: data[i + 1] });
+        i += 2;
+        continue;
+      }
+      if (ch < " ") {
+        flush();
+        tokens.push({ kind: "control", char: ch });
+        i++;
+        continue;
+      }
+      current += ch;
+      i++;
+    }
+    flush();
+    return tokens;
+  }
+}
+
 /**
  * Split text into styled spans, parsing ANSI SGR escape sequences.
  * Non-SGR control sequences (cursor/clear) are skipped at this level;
  * use stripAnsi to remove them entirely.
  */
 export function parseAnsiSegments(text: string): AnsiSpan[] {
+  const parser = new AnsiParser();
   const spans: AnsiSpan[] = [];
-  let style: AnsiStyle = {};
-  let current = "";
-  let i = 0;
-
-  const flush = (): void => {
-    if (current.length > 0) {
-      spans.push({ text: current, style: { ...style } });
-      current = "";
-    }
-  };
-
-  while (i < text.length) {
-    if (text[i] === "\x1b" && text[i + 1] === "[") {
-      let j = i + 2;
-      while (j < text.length && !isCsiFinal(text[j])) j++;
-      if (j >= text.length) {
-        current += text[i];
-        i++;
-        continue;
-      }
-      const final = text[j];
-      const raw = text.slice(i + 2, j);
-      const params = raw.length
-        ? raw.split(";").map((s) => (s === "" ? 0 : parseInt(s, 10)))
-        : [0];
-      i = j + 1;
-      if (final === "m") {
-        flush();
-        style = applySgr(style, params);
-      }
-      continue;
-    }
-    current += text[i];
-    i++;
+  for (const token of parser.push(text)) {
+    if (token.kind === "text") spans.push({ text: token.text, style: token.style });
   }
-  flush();
   return spans;
 }
 

@@ -1,5 +1,7 @@
 export { TerminalSurface } from './terminal-surface'
 export * from './ansi'
+export * from './vdu'
+export * from './terminal-transport'
 export { createSonicCommandHandler, isSonicCommand } from './sonic-commands'
 export {
   HOST_COMMAND_HELP,

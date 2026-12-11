@@ -110,4 +110,88 @@ describe('TerminalSurface', () => {
     expect(term.navigateHistory(1)).toBe('20 PRINT 2')
     expect(term.navigateHistory(1)).toBe('')
   })
+
+  it('stream: CR-overwrite repaints the same line (progress bar)', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('10%')
+    term.feedStream('\r99%')
+    expect(term.renderText().split('\n')[0].startsWith('99%')).toBe(true)
+  })
+
+  it('stream: wraps instead of truncating long lines', () => {
+    const term = new TerminalSurface({ cols: 5, rows: 5 })
+    term.feedStream('abcdefghij')
+    const text = term.renderText()
+    expect(text).toContain('abcde')
+    expect(text).toContain('fghij')
+  })
+
+  it('stream: retains scrollback beyond rows and scrolls the viewport', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 3, scrollbackSize: 100 })
+    for (let i = 0; i < 10; i++) term.feedStream(`LINE${i}\r\n`)
+    expect(term.scrollbackCount()).toBeGreaterThan(3)
+    expect(term.renderText()).toContain('LINE9')
+    term.scrollUp(5)
+    expect(term.renderText()).toContain('LINE4')
+    expect(term.isAtBottom()).toBe(false)
+    term.scrollDown(10)
+    expect(term.isAtBottom()).toBe(true)
+    expect(term.renderText()).toContain('LINE9')
+  })
+
+  it('stream: CSI cursor movement and erase-to-end-of-line', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('HELLO WORLD\x1b[6D\x1b[K!')
+    const first = term.renderText().split('\n')[0]
+    expect(first.startsWith('HELLO!')).toBe(true)
+  })
+
+  it('stream: CUP homes the cursor (ESC[2;3H)', () => {
+    const term = new TerminalSurface({ cols: 10, rows: 4 })
+    term.feedStream('line1\r\nline2\r\nline3')
+    term.feedStream('\x1b[2;3HX')
+    const lines = term.renderText().split('\n')
+    expect(lines[1]).toContain('liXe2')
+  })
+
+  it('stream: colour persists across chunk-split escape sequences', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('\x1b[3')
+    term.feedStream('1mRED')
+    const cell = term.getGrid().cells.get('0:0:0')
+    expect(cell?.char).toBe('R')
+    expect(cell?.fg).toBe(1)
+  })
+
+  it('stream: resize preserves content and clamps the cursor', () => {
+    const term = new TerminalSurface({ cols: 10, rows: 4 })
+    term.feedStream('HELLO')
+    term.resize(5, 3)
+    expect(term.cols).toBe(5)
+    expect(term.rows).toBe(3)
+    expect(term.getGrid().cells.size).toBe(15)
+    expect(term.renderText()).toContain('HELLO')
+    term.feedStream('!')
+    expect(term.renderText()).toContain('!')
+  })
+
+  it('stream: VDU 17 colour and VDU 31 tab are consumed, never leaked', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('\x11\x81OK')
+    term.feedStream('\x1f\x02\x00X')
+    const text = term.renderText()
+    expect(text).toContain('OK')
+    expect(text).toContain('X')
+    const first = term.getGrid().cells.get('0:0:0')
+    expect(first?.fg).toBe(1)
+  })
+
+  it('legacy shim still works after stream feeds (typed buffer untouched)', () => {
+    const term = new TerminalSurface({ cols: 40, rows: 5 })
+    term.feedStream('stream output\r\n')
+    term.setInput('local')
+    expect(term.getInput()).toBe('local')
+    term.typeBackspace()
+    expect(term.getInput()).toBe('loca')
+  })
 })

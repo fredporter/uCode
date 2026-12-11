@@ -1,6 +1,7 @@
 import { createGrid, type Grid } from "../geometry/grid";
-import { parseAnsiSegments } from "./ansi";
+import { AnsiParser, parseAnsiSegments } from "./ansi";
 import { completeHostCommand } from "./host-commands";
+import { consumeVdu, createVduState, resetVduState, type VduState } from "./vdu";
 
 // ── Colour indices (BBC MODE 7 palette) ──────────────────────────
 export const FG = {
@@ -41,27 +42,54 @@ export interface TerminalSurfaceOptions {
   rows?: number; // default 24 (includes 1 prompt row)
   prompt?: string; // default 'OK>'
   historySize?: number; // default 100
+  /** Bounded stream scrollback lines (decision D8). Default 1000. */
+  scrollbackSize?: number;
 }
 
 // ── TerminalSurface ───────────────────────────────────────────────
 
+interface StreamCell {
+  char: string;
+  fg: number;
+  bg: number;
+  bold: boolean;
+  blink: boolean;
+}
+
 export class TerminalSurface {
-  readonly cols: number;
-  readonly rows: number;
+  cols: number;
+  rows: number;
   readonly prompt: string;
 
   private grid: Grid;
   private historyBuffer: string[] = [];
   private historyIndex: number = -1;
   private maxHistory: number;
+  private maxScrollback: number;
 
-  private outputStartRow: number; // top row of scrollback region
-  private promptRow: number; // row where OK> prompt lives
+  private outputStartRow: number; // top row of scrollback region (legacy shim)
+  private promptRow: number; // row where OK> prompt lives (legacy shim)
   private outputRows: OutputLine[] = [];
   private typedBuffer: string = "";
   private completionPrefix: string | null = null;
   private completionIndex = 0;
   private completionCandidates: string[] = [];
+
+  // ── Stream model (Sprint 2 T2) ──────────────────────────────────
+  // Stream lines beyond the visible viewport live in `streamLines`
+  // (bounded by maxScrollback); the last `rows` of them are the viewport,
+  // shifted by `viewportOffset` (0 = pinned to the newest output).
+  private streamLines: StreamCell[][] = [];
+  private cursorRow = 0; // absolute index into streamLines
+  private cursorCol = 0;
+  private viewportOffset = 0; // lines scrolled up from the newest viewport
+  private parser = new AnsiParser();
+  private vduState: VduState = createVduState();
+  private pendingStream = "";
+  private streamHasVdu = false;
+  private parserStyle: import("./ansi").AnsiStyle = {};
+  private savedCursor: { row: number; col: number } | null = null;
+  private vduPending = false;
 
   private onCommand: CommandHandler | null = null;
   private onChange: (() => void) | null = null;
@@ -71,12 +99,15 @@ export class TerminalSurface {
     this.rows = options.rows ?? 24;
     this.prompt = options.prompt ?? "OK>";
     this.maxHistory = options.historySize ?? 100;
+    this.maxScrollback = Math.max(1, options.scrollbackSize ?? 1000);
 
     if (this.rows < 2) throw new Error("TerminalSurface rows must be >= 2");
+    if (this.cols < 1) throw new Error("TerminalSurface cols must be >= 1");
     this.promptRow = this.rows - 1;
     this.outputStartRow = 0;
 
     this.grid = createGrid(this.cols, this.rows);
+    this.ensureStreamLine(0);
     this.redraw();
   }
 
@@ -255,7 +286,325 @@ export class TerminalSurface {
     this.typedBuffer = "";
     this.historyIndex = -1;
     this.invalidateCompletion();
+    // Stream model resets too (Sprint 2 T2): fresh lines, cursor home.
+    this.streamLines = [];
+    this.cursorRow = 0;
+    this.cursorCol = 0;
+    this.viewportOffset = 0;
+    this.parser.reset();
+    resetVduState(this.vduState);
+    this.pendingStream = "";
+    this.streamHasVdu = false;
+    this.parserStyle = {};
+    this.savedCursor = null;
+    this.vduPending = false;
+    this.ensureStreamLine(0);
     this.redraw();
+  }
+
+  // ── Stream API (Sprint 2 T2) ────────────────────────────────────
+
+  /**
+   * Feed raw PTY stream bytes: cursor/wrap/CR/LF/BS/TAB, CSI cursor+erase+CUP,
+   * bounded scrollback, and the VDU 17/31 subset. Ordinary ANSI streams are
+   * never reinterpreted as VDU (see the `vduPending` note below).
+   */
+  feedStream(data: string): void {
+    const combined = this.pendingStream + data;
+    this.pendingStream = "";
+    if (combined.length === 0) return;
+    let rest = combined;
+    // VDU mode is entered only by an explicit 17/31 prefix (or a pending
+    // continuation) so ANSI control bytes (CR/LF/BS…) keep their meaning.
+    if (this.vduPending || rest.charCodeAt(0) === 17 || rest.charCodeAt(0) === 31) {
+      const consumed = this.consumeVduPrefix(rest);
+      if (consumed === null) {
+        this.pendingStream = rest;
+        this.vduPending = true;
+        return;
+      }
+      this.vduPending = false;
+      rest = consumed;
+      if (rest.length === 0) {
+        this.redrawStream();
+        this.onChange?.();
+        return;
+      }
+    }
+    for (const token of this.parser.push(rest)) {
+      if (token.kind === "text") {
+        for (const ch of token.text) this.streamPutChar(ch, token.style);
+      } else if (token.kind === "sgr") {
+        this.parserStyle = token.style;
+      } else if (token.kind === "csi") {
+        this.applyCsi(token.final, token.params);
+      } else if (token.kind === "control") {
+        this.applyControl(token.char);
+      } else if (token.kind === "esc") {
+        if (token.char === "7") {
+          this.savedCursor = { row: this.cursorRow, col: this.cursorCol };
+        } else if (token.char === "8") {
+          if (this.savedCursor) {
+            this.cursorRow = this.savedCursor.row;
+            this.cursorCol = this.savedCursor.col;
+          }
+        } else if (token.char === "c") {
+          this.reset();
+          return;
+        }
+      }
+    }
+    this.notifyStream();
+  }
+
+  /** Consume leading VDU sequences; null means "need more bytes". */
+  private consumeVduPrefix(data: string): string | null {
+    let rest = data;
+    while (rest.length > 0) {
+      const code = rest.charCodeAt(0);
+      if (code >= 32 || code === 27) break;
+      const result = consumeVdu(rest, this.vduState);
+      if (result === null) return null;
+      this.streamHasVdu = true;
+      if (code === 31 && this.vduState.tab) {
+        this.cursorRow = Math.min(
+          Math.max(0, this.streamLines.length - 1),
+          Math.max(0, this.vduState.tab.y),
+        );
+        this.cursorCol = Math.min(this.cols - 1, Math.max(0, this.vduState.tab.x));
+      }
+      rest = rest.slice(result.consumed);
+      if (rest.length === 0) return "";
+      const next = rest.charCodeAt(0);
+      if (next >= 32 || next === 27) break;
+    }
+    return rest;
+  }
+
+  private ensureStreamLine(index: number): void {
+    while (this.streamLines.length <= index) this.streamLines.push([]);
+    while (this.streamLines.length > this.maxScrollback) {
+      this.streamLines.shift();
+      this.cursorRow = Math.max(0, this.cursorRow - 1);
+    }
+  }
+
+  private blankStreamCell(): StreamCell {
+    return {
+      char: " ",
+      fg: this.parserStyle.fg ?? FG.WHITE,
+      bg: this.parserStyle.bg ?? BG.BLACK,
+      bold: this.parserStyle.bold ?? false,
+      blink: this.parserStyle.blink ?? false,
+    };
+  }
+
+  private streamPutChar(ch: string, style: import("./ansi").AnsiStyle): void {
+    this.ensureStreamLine(this.cursorRow);
+    const line = this.streamLines[this.cursorRow];
+    while (line.length <= this.cursorCol) line.push(this.blankStreamCell());
+    let fg = style.fg ?? FG.WHITE;
+    let bg = style.bg ?? BG.BLACK;
+    if (style.reverse) {
+      const t = fg;
+      fg = bg;
+      bg = t;
+    }
+    if (this.vduState.fg !== null && style.fg === undefined) fg = this.vduState.fg;
+    line[this.cursorCol] = {
+      char: ch,
+      fg,
+      bg,
+      bold: style.bold ?? false,
+      blink: style.blink ?? false,
+    };
+    this.cursorCol += 1;
+    if (this.cursorCol >= this.cols) {
+      this.cursorCol = 0;
+      this.cursorRow += 1;
+      this.ensureStreamLine(this.cursorRow);
+    }
+  }
+
+  private applyControl(ch: string): void {
+    if (ch === "\r") {
+      this.cursorCol = 0;
+    } else if (ch === "\n") {
+      this.cursorRow += 1;
+      this.ensureStreamLine(this.cursorRow);
+    } else if (ch === "\b" || ch === "\x7f") {
+      this.cursorCol = Math.max(0, this.cursorCol - 1);
+    } else if (ch === "\t") {
+      this.cursorCol = Math.min(this.cols - 1, (Math.floor(this.cursorCol / 8) + 1) * 8);
+    }
+  }
+
+  private applyCsi(final: string, params: number[]): void {
+    const n = params[0] > 0 ? params[0] : 1;
+    switch (final) {
+      case "A":
+        this.cursorRow = Math.max(0, this.cursorRow - n);
+        break;
+      case "B":
+        this.cursorRow += n;
+        this.ensureStreamLine(this.cursorRow);
+        break;
+      case "C":
+        this.cursorCol = Math.min(this.cols - 1, this.cursorCol + n);
+        break;
+      case "D":
+        this.cursorCol = Math.max(0, this.cursorCol - n);
+        break;
+      case "G":
+        this.cursorCol = Math.min(this.cols - 1, Math.max(0, n - 1));
+        break;
+      case "H":
+      case "f": {
+        const row = params[0] > 0 ? params[0] - 1 : 0;
+        const col = params[1] > 0 ? params[1] - 1 : 0;
+        this.cursorRow = Math.min(Math.max(0, this.streamLines.length - 1), Math.max(0, row));
+        this.cursorCol = Math.min(this.cols - 1, Math.max(0, col));
+        break;
+      }
+      case "J":
+        if (params[0] === 2 || params[0] === 3) {
+          this.streamLines = [];
+          this.cursorRow = 0;
+          this.cursorCol = 0;
+          this.ensureStreamLine(0);
+        } else if (params[0] === 1) {
+          this.eraseRange(0, 0, this.cursorRow, this.cursorCol);
+        } else {
+          this.eraseRange(this.cursorRow, this.cursorCol, this.streamLines.length - 1, this.cols - 1);
+        }
+        break;
+      case "K":
+        if (params[0] === 1) this.eraseRange(this.cursorRow, 0, this.cursorRow, this.cursorCol);
+        else if (params[0] === 2) this.eraseRange(this.cursorRow, 0, this.cursorRow, this.cols - 1);
+        else this.eraseRange(this.cursorRow, this.cursorCol, this.cursorRow, this.cols - 1);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private eraseRange(r1: number, c1: number, r2: number, c2: number): void {
+    for (let r = r1; r <= r2; r++) {
+      const line = this.streamLines[r];
+      if (!line) continue;
+      const from = r === r1 ? c1 : 0;
+      const to = r === r2 ? c2 : this.cols - 1;
+      for (let c = from; c <= to; c++) {
+        if (c < line.length) line[c] = this.blankStreamCell();
+      }
+    }
+  }
+
+  /** Repaint from the stream model (no legacy prompt row in stream mode). */
+  private notifyStream(): void {
+    this.redrawStream();
+    this.onChange?.();
+  }
+
+  private redrawStream(): void {
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.cols; x++) {
+        const cell = this.grid.cells.get(`${x}:${y}:0`);
+        if (cell) {
+          cell.char = " ";
+          cell.fg = FG.WHITE;
+          cell.bg = BG.BLACK;
+          cell.bold = false;
+          cell.blink = false;
+        }
+      }
+    }
+    const total = this.streamLines.length;
+    const start = Math.max(0, total - this.rows - this.viewportOffset);
+    for (let y = 0; y < this.rows; y++) {
+      const line = this.streamLines[start + y];
+      if (!line) continue;
+      for (let x = 0; x < Math.min(this.cols, line.length); x++) {
+        const src = line[x];
+        const cell = this.grid.cells.get(`${x}:${y}:0`);
+        if (cell) {
+          cell.char = src.char;
+          cell.fg = src.fg;
+          cell.bg = src.bg;
+          cell.bold = src.bold;
+          cell.blink = src.blink;
+        }
+      }
+    }
+    const cy = this.cursorRow - start;
+    if (cy >= 0 && cy < this.rows && this.cursorCol < this.cols) {
+      const cell = this.grid.cells.get(`${this.cursorCol}:${cy}:0`);
+      if (cell && cell.char === " ") {
+        cell.char = "_";
+        cell.fg = FG.GREEN;
+        cell.bg = FG.GREEN;
+      }
+    }
+  }
+
+  /** Scroll the viewport up into scrollback by `lines` (clamped). */
+  scrollUp(lines = 1): void {
+    const maxOffset = Math.max(0, this.streamLines.length - this.rows);
+    this.viewportOffset = Math.min(maxOffset, this.viewportOffset + Math.max(0, lines));
+    this.redrawStream();
+    this.onChange?.();
+  }
+
+  /** Scroll the viewport down toward the newest output by `lines` (clamped). */
+  scrollDown(lines = 1): void {
+    this.viewportOffset = Math.max(0, this.viewportOffset - Math.max(0, lines));
+    this.redrawStream();
+    this.onChange?.();
+  }
+
+  /** True when the viewport is pinned to the newest output. */
+  isAtBottom(): boolean {
+    return this.viewportOffset === 0;
+  }
+
+  /** Number of retained stream lines (scrollback + viewport). */
+  scrollbackCount(): number {
+    return this.streamLines.length;
+  }
+
+  /** Plain-text rendering of the visible viewport (golden-fixture helper). */
+  renderText(): string {
+    const lines: string[] = [];
+    for (let y = 0; y < this.rows; y++) {
+      let row = "";
+      for (let x = 0; x < this.cols; x++) {
+        row += this.grid.cells.get(`${x}:${y}:0`)?.char ?? " ";
+      }
+      lines.push(row.replace(/\s+$/, ""));
+    }
+    return lines.join("\n");
+  }
+
+  /**
+   * Resize the surface, preserving stream content (clamped to the new size).
+   * Legacy prompt-row bookkeeping follows the new row count.
+   */
+  resize(cols: number, rows: number): void {
+    const nextCols = Math.max(1, Math.floor(cols));
+    const nextRows = Math.max(2, Math.floor(rows));
+    this.cols = nextCols;
+    this.rows = nextRows;
+    this.promptRow = nextRows - 1;
+    this.grid = createGrid(nextCols, nextRows);
+    // Clamp stream lines/cursor into the new geometry (content preserved).
+    for (const line of this.streamLines) {
+      if (line.length > nextCols) line.length = nextCols;
+    }
+    this.cursorCol = Math.min(this.cursorCol, Math.max(0, nextCols - 1));
+    const maxOffset = Math.max(0, this.streamLines.length - nextRows);
+    this.viewportOffset = Math.min(this.viewportOffset, maxOffset);
+    this.redrawStream();
+    this.onChange?.();
   }
 
   // ── internal ────────────────────────────────────────────────────

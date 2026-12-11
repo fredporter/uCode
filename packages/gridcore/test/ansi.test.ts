@@ -45,3 +45,30 @@ describe("ansi parsing", () => {
     expect(stripAnsi("A\x1b[2J\x1b[H B")).toBe("A B");
   });
 });
+
+describe("AnsiParser (stateful, chunk-split tolerant)", () => {
+  it("buffers a split CSI across pushes and applies SGR once complete", async () => {
+    const { AnsiParser } = await import("../src/terminal/ansi");
+    const parser = new AnsiParser();
+    expect(parser.push("\x1b[3")).toEqual([]);
+    const tokens = parser.push("1mRED");
+    expect(tokens.some((t) => t.kind === "sgr")).toBe(true);
+    expect(parser.getStyle()).toEqual({ fg: 1 });
+  });
+
+  it("buffers a lone ESC until the next byte arrives", async () => {
+    const { AnsiParser } = await import("../src/terminal/ansi");
+    const parser = new AnsiParser();
+    expect(parser.push("A\x1b").map((t) => t.kind)).toEqual(["text"]);
+    const tokens = parser.push("[31mB");
+    expect(tokens.map((t) => t.kind)).toContain("sgr");
+  });
+
+  it("keeps colour across chunks without a new sequence", async () => {
+    const { AnsiParser } = await import("../src/terminal/ansi");
+    const parser = new AnsiParser();
+    parser.push("\x1b[32mG");
+    const tokens = parser.push("REEN");
+    expect(tokens[0]).toMatchObject({ kind: "text", text: "REEN", style: { fg: 2 } });
+  });
+});

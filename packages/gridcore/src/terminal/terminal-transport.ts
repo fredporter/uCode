@@ -1,0 +1,198 @@
+// Raw-stream WebSocket transport for the unified PTY (Sprint 2 T3).
+//
+// Frozen protocol (plan T3):
+//   client -> server: {type:"input",data} (raw, incl. \r and escape keys),
+//                     {type:"resize",cols,rows}, {type:"stop"}, {type:"restart"}
+//   server -> client: {type:"ready",sessionId,resumed,replayed,cols,rows},
+//                     {type:"output",data}, {type:"error",message}
+// The session id is supplied by the host for reconnect; the transport never
+// invents storage. RuntimeBridge.connectWebSocket is left alone.
+
+export type TerminalConnectionState =
+  | "closed"
+  | "connecting"
+  | "ready"
+  | "stopped"
+  | "error";
+
+export interface TerminalReadyMessage {
+  type: "ready";
+  sessionId?: string;
+  resumed?: boolean;
+  replayed?: boolean;
+  cols?: number;
+  rows?: number;
+  basicAvailable?: boolean;
+  runtime?: string;
+  [key: string]: unknown;
+}
+
+export interface TerminalOutputMessage {
+  type: "output";
+  data?: string;
+  [key: string]: unknown;
+}
+
+export interface TerminalErrorMessage {
+  type: "error";
+  message?: string;
+  [key: string]: unknown;
+}
+
+export type TerminalServerMessage =
+  | TerminalReadyMessage
+  | TerminalOutputMessage
+  | TerminalErrorMessage
+  | { type: string; [key: string]: unknown };
+
+export interface TerminalTransportHandlers {
+  onOutput?: (data: string) => void;
+  onReady?: (message: TerminalReadyMessage) => void;
+  onError?: (message: string) => void;
+  onStateChange?: (state: TerminalConnectionState) => void;
+}
+
+/** Minimal structural WebSocket surface (satisfied by the browser WebSocket). */
+export interface TerminalSocketLike {
+  send(data: string): void;
+  close(code?: number, reason?: string): void;
+  onopen: ((event: unknown) => void) | null;
+  onmessage: ((event: { data: unknown }) => void) | null;
+  onclose: ((event: { code?: number; reason?: string }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+}
+
+export type TerminalSocketFactory = (url: string) => TerminalSocketLike;
+
+export interface TerminalTransportOptions {
+  url: string;
+  sessionId?: string;
+  cols?: number;
+  rows?: number;
+  socketFactory?: TerminalSocketFactory;
+  handlers?: TerminalTransportHandlers;
+}
+
+function defaultSocketFactory(url: string): TerminalSocketLike {
+  const ctor = (globalThis as { WebSocket?: unknown }).WebSocket as
+    | (new (u: string) => TerminalSocketLike)
+    | undefined;
+  if (!ctor) throw new Error("WebSocket is not available in this environment");
+  return new ctor(url);
+}
+
+export class TerminalTransport {
+  private socket: TerminalSocketLike | null = null;
+  private state: TerminalConnectionState = "closed";
+  private handlers: TerminalTransportHandlers;
+  private socketFactory: TerminalSocketFactory;
+  private url: string;
+  private sessionId: string | undefined;
+  private cols: number;
+  private rows: number;
+  private stopped = false;
+
+  constructor(options: TerminalTransportOptions) {
+    this.url = options.url;
+    this.sessionId = options.sessionId;
+    this.cols = options.cols ?? 48;
+    this.rows = options.rows ?? 27;
+    this.socketFactory = options.socketFactory ?? defaultSocketFactory;
+    this.handlers = options.handlers ?? {};
+  }
+
+  getState(): TerminalConnectionState { return this.state; }
+  getSessionId(): string | undefined { return this.sessionId; }
+
+  private connectUrl(): string {
+    if (!this.sessionId) return this.url;
+    const hashAt = this.url.indexOf("#");
+    const base = hashAt >= 0 ? this.url.slice(0, hashAt) : this.url;
+    const fragment = hashAt >= 0 ? this.url.slice(hashAt) : "";
+    const qAt = base.indexOf("?");
+    const path = qAt >= 0 ? base.slice(0, qAt) : base;
+    const query = qAt >= 0 ? base.slice(qAt + 1) : "";
+    const kept = query.split("&").filter((p) => p && !p.startsWith("session=") && !p.startsWith("cols=") && !p.startsWith("rows="));
+    kept.push(`session=${encodeURIComponent(this.sessionId)}`, `cols=${this.cols}`, `rows=${this.rows}`);
+    return `${path}?${kept.join("&")}${fragment}`;
+  }
+
+  private setState(state: TerminalConnectionState): void {
+    this.state = state;
+    this.handlers.onStateChange?.(state);
+  }
+
+  connect(): void {
+    if (this.socket && this.state !== "closed" && this.state !== "error") return;
+    this.stopped = false;
+    this.setState("connecting");
+    const socket = this.socketFactory(this.connectUrl());
+    this.socket = socket;
+    socket.onopen = () => {};
+    socket.onmessage = (event) => this.handleMessage(event.data);
+    socket.onclose = () => {
+      if (this.stopped) this.setState("stopped");
+      else if (this.state !== "error") this.setState("closed");
+      this.socket = null;
+    };
+    socket.onerror = () => {
+      this.setState("error");
+      this.handlers.onError?.("Terminal connection error");
+    };
+  }
+
+  private handleMessage(raw: unknown): void {
+    let message: TerminalServerMessage;
+    try { message = JSON.parse(String(raw)) as TerminalServerMessage; }
+    catch { this.handlers.onError?.("Invalid terminal message"); return; }
+    if (message.type === "ready") {
+      const ready = message as TerminalReadyMessage;
+      if (typeof ready.sessionId === "string" && ready.sessionId) this.sessionId = ready.sessionId;
+      if (typeof ready.cols === "number") this.cols = ready.cols;
+      if (typeof ready.rows === "number") this.rows = ready.rows;
+      this.setState("ready");
+      this.handlers.onReady?.(ready);
+    } else if (message.type === "output") {
+      const data = (message as TerminalOutputMessage).data;
+      if (typeof data === "string") this.handlers.onOutput?.(data);
+    } else if (message.type === "error") {
+      const text = (message as TerminalErrorMessage).message ?? "Terminal error";
+      this.handlers.onError?.(String(text));
+    }
+  }
+
+  private send(payload: Record<string, unknown>): boolean {
+    if (!this.socket || this.state !== "ready") return false;
+    this.socket.send(JSON.stringify(payload));
+    return true;
+  }
+
+  input(data: string): boolean {
+    if (!data) return false;
+    return this.send({ type: "input", data });
+  }
+
+  resize(cols: number, rows: number): boolean {
+    this.cols = cols;
+    this.rows = rows;
+    return this.send({ type: "resize", cols, rows });
+  }
+
+  stop(): void {
+    if (this.socket && this.state === "ready") this.socket.send(JSON.stringify({ type: "stop" }));
+    this.stopped = true;
+    this.socket?.close(1000, "Terminal stopped");
+    this.socket = null;
+    this.setState("stopped");
+  }
+
+  restart(): boolean { return this.send({ type: "restart" }); }
+
+  disconnect(): void {
+    this.socket?.close(1000, "Terminal transport closed");
+    this.socket = null;
+    if (this.state === "ready" || this.state === "connecting") this.setState("closed");
+  }
+
+  reconnect(): void { this.disconnect(); this.connect(); }
+}
