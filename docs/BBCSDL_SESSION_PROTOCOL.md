@@ -44,9 +44,14 @@ interpreter, runs in a PTY, accepts immediate commands, and emits VT100/VDU
 text. `engine: "sdl"` is used for graphics, sound, sprites, BOBs, and games;
 its canonical output will be `frame` or semantic VDU state rather than stdout.
 
-`program` is a catalogue/capsule program reference or an approved path already
-resolved by the host. Raw arbitrary host paths are not accepted from remote
-clients.
+`program` is a catalogue/capsule program reference or a path inside a
+host-trusted allowlist root. Raw arbitrary host paths are not accepted:
+the SDL and Console sessions resolve `program` against constructor-injected
+roots (default: the repository `programs/` tree; capsule sessions use the
+repository root and a catalogue `titleId` only). Paths outside every root —
+including traversal and absolute paths elsewhere — are rejected as
+`invalid_message`. `cols`/`rows`, when present, must be integers 1–512
+(booleans rejected), matching the Terminal route.
 
 ### Input
 
@@ -166,6 +171,21 @@ portable compatibility contract. Likewise, BBCSDL is an SDL application: text
 stdout is optional diagnostic output, not the canonical 40x25 display. A frame
 or VDU-state adapter is required before visual runtime compatibility is marked
 complete.
+
+### Sprint 1 checkpoint (2026-12-11, bounded pass S3)
+
+The real-engine acceptance fixture is
+`runtimes/basic/tests/fixtures/smoke-session.bbc`: it writes
+`UCODE_BBCSDL_SMOKE_OK` to a cwd-relative marker file and `QUIT`s, so no
+host path is hard-coded. `tests/test_sdl_runtime_integration.py` drives it
+through `ucode-session/1` (opt-in via `UCODE_TEST_DEPOT_BASICSDL=1`). Until
+Depot carries a pinned `bbcbasic-sdl-native-<profile>` plus
+`bbcbasic-sdl-basrun` (packaging decision D2), that test records as
+**skipped/blocked with the missing artifact named** — fake-engine lifecycle
+evidence (`tests/test_sdl_session_lifecycle.py`) proves orchestration only,
+never BBCSDL language compatibility. SDL `status()` reports
+`engine: "sdl"`, `libraryDir`, and `returncode`; frame/pointer/touch/
+controller/resize capabilities remain `false` pending the frame bridge.
 
 ## Capsule implementation checkpoint (2026-08-30)
 

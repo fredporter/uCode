@@ -84,15 +84,24 @@ Teletext, capsule, LENS, SKIN, control, and `.uvox`.
 
 **Goal:** Run real BBC BASIC through a stable uCode session.
 
-**Status (2026-08-26):** In progress. Canonical engine discovery, process
-lifecycle, `ucode-session/1`, host WebSocket registration, BBC BASIC Console
-PTY support, and the Terminal runtime selector are implemented with fixture
-coverage. A signed macOS
-BBCBasic distribution has been located and launches. Its `.bbc` libraries are
-tokenised, while existing uCode sources are plain text; the source-loading
-adapter is now explicit for SDL and Console Mode can load both formats through
-its immediate-mode `LOAD`. Packaging a pinned console executable and the SDL
-frame/input bridge remain before this sprint can close.
+**Status (2026-12-11, Sprint 1 bounded pass S1–S6):** In progress — the
+orchestration half is closed; the SDL-visual half remains open. Canonical
+engine discovery (manifest + size + SHA-256 verified, Console pinned),
+`ucode-session/1` lifecycle, BBC BASIC Console PTY support, and the
+source-loading adapter (text via verified `basrun`, tokenised direct) are
+implemented with fixture coverage. This pass adds: constructor-injected
+program-path allowlist + 1–512 dimension validation for SDL/Console
+sessions; `BBCSDLProcessSession` lifecycle completion proven with a fake
+engine through `ucode-session/1` (startup/stop timeouts, broken-pipe error
+state, `engine:"sdl"` in status, idempotent stop, reader cleanup); the
+library-mount contract (`cwd`/`UCODE_BBCLIB` + `libraryDir` status,
+`requiresLibraries` gating); retirement of the obsolete mock
+`/api/bbcsdl/*` bridge routes (410 Gone); and the orphan smoke fixture wired
+as an opt-in real-engine test. **Blocked on Depot packaging (D2):** no
+`bbcbasic-sdl-native-<profile>` or `bbcbasic-sdl-basrun` artifact exists yet,
+so the real-engine marker test is recorded as skipped, not passed. SDL
+frame/grid/audio capture and native pointer/touch/controller/resize remain
+deferred (capabilities honestly `false`) to the frame-bridge work.
 
 - Remove obsolete uCode1 bridge paths and correct engine discovery.
 - Define `shell` and `bbcsdl` session protocols.

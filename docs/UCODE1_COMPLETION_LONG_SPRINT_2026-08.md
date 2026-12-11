@@ -57,11 +57,21 @@ These results are a baseline, not the final release gate.
 **Priority:** P0; begins immediately and may run alongside UI curation.
 
 - [ ] Pin and package BBC BASIC Console executables for each supported host.
-- [ ] Verify engine discovery without developer-only paths or environment
-      configuration.
+- [x] Verify engine discovery without developer-only paths or environment
+      configuration. *(Sprint 1 S1-S2, 2026-12-11: Depot manifest/size/SHA-256
+      verification, Console pinned; client `program` paths allowlisted to
+      host-injected roots — `tests/test_sdl_session_lifecycle.py`,
+      `tests/test_session_runtime.py`.)*
 - [ ] Run immediate commands and plain-text and tokenised `.bbc` programs.
+      *(Console immediate `LOAD`+`RUN` for both formats landed earlier; SDL
+      format adapter tested with fake engine. Real-engine marker run remains
+      blocked on Depot SDL+`basrun` packaging (D2) — opt-in test
+      `tests/test_sdl_runtime_integration.py` records skipped until then.)*
 - [ ] Mount the supported BBCSDL library set and publish its compatibility
-      boundary.
+      boundary. *(Code-side contract landed (S4): Depot bundle resolution,
+      `cwd`/`UCODE_BBCLIB` mount, `libraryDir` status, `requiresLibraries`
+      gating, boundary in `runtimes/basic/bbcsdl/README.md`. No pinned bundle
+      in Depot yet — checkbox closes only when D2 packaging lands.)*
 - [ ] Complete the SDL frame/display bridge.
 - [ ] Forward keyboard, IME, paste, pointer, touch-equivalent, controller, and
       resize events through `ucode-session/1`.
