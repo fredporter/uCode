@@ -1,14 +1,26 @@
 # uCode Runtime Specification — BBC BASIC for SDL 2.0
 
-## Terminal Local input
+## Terminal (Sprint 2 — one unified PTY)
 
-Select **Local input** in uCore's uCode Terminal. This is the default and uses the Python runtime already supplied with uCode. When the local uCore service is running, this mode works offline without Ollama, a BBC BASIC binary or a PTY.
+There is no Local/BBC selector. The Terminal route `/api/terminal/runtime/ws`
+presents **one unified PTY**: a real host shell where shell commands run at
+the prompt and `basic` / `bbcbasic` enter the Depot-verified BBC BASIC
+Console in-process, with `QUIT` returning to the shell. A missing Console
+engine degrades `basic()` to a 127 stub message; the shell still works.
 
-Enter a line and press Return. `help` lists examples. `calculate (6 + 1) * 6` prints `42`. `is 42 >= 40?` prints `Yes`. `PRINT "Hello"`, `count words in a short line`, `uppercase this text` and `echo this text` handle common text input. Backspace edits the current line and Ctrl+C clears it. A line is limited to 512 characters. Replies and input live in the connection.
+The client forwards raw bytes (the shell owns echo, editing and history) and
+renders a stream: scrollback (1000 lines), ANSI/VDU subset, ResizeObserver
+winsize. Connection state, reconnect (same host-supplied session id), clear,
+run, stop and restart are widget controls. The session outlives the
+transport; reconnecting replays the server backlog (120k chars).
 
-To follow a BASIC lesson, select **BBC BASIC** in Terminal and enter `PRINT 6*7`. This mode requires a compatible BBC BASIC Console installation. The active uDOS profile's offline explanation preference also applies to Local input when a new connection opens.
-
-Host contract: `/api/terminal/runtime/ws?mode=local` uses the portable line transport. The existing route without a mode uses BBC BASIC; software launches use the versioned uCode session route. The local rule set has text, arithmetic and comparison capabilities. Workflow and Skill execution are owned by uFlow and uCore.
+`?mode=local` remains the offline line transport for hosts without a PTY
+(`ucode_runtime/offline_terminal.py`): enter a line and press Return.
+`help` lists examples; `calculate (6 + 1) * 6` prints `42`. Software launches
+use the versioned `ucode-session/1` route (`BBCSDL_SESSION_PROTOCOL.md`);
+`session:"shell"` on that route still declines ("uses another route") — the
+unified shell PTY belongs on the terminal route. Workflow and Skill
+execution are owned by uFlow and uCore.
 
 
 **Status:** Active runtime baseline; architecture naming superseded by

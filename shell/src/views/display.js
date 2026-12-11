@@ -12,7 +12,7 @@ export function createDisplayView() {
     </header>
     <div class="view__panel">
       <div class="view__host" id="display-host"></div>
-      <p class="view__keys">Terminal: type <kbd>HELP</kbd>, <kbd>CEEFAX</kbd>,
+      <p class="view__keys">Terminal: one unified PTY — type shell commands, or <kbd>basic</kbd> / <kbd>bbcbasic</kbd> for BBC BASIC (<kbd>QUIT</kbd> returns). Local mode: <kbd>HELP</kbd>, <kbd>CEEFAX</kbd>,
       <kbd>GRID SET 10 10 X</kbd>. Teletext: number keys 0-9, <kbd>ESC</kbd> back.</p>
     </div>`;
 

@@ -131,6 +131,30 @@ Terminal must receive that evidence through `ucode-session/1`.
 - Align ANSI/VDU handling with canonical uCode terminal primitives.
 - Add terminal WebSocket and visual regression coverage.
 
+**Decisions frozen (Sprint 2 T0):** D1-A raw stream everywhere,
+`PromptOwnership` retained only when the client declares BBC-prompt state via
+the `mode` message; D2 trusted-localhost shell-first route
+`/api/terminal/runtime/ws` (reverses the old close-1008 policy deliberately);
+D3 default surface 48x27 exact square 16:9 (backend 40x25 pre-resize winsize,
+observer-driven resize); D4 darwin-arm64 engine pinned, 127 stub elsewhere;
+D5 Run=start/connect, Restart=stop+fresh process under the same session id
+(backlog discarded), Clear=local view only, host-supplied session id;
+D6 grid-snapshot goldens now, Playwright deferred to F5/uCore;
+D7 VDU subset = 17 (colour) + 31 (TAB) + safe skip with correct arities;
+D8 scrollback 1000 lines, server backlog 120k chars, WS cap 16384 bytes.
+
+**Implementation checkpoint (2026-12-11, T1-T6):** C1 server unification
+(shell-first unified PTY, restart, engine-missing 127-stub degradation,
+inbound cap; real-engine tests skip-if-unresolved) → C2 gridcore stream
+surface + stateful ANSI parser + VDU subset + raw WS transport → C3
+widget keyboard/paste/IME/controls/state + TabHost 48x27 wiring → C4 CI
+terminal-tests job, golden grid-snapshots, probe
+shell→`basic`→`QUIT`→shell sequence, specs updated. `ucode-session/1`
+unchanged (`session:"shell"` still declines). Remaining Sprint 2 scope is
+the deferred list in the plan (Playwright matrix, SDL frame bridge, full
+VDU semantics, uCore host mounting) — all outside this snapshot.
+
+
 ## Sprint 3 — Modern Teletext reader and graphics
 
 **Goal:** Complete the 74x25, 16:9 reading-register vault experience.

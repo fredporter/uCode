@@ -61,3 +61,15 @@ jobs:
         run: python -m pip install pytest
       - name: Run documentation drift guard tests
         run: python -m pytest tests/test_docs_drift.py -q
+
+  terminal-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install terminal test dependencies
+        run: python -m pip install aiohttp pytest
+      - name: Run Python terminal subset (fake-engine; real-engine tests skip)
+        run: python -m pytest tests/test_terminal_runtime.py tests/test_interpreter_session.py tests/test_prompt_ownership.py tests/test_session_runtime.py -q

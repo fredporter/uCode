@@ -57,12 +57,12 @@
 <div id="app"></div>
 
 <div class="help-text">
-  <strong>Tabs:</strong> <code>terminal</code> (OK prompt) |
+  <strong>Tabs:</strong> <code>terminal</code> (48x27 square 16:9; unified shell PTY when a WebSocket URL is configured, local mock otherwise) |
   <code>teletext</code> (CEEFAX reader) |
   <code>pixel</code> (24x24 pixel editor) |
   <code>grid</code> (character editor) |
   <code>layer</code> (layer stack)<br>
-  <strong>Terminal:</strong> type <code>HELP</code>, <code>CEEFAX</code> (switches to Teletext), <code>GRID SET 10 10 X</code>, <code>WORLD LIST</code>.<br>
+  <strong>Terminal:</strong> at the shell prompt run <code>basic</code> / <code>bbcbasic</code> to enter BBC BASIC (QUIT returns to the shell); in local mode type <code>HELP</code>, <code>CEEFAX</code>, <code>GRID SET 10 10 X</code>. PageUp/PageDown scroll the scrollback. No manual Local/BBC mode switch.<br>
   <strong>Teletext:</strong> number keys <code>0-9</code> navigate pages, <code>ESC</code> or <code>B</code> go back.<br>
   <strong>Pixel:</strong> paint / erase / fill, frame add/duplicate/delete, onion skin, ▶ Play, zoom + gridlines; glyph panel sends deterministic bitmaps to Pixel.<br>
   <strong>Grid:</strong> place / erase / line / fill / select-drag, copy/cut/paste, text entry, zoom + gridlines.<br>

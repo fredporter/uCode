@@ -200,3 +200,16 @@ clients receive program output rather than terminal-protocol chatter. The
 `basic-lab` fixture verifies start, mixed touch/keyboard input, text output,
 status and stop over the real WebSocket. Snapshot/restore and native pointer
 state remain later lifecycle capabilities.
+
+## Terminal route note (Sprint 2)
+
+The unified shell-first PTY (shell commands plus `basic`/`bbcbasic` entering
+BBC BASIC Console in-process, `QUIT` returning to the shell) is served on the
+Terminal route `/api/terminal/runtime/ws` with the raw-stream protocol
+(`{type:"input",data}` / `{type:"ready",sessionId,resumed,replayed,cols,rows}` /
+`{type:"output",data}` / stop / restart). It is **not** a `ucode-session/1`
+session: `session:"shell"` here still returns `unsupported_session`
+("uses another route"), and this contract is unchanged. Host verbs
+(`LIBRARY.*`, `TELETEXT.OPEN`, `SONIC`) remain BBC-prompt / local-surface /
+capsule behaviour via `PromptOwnership` on the terminal route when the client
+declares BBC-prompt state.
