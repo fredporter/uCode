@@ -52,3 +52,16 @@ def test_home_paths_catches_absolute(tmp_path):
     problems = guard.check_home_paths(tmp_path)
     assert problems, "an absolute home path in an active doc must be reported"
     assert any("ACTIVE.md" in problem for problem in problems)
+
+
+def test_historical_classification_covers_sprint0_closeout_additions():
+    # Subtask 1 of the Sprint 0 closeout bannered these pre-lattice docs;
+    # the guard must keep treating them as historical.
+    for rel in (
+        "spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md",
+        "spatial/UDOS_UCELL_VOXEL_MAPPING_v1.md",
+        "gridcore/12_v2_render_theme_and_gui_pipeline.md",
+        "gridcore/TERMINAL_BACKEND_UNIFICATION_PLAN.md",
+    ):
+        assert guard.is_historical(rel), f"{rel} must stay classified historical"
+    assert not guard.is_historical("UCODE_ARCHITECTURE.md")

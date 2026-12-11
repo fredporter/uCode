@@ -30,6 +30,56 @@ handoff remain gated by that freeze.
 **Exit:** active docs have one meaning for uCode 1, uCode 2, lattice, AMOS,
 Teletext, capsule, LENS, SKIN, control, and `.uvox`.
 
+**Exit checkpoint (2026-12-11):** Sprint 0 exit can be ticked term-by-term.
+
+- `UCODE_ARCHITECTURE.md` **v1.0 LOCKED (2026-08-20)** is the single source of
+  truth: two generations only (uCode 1 = product "uCode"; uCode 2 =
+  experimental spatial), lattice-first GridCore (lattice → dot → cell
+  register; square 2x2 / reading 3x5), 9 non-regression statements, and the
+  `control -> capsule -> runtime events/state -> LENS -> GridCore -> SKIN`
+  boundary. No Sprint 0 edit amended the locked body.
+- `SOFTWARE_LIBRARY_CAPSULE_SPEC.md` **v0.2 (2026-08-30)** is the Software
+  Library / Runtime Capsule contract (`ucode-library/1`, `ucode-capsule/1`,
+  `ucode-lens/1`, `ucode-skin/1`), reconciling SKIN/LENS shape.
+- Guard: `scripts/check_docs_drift.py` rules **R1–R6** (index links,
+  coverage, architecture vocabulary, non-regression bullets kept,
+  generation tokens, home paths). Exit terms verified green locally:
+  `check_docs_drift.py → OK`; `tests/test_docs_drift.py` — 5 passed (repo
+  clean, 3 negative controls, `is_historical()` closeout test). CI
+  `docs-drift` job runs both the script and the tests. CI repair: run
+  `154a9c1` failure `48334177792` was the macOS-generated lockfile missing
+  Linux rollup optionals; fix commit `b35e0a1` (lockfile only, CI yaml
+  untouched) → green run `48562890332` (build-and-test 20/22, docs-drift,
+  connector-tests).
+- Historical (guard `HISTORICAL` + `SUPERSEDED` banners pointing at the
+  architecture): `UCODE_SPRINT0_BASELINE_2026-11-28.md`,
+  `spatial/GRID_ALGEBRA_ARCHITECTURE.md`, `spatial/GRIDUI_SPEC.md`,
+  `spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md`,
+  `spatial/UDOS_UCELL_VOXEL_MAPPING_v1.md`,
+  `gridcore/GRID_ALGEBRA_COLUMN_SPECS_DRAFT_2026-07-01.md`,
+  `gridcore/TERMINAL_TELETEXT_GRID_WORK_TAG.md`,
+  `gridcore/12_v2_render_theme_and_gui_pipeline.md`,
+  `gridcore/TERMINAL_BACKEND_UNIFICATION_PLAN.md`, plus `archive/`.
+  `spatial/grid-spatial-event-model-candidate.md` stays active-as-candidate
+  (not yet roadmapped, defines no contract).
+- Manual aligned: MODE 7 40x25 = authentic compatibility view, modern
+  reader default 74x25 reading register; chapter 4 lattice-first;
+  chapter 5 `capsule.yaml` illustrative with canonical spec pointer;
+  monolith targeted qualifiers + pointer to `docs/manual/` chapters.
+- Minecraft/uCode 2 wording: datapacks are a **Sprint 11** target fed by
+  frozen `uvox/2`, never direct BASIC translation; in-repo `uCode2/` is
+  prototype/reference until Sprint 11.
+- Deferred (explicitly out of Sprint 0): `uvox/2` freeze → Sprint 4;
+  Minecraft correctness + `uCode2/RESET_AND_RESCAFFOLD_PLAN.md` creation →
+  Sprint 11; SKIN/LENS productisation → Sprint 10; code-level `ucode3`
+  lane in `runtimes/basic/core_py/snack_container/manifest.py` and legacy
+  `runtimes/amos/ucode2/` package → follow-up cards (persisted manifest
+  vocabulary needs a migration story); guard R7 affirmative-claim scanner
+  and full-subdirectory index coverage → hardening follow-up; full manual
+  rewrite → manual-enhancement work; uCore-side baseline items → Sprint 1
+  series. Sprint 0 touched docs/CI only — no `packages/` source, hence no
+  seed-asset change.
+
 ## Sprint 1 — BBCSDL runtime proof
 
 **Goal:** Run real BBC BASIC through a stable uCode session.

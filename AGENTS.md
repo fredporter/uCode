@@ -23,6 +23,8 @@ Read it first; it wins where this file is silent.
 
 ## Verify before pushing
 
+    cd /Users/fredbook/Code/uCode && python3 scripts/check_docs_drift.py
+    cd /Users/fredbook/Code/uCode && python3 -m pytest tests/test_docs_drift.py -q
     cd packages/gridcore && npx tsc --noEmit
     cd packages/gridcore && npx vitest run
     cd /Users/fredbook/Code/uCode && npm test

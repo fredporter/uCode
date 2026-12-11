@@ -164,4 +164,4 @@ Historical documents preserved for reference. Not actively maintained.
 
 ---
 
-_Index updated 2026-12-09 — non-regression drift guard added; active docs now carry one meaning for the two uCode generations_
+_Index updated 2026-12-11 — Sprint 0 closeout: pre-lattice spatial/gridcore docs marked historical; active docs now carry one meaning for the two uCode generations_

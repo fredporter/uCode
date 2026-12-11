@@ -15,6 +15,13 @@ changes_2026_12_10_display_sprint_crosswalk:
   - "Docs: README index row for GRIDCORE_DISPLAY_SPRINTS.md names the successor sequences"
   - "Docs-only round: no code change (packages/gridcore untouched); canonical attribute names blink/dh remain unchanged"
 
+changes_2026_12_11_sprint0_closeout:
+  - "Sprint 0 closeout (subtask 1): pre-lattice spatial/gridcore docs bannered SUPERSEDED (2026-12-11) and added to the drift-guard HISTORICAL set; spatial event model confirmed active-as-candidate; docs/README.md labels/index completed (TERMINAL_BACKEND_UNIFICATION_PLAN was unindexed)"
+  - "Sprint 0 closeout (subtasks 2-3): manual aligned — MODE 7 40x25 qualified as authentic compatibility view (modern reader 74x25 reading register), chapter 4 lattice/dot/register framing, chapter 5 capsule.yaml illustrative with canonical SOFTWARE_LIBRARY_CAPSULE_SPEC.md pointer; monolith pointer banner + targeted qualifiers; README + Delivery Sprint 11 wording: Minecraft datapacks are a Sprint 11 target fed by frozen uvox/2, in-repo uCode2/ is prototype/reference until Sprint 11. No LOCKED architecture body change, no code moves"
+  - "Sprint 0 closeout (subtask 4): CI docs-drift job now runs the guard tests (pytest tests/test_docs_drift.py) alongside the script; AGENTS.md Verify list gains both drift commands; is_historical() unit test covers the closeout additions"
+  - "Sprint 0 closeout (subtask 5): Delivery Sprint 0 exit checkpoint recorded (architecture v1.0 + spec v0.2, R1-R6, CI runs 48334177792 fail -> b35e0a1 lockfile fix -> 48562890332 green, historical list, deferred list). Subtask 0 lockfile fix itself landed earlier in b35e0a1"
+  - "Verification: check_docs_drift.py OK; test_docs_drift.py 5 passed; connector/software-library/capsule python suites green; npm test green (gridcore 359, viewport-renderer 15, gridsmith 76, uCode2 14). Docs/CI only — no packages/ source or seed changes"
+
 changes_2026_12_09_sprint0_drift_guard:
   - "Sprint 0 drift guard: scripts/check_docs_drift.py (six non-regression rules) and tests/test_docs_drift.py with negative controls"
   - "Docs aligned to one meaning for uCode 1 / uCode 2: manual, mapping spec and superseded drafts fixed; documentation index completed"
