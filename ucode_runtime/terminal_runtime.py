@@ -25,6 +25,9 @@ DEFAULT_COLS = 40
 DEFAULT_ROWS = 25
 DEFAULT_SHELL = os.environ.get("SHELL", "/bin/zsh")
 REPO_ROOT = Path(__file__).resolve().parents[1]
+# Matches offline_terminal's cap; the terminal route forwards raw bytes, so an
+# oversized message is rejected by aiohttp before it reaches the handler.
+MAX_WS_MESSAGE_SIZE = 16_384
 
 
 def resolve_terminal_basic_command(env: dict[str, str] | None = None) -> Path | None:
@@ -189,23 +192,30 @@ async def _send_terminal_output(
 
 
 async def handle_terminal_runtime_ws(request: web.Request) -> web.WebSocketResponse:
-    """Attach one browser transport to the persistent interpreter session.
+    """Attach one browser transport to the persistent shell-first PTY session.
 
-    The interpreter outlives the transport: a refresh, tab switch or network
-    transition detaches the socket while the console keeps the user's program.
-    Reconnecting with the same ``session`` id re-attaches and replays backlog.
+    The session is a real host shell; ``basic`` / ``bbcbasic`` enter the
+    Depot-verified BBC BASIC Console in the same PTY and ``QUIT`` returns to
+    the shell. A missing engine degrades to the shell's ``basic()`` 127 stub
+    instead of refusing the socket. The PTY outlives the transport: a refresh,
+    tab switch or network transition detaches the socket while the shell keeps
+    its state. Reconnecting with the same ``session`` id re-attaches and
+    replays backlog.
+
+    Raw-stream is the default (decision D1-A): the shell and the Console own
+    their own echo, editing and history, so bytes are forwarded literally.
+    ``PromptOwnership`` interception is retained untouched, but only engages
+    when the client declares BBC-prompt state via a ``mode`` message.
     """
-    ws = web.WebSocketResponse(heartbeat=20)
+    ws = web.WebSocketResponse(heartbeat=20, max_msg_size=MAX_WS_MESSAGE_SIZE)
     await ws.prepare(request)
 
     # Deferred import: interpreter_session builds on this module's PTY session.
     from .interpreter_session import interpreter_sessions, is_valid_session_id, new_session_id
 
-    basic = resolve_terminal_basic_command()
-    if basic is None:
-        await ws.send_json({"type": "error", "message": "uCode language runtime is not installed. Install BBC BASIC Console in Server; Terminal will not fall back to a host shell."})
-        await ws.close(code=1008, message=b"uCode runtime unavailable")
-        return ws
+    # Report engine availability without gating the socket: the shell starts
+    # either way and its basic() function is the stub when the engine is absent.
+    engine_available = resolve_terminal_basic_command() is not None
 
     requested = request.query.get("session", "")
     session_id = requested if is_valid_session_id(requested) else new_session_id()
@@ -214,39 +224,81 @@ async def handle_terminal_runtime_ws(request: web.Request) -> web.WebSocketRespo
 
     try:
         session, resumed = await interpreter_sessions.acquire(
-            session_id, [str(basic)], cols=cols, rows=rows, startup_input="*LOWERCASE ON\r"
+            session_id, [], cols=cols, rows=rows
         )
     except OSError:
-        await ws.send_json({"type": "error", "message": "The installed uCode runtime could not start. Check its host/CPU compatibility in Server."})
-        await ws.close(code=1008, message=b"uCode runtime failed")
+        await ws.send_json({"type": "error", "message": "The terminal shell could not start. Check that a host shell is available."})
+        await ws.close(code=1008, message=b"uCode terminal failed")
         return ws
 
     attachment, replayed = session.attach()
+    # PromptOwnership forwards raw bytes until the client declares BBC-prompt
+    # state with a `mode` message, so passing it always is the D1-A behaviour:
+    # raw stream by default, interception only on declared prompt state.
     ownership = PromptOwnership()
     sender: asyncio.Task[None] | None = None
     watcher: asyncio.Task[None] | None = None
+    current_session = session
+    current_attachment = attachment
     try:
         # Ready first: the client must know the session id and resume state
         # before any replayed output arrives.
         await ws.send_json({
             "type": "ready",
-            "runtime": "ucode-bbc-basic",
+            "runtime": "ucode-terminal",
             "sessionId": session.session_id,
             "resumed": resumed,
             "replayed": replayed,
             "cols": session.cols,
             "rows": session.rows,
-            "prompt": "uCode>",
+            "basicAvailable": engine_available,
         })
         sender = asyncio.create_task(_forward_attachment(ws, attachment))
         watcher = asyncio.create_task(_close_on_session_exit(session, ws))
         async for message in ws:
             if message.type == WSMsgType.TEXT:
-                await _handle_runtime_message(message.data, session, ws, ownership)
+                outcome = await _handle_runtime_message(
+                    message.data,
+                    current_session,
+                    ws,
+                    ownership,
+                )
+                if outcome is None:
+                    continue
+                action, current_session = outcome
+                if action == "stop":
+                    break
+                if action == "restart":
+                    # Fresh process under the same session id: re-attach this
+                    # transport, announce the new session, resume forwarding.
+                    if sender is not None:
+                        sender.cancel()
+                        await asyncio.gather(sender, return_exceptions=True)
+                    if watcher is not None:
+                        watcher.cancel()
+                        await asyncio.gather(watcher, return_exceptions=True)
+                    current_attachment, replayed = current_session.attach()
+                    ownership = PromptOwnership()
+                    await ws.send_json({
+                        "type": "ready",
+                        "runtime": "ucode-terminal",
+                        "sessionId": current_session.session_id,
+                        "resumed": False,
+                        "replayed": replayed,
+                        "cols": current_session.cols,
+                        "rows": current_session.rows,
+                        "basicAvailable": engine_available,
+                    })
+                    sender = asyncio.create_task(
+                        _forward_attachment(ws, current_attachment)
+                    )
+                    watcher = asyncio.create_task(
+                        _close_on_session_exit(current_session, ws)
+                    )
             elif message.type == WSMsgType.ERROR:
                 break
     finally:
-        session.detach(attachment)
+        current_session.detach(current_attachment)
         tasks = [task for task in (sender, watcher) if task is not None]
         for task in tasks:
             task.cancel()
@@ -279,29 +331,35 @@ async def _forward_attachment(
 
 
 async def _close_on_session_exit(
-    session: InterpreterSession,
+    session: "InterpreterSession",
     ws: web.WebSocketResponse,
 ) -> None:
     while not ws.closed and session.alive():
         await asyncio.sleep(0.5)
     if not ws.closed:
-        await ws.close(code=1000, message=b"uCode language session ended")
+        await ws.close(code=1000, message=b"uCode terminal session ended")
+
 
 async def _handle_runtime_message(
     raw_message: str,
     session: "InterpreterSession",
     ws: web.WebSocketResponse,
     ownership: PromptOwnership | None = None,
-) -> None:
+) -> tuple[str, "InterpreterSession"] | None:
+    """Handle one client message.
+
+    Returns ``("stop", session)`` / ``("restart", new_session)`` for lifecycle
+    events the handler must act on, otherwise ``None``.
+    """
     try:
         payload: dict[str, Any] = json.loads(raw_message)
     except json.JSONDecodeError:
         await ws.send_json({"type": "error", "message": "Invalid terminal runtime message"})
-        return
+        return None
 
     if not isinstance(payload, dict):
         await ws.send_json({"type": "error", "message": "Terminal events must be objects"})
-        return
+        return None
     event_type = payload.get("type")
     if event_type == "input":
         data = payload.get("data")
@@ -367,5 +425,14 @@ async def _handle_runtime_message(
 
         await interpreter_sessions.stop(session.session_id)
         await ws.close(code=1000, message=b"Terminal runtime stopped")
+        return "stop", session
+    elif event_type == "restart":
+        from .interpreter_session import interpreter_sessions
+
+        new_session, _resumed = await interpreter_sessions.restart(
+            session.session_id, [], cols=session.cols, rows=session.rows
+        )
+        return "restart", new_session
     else:
         await ws.send_json({"type": "error", "message": f"Unsupported terminal event: {event_type}"})
+    return None

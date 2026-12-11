@@ -1,11 +1,18 @@
-"""Persistent interpreter sessions for the uCode Terminal.
+"""Persistent PTY sessions for the uCode Terminal.
 
-One interpreter process outlives one WebSocket transport: a browser refresh, a
-tab switch, or a network transition detaches the transport while the BBC BASIC
-Console keeps the user's numbered program in memory. Reconnecting with the same
-session id re-attaches and replays a bounded output backlog.
+One PTY process outlives one WebSocket transport: a browser refresh, a tab
+switch, or a network transition detaches the transport while the shell (and a
+BBC BASIC program started from it with ``basic``) keeps its state. Reconnecting
+with the same session id re-attaches and replays a bounded output backlog.
 
-The registry is bounded and self-cleaning: at most ``max_sessions`` interpreter
+An empty ``command`` means a shell-first session: ``LocalPtySession`` starts
+the user's shell, which exposes the Depot-verified Console as ``basic()`` /
+``bbcbasic()`` and returns to the shell on ``QUIT``. A non-empty command is a
+direct interpreter process (the legacy BBC-only route, still used by tests and
+the ``ucode-session/1`` console/capsule adapters). Startup input and
+prompt-hiding apply only to a direct interpreter, never to a shell.
+
+The registry is bounded and self-cleaning: at most ``max_sessions`` PTY
 processes exist, and a session with no transport is stopped once it has been
 idle for ``idle_seconds``. Nothing here writes files or opens a network socket.
 """
@@ -52,10 +59,13 @@ class InterpreterSession:
     ) -> None:
         self.session_id = session_id
         self.command = [str(part) for part in command]
+        # Shell-first sessions (empty command) never receive interpreter
+        # startup input or prompt-hiding: the shell owns its prompt.
+        self.is_shell = not self.command
         self.cols = cols
         self.rows = rows
         self.idle_seconds = idle_seconds
-        self._startup_input = startup_input
+        self._startup_input = "" if self.is_shell else startup_input
         self.state = "starting"
         self.backlog = ""
         self.attachments: set[asyncio.Queue[str]] = set()
@@ -156,6 +166,7 @@ class InterpreterSession:
         return {
             "sessionId": self.session_id,
             "state": self.state if self.alive() else "exited",
+            "shell": self.is_shell,
             "cols": self.cols,
             "rows": self.rows,
             "attached": len(self.attachments),
@@ -245,6 +256,27 @@ class InterpreterSessionRegistry:
         session = self._sessions.pop(session_id, None)
         if session is not None:
             await session.stop()
+
+    async def restart(
+        self,
+        session_id: str,
+        command: Sequence[str],
+        *,
+        cols: int = DEFAULT_COLS,
+        rows: int = DEFAULT_ROWS,
+        startup_input: str = "",
+    ) -> tuple[InterpreterSession, bool]:
+        """Stop the session under ``session_id`` and start a fresh process.
+
+        The backlog is discarded with the old process: restart always yields a
+        clean slate (a new shell prompt), never a replay of the old output.
+        Attachments of the stopped session are not carried over; the handler
+        re-attaches the caller to the fresh session.
+        """
+        await self.stop(session_id)
+        return await self.acquire(
+            session_id, command, cols=cols, rows=rows, startup_input=startup_input
+        )
 
     async def reap(self, now: float | None = None) -> list[str]:
         """Stop idle detached sessions and return the ids that were stopped."""

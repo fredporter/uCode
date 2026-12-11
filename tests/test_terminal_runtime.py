@@ -10,11 +10,20 @@ import struct
 import termios
 from pathlib import Path
 
+import pytest
+
 from ucode_runtime.terminal_runtime import (
     LocalPtySession,
     _send_terminal_output,
     _minimal_prompt_env,
     resolve_terminal_basic_command,
+)
+
+# Real-engine tests need a Depot-resolved Console; they skip (never fail) on
+# hosts without one so the fake-engine subset can run in CI (Sprint 2, T1/T6).
+requires_engine = pytest.mark.skipif(
+    resolve_terminal_basic_command() is None,
+    reason="no Depot-resolved BBC BASIC Console on this host",
 )
 
 
@@ -105,6 +114,7 @@ def test_shell_pty_executes_real_commands() -> None:
     assert "UCODE_SHELL_OK" in asyncio.run(_run_shell_probe())
 
 
+@requires_engine
 def test_shell_enters_basic_and_quit_returns_to_shell() -> None:
     output = asyncio.run(_run_shell_basic_lifecycle_probe())
     rendered = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
@@ -186,8 +196,22 @@ class _FakeRegistry:
     async def stop(self, session_id: str) -> None:
         await self.session.stop()
 
+    async def restart(self, session_id, command, *, cols=40, rows=25, startup_input=""):
+        self.acquired.append(
+            {"session_id": session_id, "command": list(command), "cols": cols, "rows": rows, "restart": True}
+        )
+        await self.session.stop()
+        self.session.alive_state = True
+        return self.session, False
 
-def test_terminal_route_launches_language_not_host_shell(monkeypatch):
+
+def test_terminal_route_launches_unified_shell_pty(monkeypatch):
+    """Sprint 2 T1: the terminal route starts shell-first (empty command).
+
+    The shell exposes ``basic()``/``bbcbasic()``; a missing engine degrades to
+    the 127 stub instead of refusing the socket. This deliberately reverses
+    the old closes-1008 policy (decision D2, trusted-localhost route).
+    """
     import ucode_runtime.interpreter_session as interpreter
     import ucode_runtime.terminal_runtime as runtime
     captured = {}
@@ -203,25 +227,36 @@ def test_terminal_route_launches_language_not_host_shell(monkeypatch):
     monkeypatch.setattr(interpreter, 'interpreter_sessions', registry)
     monkeypatch.setattr(runtime, 'resolve_terminal_basic_command', lambda: Path('/packaged/bbcbasic'))
     asyncio.run(runtime.handle_terminal_runtime_ws(_FakeRequest()))
-    assert registry.acquired[0]['command'] == ['/packaged/bbcbasic']
-    assert captured['messages'][0]['runtime'] == 'ucode-bbc-basic'
+    assert registry.acquired[0]['command'] == []
+    assert captured['messages'][0]['runtime'] == 'ucode-terminal'
     assert captured['messages'][0]['resumed'] is False
+    assert captured['messages'][0]['basicAvailable'] is True
 
 
-def test_terminal_missing_language_does_not_fall_back_to_shell(monkeypatch):
+def test_terminal_missing_engine_still_yields_working_shell(monkeypatch):
+    """Missing Console: shell starts, ready reports basicAvailable=False."""
+    import ucode_runtime.interpreter_session as interpreter
     import ucode_runtime.terminal_runtime as runtime
-    messages = []
+    captured = {}
     class Socket:
+        closed = False
         async def prepare(self, request): pass
-        async def send_json(self, value): messages.append(value)
-        async def close(self, **kwargs): messages.append(kwargs)
+        async def send_json(self, value): captured.setdefault('messages', []).append(value)
+        async def close(self, **kwargs): self.closed = True
+        def __aiter__(self): return self
+        async def __anext__(self): raise StopAsyncIteration
+    registry = _FakeRegistry(_FakeInterpreterSession())
     monkeypatch.setattr(runtime.web, 'WebSocketResponse', lambda **kwargs: Socket())
+    monkeypatch.setattr(interpreter, 'interpreter_sessions', registry)
     monkeypatch.setattr(runtime, 'resolve_terminal_basic_command', lambda: None)
     asyncio.run(runtime.handle_terminal_runtime_ws(_FakeRequest()))
-    assert messages[0]['type'] == 'error'
-    assert messages[1]['code'] == 1008
+    assert registry.acquired[0]['command'] == []
+    ready = captured['messages'][0]
+    assert ready['type'] == 'ready'
+    assert ready['basicAvailable'] is False
 
 
+@requires_engine
 def test_native_program_list_run_and_fresh_session(tmp_path):
     engine = resolve_terminal_basic_command()
     assert engine is not None, 'Packaged BASIC engine required for native acceptance'
@@ -312,7 +347,7 @@ def test_native_process_exit_closes_transport_for_reconnect():
         socket = Mock(closed=False)
         socket.close = AsyncMock()
         await _close_on_session_exit(session, socket)
-        socket.close.assert_awaited_once_with(code=1000, message=b"uCode language session ended")
+        socket.close.assert_awaited_once_with(code=1000, message=b"uCode terminal session ended")
 
     asyncio.run(exercise())
 
@@ -340,6 +375,30 @@ def test_disconnect_during_ready_keeps_the_session_for_reconnect(monkeypatch):
     assert session.attach_calls == 1
     assert session.detach_calls == 1
     assert session.stop_calls == 0
+
+
+def test_deliberate_restart_starts_fresh_session(monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    import ucode_runtime.interpreter_session as interpreter
+    import ucode_runtime.terminal_runtime as runtime
+
+    session = _FakeInterpreterSession()
+    registry = _FakeRegistry(session)
+    monkeypatch.setattr(interpreter, "interpreter_sessions", registry)
+    socket = Mock()
+    socket.close = AsyncMock()
+    socket.send_json = AsyncMock()
+
+    async def exercise():
+        outcome = await runtime._handle_runtime_message(
+            '{"type": "restart"}', session, socket, None
+        )
+        assert outcome == ("restart", session)
+        assert registry.acquired[-1]["command"] == []
+        assert registry.acquired[-1]["restart"] is True
+
+    asyncio.run(exercise())
 
 
 def test_deliberate_stop_terminates_the_session(monkeypatch):
