@@ -20,6 +20,14 @@ export interface TabHostOptions {
   /** Directory URL of the exported After Hours edition, mounted at P700. */
   afterHoursUrl?: string
   afterHoursPage?: number
+  /**
+   * Remote PTY WebSocket URL for the Terminal tab (Sprint 2 T4/T5). When set,
+   * the Terminal widget drives the unified shell-first PTY; when absent the
+   * Terminal runs in local (mock-dispatcher) mode.
+   */
+  terminalWsUrl?: string
+  /** Host-supplied session id for reconnect across tab switches. */
+  terminalSessionId?: string
 }
 
 /**
@@ -100,7 +108,10 @@ export class TabHost {
       displayMode: 'teletext',
       palette: 'teletext',
       font: 'press-start-2p',
-      surface: new TerminalSurface({ cols: 42, rows: 27 }),
+      // D3: exact square-register 16:9 (48x27) default surface.
+      surface: new TerminalSurface({ cols: 48, rows: 27 }),
+      terminalWsUrl: options.terminalWsUrl,
+      terminalSessionId: options.terminalSessionId,
       onTeletextNavigate: (page: number) => this.store.navigateToTeletext(page),
     })
     this.teletext = new TeletextWidget({
@@ -185,6 +196,10 @@ export class TabHost {
     if (tab === 'terminal') {
       const el = this.terminal.getElement()
       if (el) this.content.appendChild(el)
+      // Attach keyboard/controls and connect the PTY transport on mount
+      // (Sprint 2 T4). A tab switch away does not destroy the widget, so
+      // the server session survives; destroy() closes the transport only.
+      this.terminal.attachKeyboardInput(this.content)
       this.terminal.render()
     } else if (tab === 'teletext') {
       const page = this.store.consumeTeletextPage()
@@ -205,6 +220,8 @@ export class TabHost {
       this.content.appendChild(this.glyphs.getElement())
     }
   }
+
+  getTerminalWidget(): TerminalWidget { return this.terminal }
 
   getElement(): HTMLDivElement {
     return this.root

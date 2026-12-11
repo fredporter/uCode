@@ -102,6 +102,7 @@ export class TerminalTransport {
   }
 
   getState(): TerminalConnectionState { return this.state; }
+  setHandlers(handlers: TerminalTransportHandlers): void { this.handlers = handlers; }
   getSessionId(): string | undefined { return this.sessionId; }
 
   private connectUrl(): string {

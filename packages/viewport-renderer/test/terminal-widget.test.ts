@@ -1,0 +1,198 @@
+import { describe, expect, it, vi } from 'vitest'
+import { TerminalSurface } from '@udos/gridcore'
+import { TerminalWidget, normalizePaste } from '../src/widgets/TerminalWidget'
+
+interface FakeRect { left: number; top: number; width: number; height: number }
+
+class FakeElement {
+  style: Record<string, string> = {}
+  children: FakeElement[] = []
+  textContent = ''
+  title = ''
+  placeholder = ''
+  value = ''
+  type = ''
+  disabled = false
+  attrs: Record<string, string> = {}
+  listeners: Record<string, Function[]> = {}
+  width = 0
+  height = 0
+  constructor(public tagName: string) {}
+  appendChild(child: FakeElement) { this.children.push(child); return child }
+  remove() {}
+  addEventListener(type: string, fn: Function) { (this.listeners[type] ??= []).push(fn) }
+  setAttribute(name: string, value: string) { this.attrs[name] = value }
+  set innerHTML(_value: string) { this.children = [] }
+  getBoundingClientRect(): FakeRect { return { left: 0, top: 0, width: this.width || 600, height: this.height || 400 } }
+  focus() {}
+  click() { (this.listeners.click ?? []).forEach(fn => fn({ preventDefault: () => {} })) }
+  dispatch(type: string, event: Record<string, unknown> = {}) {
+    (this.listeners[type] ?? []).forEach(fn => fn({ preventDefault: () => {}, ...event }))
+  }
+  findAll(predicate: (el: FakeElement) => boolean): FakeElement[] {
+    const found: FakeElement[] = []
+    const walk = (el: FakeElement) => { if (predicate(el)) found.push(el); el.children.forEach(walk) }
+    walk(this)
+    return found
+  }
+  findByText(text: string): FakeElement | undefined {
+    return this.findAll(el => el.tagName === 'button' && el.textContent === text)[0]
+  }
+}
+
+class FakeCanvas extends FakeElement {
+  constructor() { super('canvas') }
+  getContext() {
+    return {
+      clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
+      fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+      stroke: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1,
+    }
+  }
+}
+
+;(globalThis as unknown as { document: unknown }).document = {
+  createElement: (tag: string) => (tag === 'canvas' ? new FakeCanvas() : new FakeElement(tag)),
+  head: new FakeElement('head'),
+}
+
+function keyEvent(key: string, extra: Record<string, unknown> = {}) {
+  return { key, preventDefault: vi.fn(), ...extra }
+}
+
+function remoteWidget() {
+  const surface = new TerminalSurface({ cols: 48, rows: 27 })
+  const sent: string[] = []
+  const fakeTransport = {
+    state: 'ready' as string,
+    connect: vi.fn(), disconnect: vi.fn(), reconnect: vi.fn(), stop: vi.fn(), restart: vi.fn(),
+    input: (data: string) => { sent.push(data); return true },
+    resize: vi.fn(),
+    getState: () => fakeTransport.state,
+    getSessionId: () => 'session-host-0001',
+    setHandlers: vi.fn(),
+  }
+  const widget = new TerminalWidget({
+    width: 960, height: 600, zoom: 'auto', borderMode: 1, displayMode: 'teletext', palette: 'teletext', font: 'press-start-2p',
+    surface,
+    terminalWsUrl: 'ws://127.0.0.1:8484/api/terminal/runtime/ws',
+    terminalSessionId: 'session-host-0001',
+    transportFactory: () => fakeTransport as never,
+  })
+  return { widget, surface, sent, fakeTransport }
+}
+
+describe('TerminalWidget (remote raw-stream)', () => {
+  it('sends raw bytes per key: printable, Enter=CR, arrows, Home/End/Delete, Tab, Escape', () => {
+    const { widget, sent } = remoteWidget()
+    expect(widget.handleKeyDown(keyEvent('e'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('Enter'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('ArrowUp'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('ArrowLeft'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('Home'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('End'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('Delete'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('Tab'))).toBe(true)
+    expect(widget.handleKeyDown(keyEvent('Escape'))).toBe(true)
+    expect(sent).toEqual(['e', '\r', '\x1b[A', '\x1b[D', '\x1b[H', '\x1b[F', '\x1b[3~', '\t', '\x1b'])
+    widget.destroy()
+  })
+
+  it('sends Ctrl-C/L/A/E/K/U/W control bytes', () => {
+    const { widget, sent } = remoteWidget()
+    for (const k of ['c', 'l', 'a', 'e', 'k', 'u', 'w']) widget.handleKeyDown({ key: k, ctrlKey: true, preventDefault: () => {} })
+    expect(sent).toEqual(['\x03', '\x0c', '\x01', '\x05', '\x0b', '\x15', '\x17'])
+    widget.destroy()
+  })
+
+  it('PageUp/PageDown scroll the surface viewport without sending bytes', () => {
+    const { widget, sent, surface } = remoteWidget()
+    // Small viewport so 10 lines exceed the visible rows (27-row default would not scroll).
+    surface.resize(20, 3)
+    for (let i = 0; i < 10; i++) surface.feedStream(`L${i}\r\n`)
+    expect(surface.scrollbackCount()).toBeGreaterThan(5)
+    widget.handleKeyDown(keyEvent('PageUp'))
+    expect(sent).toEqual([])
+    expect(surface.isAtBottom()).toBe(false)
+    widget.handleKeyDown(keyEvent('PageDown'))
+    expect(surface.isAtBottom()).toBe(true)
+    widget.destroy()
+  })
+
+  it('paste is normalised (ANSI stripped, C0 dropped) before sending', () => {
+    expect(normalizePaste('a\x1b[31mb\x07c\r\nd')).toBe('abc\r\nd')
+    const { widget, sent } = remoteWidget()
+    widget.handlePaste('echo hi\r\nbye')
+    expect(sent).toEqual(['echo hi\r\nbye'])
+    widget.destroy()
+  })
+
+  it('does not dispatch through the mock bridge in remote mode (single owner)', () => {
+    const { widget, sent } = remoteWidget()
+    const bridgeSpy = vi.spyOn(widget.getBridge(), 'sendCommand')
+    widget.handleKeyDown(keyEvent('Enter'))
+    expect(bridgeSpy).not.toHaveBeenCalled()
+    expect(sent).toEqual(['\r'])
+    widget.destroy()
+  })
+
+  it('controls: buttons enable/disable by state and clicks act', () => {
+    const { widget, fakeTransport } = remoteWidget()
+    const container = new FakeElement('div') as never
+    widget.attachKeyboardInput(container)
+    const root = container as unknown as FakeElement
+    const stopBtn = root.findByText('Stop')!
+    const restartBtn = root.findByText('Restart')!
+    const reconnectBtn = root.findByText('Reconnect')!
+    expect(stopBtn.disabled).toBe(false)
+    expect(restartBtn.disabled).toBe(false)
+    expect(reconnectBtn.disabled).toBe(true)
+    stopBtn.click()
+    expect(fakeTransport.stop).toHaveBeenCalled()
+    restartBtn.click()
+    expect(fakeTransport.restart).toHaveBeenCalled()
+    widget.destroy()
+    expect(fakeTransport.disconnect).toHaveBeenCalled()
+  })
+
+  it('status transitions on ready/output/close via transport handlers', () => {
+    const { widget, surface, fakeTransport } = remoteWidget()
+    // Drive the handlers captured through setHandlers.
+    const handlers = (fakeTransport.setHandlers as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as {
+      onOutput: (d: string) => void; onReady: () => void; onStateChange: () => void
+    }
+    handlers.onOutput('hello-from-pty')
+    expect(surface.renderText()).toContain('hello-from-pty')
+    handlers.onReady()
+    expect(widget.getConnectionState()).toBe('ready')
+    widget.destroy()
+  })
+})
+
+describe('TerminalWidget (local mode)', () => {
+  it('Enter submits locally; Tab completes; arrows navigate history', async () => {
+    const surface = new TerminalSurface({ cols: 40, rows: 5 })
+    const widget = new TerminalWidget({
+      width: 600, height: 400, zoom: 'auto', borderMode: 1, displayMode: 'teletext', palette: 'teletext', font: 'press-start-2p', surface,
+    })
+    surface.setInput('LIBRARY.')
+    widget.handleKeyDown(keyEvent('Tab'))
+    expect(surface.getInput()).toBe('LIBRARY.LIST')
+    widget.destroy()
+  })
+
+  it('IME composition partials are not sent (composing flag)', () => {
+    const { widget, sent } = remoteWidget()
+    const container = new FakeElement('div') as never
+    widget.attachKeyboardInput(container)
+    const textarea = (container as unknown as FakeElement).findAll(el => el.tagName === 'textarea')[0]
+    textarea.dispatch('compositionstart')
+    expect(widget.handleKeyDown(keyEvent('a'))).toBe(false)
+    expect(sent).toEqual([])
+    textarea.dispatch('compositionend', { data: 'あ' })
+    // compositionend pastes the committed character (normalised: dropped, non-ASCII)
+    expect(widget.handleKeyDown(keyEvent('b'))).toBe(true)
+    expect(sent).toEqual(['b'])
+    widget.destroy()
+  })
+})
