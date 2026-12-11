@@ -1,3 +1,9 @@
+> **SUPERSEDED (2026-12-11)** — this pre-lattice "v2" ownership split reads as
+> a third generation. There are exactly two generations; display choices are
+> registers or presentation modes, not versions. See
+> `docs/UCODE_ARCHITECTURE.md` (SKIN/LENS and repository ownership) and
+> `docs/SOFTWARE_LIBRARY_CAPSULE_SPEC.md`. Kept for historical reference only.
+
 # v2 Render, Theme, and GUI Pipeline
 
 ## Purpose

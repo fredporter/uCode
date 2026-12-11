@@ -105,7 +105,8 @@
 | [GRID_ALGEBRA_COLUMN_SPECS_DRAFT_2026-07-01.md](gridcore/GRID_ALGEBRA_COLUMN_SPECS_DRAFT_2026-07-01.md) | Draft: new column algebra (historical reference) |
 | [GRIDUI_GRIDCORE_EXTRACTION_PLAN.md](gridcore/GRIDUI_GRIDCORE_EXTRACTION_PLAN.md) | Extracting GridCore library from GridUI surface |
 | [TERMINAL_TELETEXT_GRID_WORK_TAG.md](gridcore/TERMINAL_TELETEXT_GRID_WORK_TAG.md) | Terminal teletext grid work tag (historical reference) |
-| [12_v2_render_theme_and_gui_pipeline.md](gridcore/12_v2_render_theme_and_gui_pipeline.md) | v2 render themes and GUI pipeline |
+| [12_v2_render_theme_and_gui_pipeline.md](gridcore/12_v2_render_theme_and_gui_pipeline.md) | v2 render themes and GUI pipeline (historical reference) — superseded; see UCODE_ARCHITECTURE.md |
+| [TERMINAL_BACKEND_UNIFICATION_PLAN.md](gridcore/TERMINAL_BACKEND_UNIFICATION_PLAN.md) | Terminal ↔ backend unification plan (historical reference) — superseded; see UCODE_DELIVERY_SPRINTS_2026.md Sprint 1/2 |
 | [2026-03-16-core-spatial-vocabulary-planning.md](gridcore/2026-03-16-core-spatial-vocabulary-planning.md) | Core spatial vocabulary planning |
 
 ---
@@ -114,8 +115,8 @@
 
 | File | Content |
 | --- | --- |
-| [UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md](spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md) | Spatial Algebra locked spec v1.2 |
-| [UDOS_UCELL_VOXEL_MAPPING_v1.md](spatial/UDOS_UCELL_VOXEL_MAPPING_v1.md) | uCell Voxel mapping spec v1 |
+| [UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md](spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md) | Spatial Algebra locked spec v1.2 (historical reference) — superseded; see UCODE_ARCHITECTURE.md |
+| [UDOS_UCELL_VOXEL_MAPPING_v1.md](spatial/UDOS_UCELL_VOXEL_MAPPING_v1.md) | uCell Voxel mapping spec v1 (historical reference) — superseded; see UCODE_ARCHITECTURE.md |
 | [GRID_ALGEBRA_ARCHITECTURE.md](spatial/GRID_ALGEBRA_ARCHITECTURE.md) | Grid Algebra architecture (historical reference) |
 | [GRIDUI_SPEC.md](spatial/GRIDUI_SPEC.md) | GridUI specification (historical reference) |
 | [grid-spatial-event-model-candidate.md](spatial/grid-spatial-event-model-candidate.md) | Grid spatial event model candidate design |

@@ -1,3 +1,9 @@
+> **SUPERSEDED (2026-12-11)** — this 2026-07-12 implementation plan is now a
+> sprint record. The live sequence is `docs/UCODE_DELIVERY_SPRINTS_2026.md`
+> (Sprint 1 BBCSDL, Sprint 2 Terminal) with `docs/UCODE_RUNTIME_SPEC.md`;
+> architecture is defined in `docs/UCODE_ARCHITECTURE.md`. Kept for
+> historical reference only.
+
 # uCode Terminal ↔ Backend Unification Plan
 
 **Date**: 2026-07-12

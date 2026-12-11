@@ -86,8 +86,12 @@ HISTORICAL = {
     "UCODE_SPRINT0_BASELINE_2026-11-28.md",
     "spatial/GRID_ALGEBRA_ARCHITECTURE.md",
     "spatial/GRIDUI_SPEC.md",
+    "spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md",
+    "spatial/UDOS_UCELL_VOXEL_MAPPING_v1.md",
     "gridcore/GRID_ALGEBRA_COLUMN_SPECS_DRAFT_2026-07-01.md",
     "gridcore/TERMINAL_TELETEXT_GRID_WORK_TAG.md",
+    "gridcore/12_v2_render_theme_and_gui_pipeline.md",
+    "gridcore/TERMINAL_BACKEND_UNIFICATION_PLAN.md",
 }
 
 LINK_RE = re.compile(r"\]\(([^)]+)\)")

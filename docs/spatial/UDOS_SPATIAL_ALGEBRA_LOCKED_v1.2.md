@@ -6,6 +6,12 @@ category: specification
 tags: [[--public]]
 description: "**Status:** Locked for v1.4 (Alpha)"
 ---
+
+> **SUPERSEDED (2026-12-11)** — this pre-lattice spatial algebra predates the
+> lattice-first architecture. See `docs/UCODE_ARCHITECTURE.md` and
+> `docs/GRID_CELL_ALGEBRA.md`. Kept for historical reference only; where this
+> document says "Locked for v1.4", the locked architecture wins.
+
 # Spatial Algebra v1.2
 
 **Status:** Locked for v1.4 (Alpha)

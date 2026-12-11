@@ -1,6 +1,8 @@
 # Grid Spatial Event Model Candidate
 
-Status: not yet roadmapped
+Status: active candidate — not yet roadmapped (confirmed 2026-12-11). This
+candidate defines no active contract; `docs/UCODE_ARCHITECTURE.md` remains
+the source of truth if anything here conflicts with it.
 
 ## Candidate
 
