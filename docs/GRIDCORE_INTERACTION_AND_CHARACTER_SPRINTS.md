@@ -55,11 +55,33 @@ compatibility.
 **Status (2026-08-26):** Complete. Canonical action, lattice-region,
 keyboard/keypad/pointer/touch/pen/controller binding, grapheme, glyph-reference,
 mosaic and asset-reference types are implemented. Teletext page rows and
-FASTEXT links are the first integrated semantic-region consumer; mouse and
-document-link navigation have passed visible browser checks. Spatial keyboard
+FASTEXT links are the first integrated semantic-region consumer. Spatial keyboard
 focus, Enter activation, hover focus, accessible region labels, coarse-touch
 targets and swipe routing are implemented; the canonical suite and frontend
 build gates pass.
+
+**Closure pass (2026-12-12, CP1–CP3):** three gaps between the claim above and
+the in-repo code are closed. (1) The local Terminal line editor is
+grapheme-safe: `typeChar` accepts one grapheme cluster through the canonical
+adapter, backspace drops a whole cluster, and local paste iterates clusters
+instead of code units (the remote PTY keeps its ASCII contract — B0 transport
+ownership). (2) `TeletextWidget` now consumes `teletextReaderRegions` +
+`actionFromKey`/`actionFromPoint`/`actionFromSwipe`/`actionFromControllerButton`
++ `dispatchTeletextAction` directly (digits via the keypad path, arrows/Enter
+via spatial focus, pointer/touch/pen hit-testing, controller and swipe), its
+document listener leak is fixed by `destroy()` cleanup, extra reader controls
+get distinct hittable rects, and one fixture page is proven navigable by
+keyboard, pointer, coarse touch, controller and swipe in
+`packages/viewport-renderer/test/teletext-widget.test.ts`. (3) All 64 mosaic
+patterns are exhaustively round-tripped (`patternToChar↔charToPattern` with
+the documented 61/62 snap, `patternToBlock↔blockToPattern` exact), and the
+catalogue's inline mosaic type is the canonical `MosaicPattern`. Note on
+evidence: the earlier "mouse and document-link navigation have passed visible
+browser checks" observation was made in the uCore Vue host, outside this
+repository; it remains true there, but the in-repo claim now rests on the
+widget tests above, not on browser checks. The F5 golden-screenshot matrix is
+not claimed here. Deferred as planned: live Gamepad polling and unified
+sprite-frame types stay with F3/Macro D.
 
 - Introduce `GridAction` (`activate`, `back`, `move`, `select`, `paint`, `erase`,
   `pan`, `zoom`, `page`, `subpage`, `fasttext`, `tool`, `context`, `drag`).
@@ -70,6 +92,8 @@ build gates pass.
 - Define `Grapheme`, `GlyphRef`, `GlyphMetrics`, `MosaicPattern`, `AssetRef` and
   sprite-frame types independently of the renderer.
 - Replace `charCodeAt(0)` assumptions with code-point/grapheme-safe indexing.
+  (Byte-protocol peeks — ANSI/VDU parsing, seed digits, the mosaic seed hash —
+  keep `charCodeAt` deliberately.)
 - Make square and reading registers consume the same character catalogue while
   retaining their own metrics and presentation rules.
 
