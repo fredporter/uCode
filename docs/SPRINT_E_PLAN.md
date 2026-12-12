@@ -63,9 +63,10 @@ separated-graphics bars, fastext and subpage rotation — driven by
 
 ### 2. Reader polish
 
-- [ ] Subpage **hold** (freeze auto-rotation; resume on demand).
-      *(Close-out first pass: `subpageHold` state in GridCore plus widget
-      auto-rotation and the `H` key — see `TELETEXT_ARCHITECTURE.md`.)*
+- [x] Subpage **hold** (freeze auto-rotation; resume on demand).
+      *(Close-out first pass, in-repo: `subpageHold` state in GridCore plus
+      widget auto-rotation (default 4000 ms, `subpageRotationMs: 0`
+      disables) and the `H` key — see `TELETEXT_ARCHITECTURE.md`.)*
 - [ ] **Search page** — type a title, jump to the matching doc page.
       *(Deferred to a follow-up pass: no page allocated — P199 is the
       sub-index in both models — and no entry-key decision yet.)*

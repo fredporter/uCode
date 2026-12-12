@@ -46,7 +46,7 @@ In-repo implementation (this repository):
   label announced live and shown in the status row; 1.5 s entry timeout.
 - `F1–F4` — fastext shortcuts.
 - `ESC` / `B` — back (navigating to a new page clears any subpage hold).
-- `H` — hold/resume subpage auto-rotation; the status text announces “held”.
+- `H` — hold/resume subpage auto-rotation; the status text announces “Held.”.
 - `PageDown` / `PageUp` — subpage step on a paged page, page delta otherwise
   (widget-local routing; the global key bindings are unchanged).
 - Subpages auto-rotate (default 4000 ms, `subpageRotationMs: 0` disables)
