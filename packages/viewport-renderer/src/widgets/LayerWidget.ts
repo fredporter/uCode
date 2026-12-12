@@ -87,6 +87,8 @@ export class LayerWidget {
     })
     makeButton('Move up', () => this.moveSelected(store, 1))
     makeButton('Move down', () => this.moveSelected(store, -1))
+    makeButton('Undo', () => store.layerComposer.undo())
+    makeButton('Redo', () => store.layerComposer.redo())
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
@@ -133,12 +135,13 @@ export class LayerWidget {
     }
     canvas.addEventListener('pointerdown', (event) => {
       this.dragging = true
+      store.layerComposer.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       apply(event)
     })
     canvas.addEventListener('pointermove', (event) => { if (this.dragging) apply(event) })
-    canvas.addEventListener('pointerup', () => { this.dragging = false })
-    canvas.addEventListener('pointercancel', () => { this.dragging = false })
+    canvas.addEventListener('pointerup', () => { this.dragging = false; store.layerComposer.endStroke() })
+    canvas.addEventListener('pointercancel', () => { this.dragging = false; store.layerComposer.endStroke() })
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault()
       const rect = canvas.getBoundingClientRect()

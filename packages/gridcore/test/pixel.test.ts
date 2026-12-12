@@ -113,6 +113,22 @@ describe("PixelEditor", () => {
     expect(Array.from(e.buffer.slice(6, 8))).toEqual([0, 0]);
   });
 
+  it("coalesces a drag stroke into one undo step", () => {
+    const e = new PixelEditor(createPixelBuffer(0, 4, 2), 4, 2);
+    e.setColor(3);
+    e.beginStroke();
+    e.paint(0, 0);
+    e.paint(1, 0);
+    e.paint(2, 0);
+    e.endStroke();
+    expect([e.buffer[0], e.buffer[1], e.buffer[2]]).toEqual([3, 3, 3]);
+    e.undo();
+    expect([e.buffer[0], e.buffer[1], e.buffer[2]]).toEqual([0, 0, 0]);
+    expect(e.dirty).toBe(false);
+    e.redo();
+    expect(e.buffer[1]).toBe(3);
+  });
+
   it("moves and rotates rectangular selections within the canvas", () => {
     const e = new PixelEditor(createPixelBuffer(0, 4, 4), 4, 4);
     e.paint(0, 0, 2);

@@ -27,6 +27,8 @@ export class PixelEditor {
   private selection: PixelSelection | null = null;
   private clipboard: PixelClipboard | null = null;
   private listeners: Set<() => void> = new Set();
+  private strokeOpen = false;
+  private strokeCommitted = false;
 
   /** Notify subscribers after a mutating operation completes. */
   subscribe(fn: () => void): () => void {
@@ -260,10 +262,29 @@ export class PixelEditor {
     this.notify();
   }
 
+  /**
+   * Snapshot the pre-mutation state as one undo step. Inside a stroke
+   * (beginStroke/endStroke) only the first commit snapshots, so a drag
+   * paints as a single undo step.
+   */
   private commit(): void {
+    if (this.strokeOpen && this.strokeCommitted) return;
     this.undoStack.push(clonePixelBuffer(this.data));
     this.redoStack = [];
     this.revision++;
+    this.strokeCommitted = true;
+  }
+
+  /** Open a stroke: coalesce every commit until endStroke into one undo step. */
+  beginStroke(): void {
+    if (this.strokeOpen) return;
+    this.strokeOpen = true;
+    this.strokeCommitted = false;
+  }
+
+  endStroke(): void {
+    this.strokeOpen = false;
+    this.strokeCommitted = false;
   }
 }
 

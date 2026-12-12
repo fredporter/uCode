@@ -97,12 +97,19 @@ export class PixelWidget {
     }
     canvas.addEventListener('pointerdown', (event) => {
       this.dragging = true
+      store.pixelEditor.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       handle(event)
+      if (this.tool !== 'fill') {
+        // Keep the stroke open so the drag coalesces into one undo step;
+        // it closes on pointerup/pointercancel below.
+      } else {
+        store.pixelEditor.endStroke()
+      }
     })
     canvas.addEventListener('pointermove', (event) => { if (this.dragging) handle(event) })
-    canvas.addEventListener('pointerup', () => { this.dragging = false })
-    canvas.addEventListener('pointercancel', () => { this.dragging = false })
+    canvas.addEventListener('pointerup', () => { this.dragging = false; store.pixelEditor.endStroke() })
+    canvas.addEventListener('pointercancel', () => { this.dragging = false; store.pixelEditor.endStroke() })
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault()
       const rect = canvas.getBoundingClientRect()

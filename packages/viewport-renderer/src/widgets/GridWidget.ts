@@ -92,6 +92,7 @@ export class GridWidget {
       const cell = cellOf(event)
       if (!cell) return
       this.dragging = true
+      store.gridEditor.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       if (this.tool === 'select') {
         this.dragStart = cell
@@ -133,6 +134,7 @@ export class GridWidget {
       }
       this.dragging = false
       this.dragStart = null
+      store.gridEditor.endStroke()
     }
     canvas.addEventListener('pointerup', finish)
     canvas.addEventListener('pointercancel', finish)

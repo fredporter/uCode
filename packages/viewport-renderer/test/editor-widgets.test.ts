@@ -133,6 +133,58 @@ describe('editor widgets over one shared store', () => {
     panel.destroy()
   })
 
+  it('coalesces a pixel drag into one undo step', () => {
+    const store = new SurfaceStore()
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 1, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 2, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 2, 0))
+    expect([store.pixelEditor.buffer[0], store.pixelEditor.buffer[1], store.pixelEditor.buffer[2]])
+      .toEqual([store.pixelEditor.getColor(), store.pixelEditor.getColor(), store.pixelEditor.getColor()])
+    store.pixelEditor.undo()
+    expect([store.pixelEditor.buffer[0], store.pixelEditor.buffer[1], store.pixelEditor.buffer[2]]).toEqual([0, 0, 0])
+    widget.destroy()
+  })
+
+  it('coalesces a grid drag into one undo step', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 1, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 1, 0))
+    expect(store.gridEditor.buffer[0][0].char).toBe('#')
+    expect(store.gridEditor.buffer[0][1].char).toBe('#')
+    asFake(widget.getElement()).findByText('Undo')?.click()
+    expect(store.gridEditor.buffer[0][0].char).toBe(' ')
+    expect(store.gridEditor.buffer[0][1].char).toBe(' ')
+    asFake(widget.getElement()).findByText('Redo')?.click()
+    expect(store.gridEditor.buffer[0][1].char).toBe('#')
+    widget.destroy()
+  })
+
+  it('coalesces a layer drag into one undo step and exposes Undo/Redo', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.setSelectedLayerId(first.id)
+    store.markAllSaved()
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: 'X' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 1, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 1, 0))
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe('X')
+    asFake(widget.getElement()).findByText('Undo')?.click()
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe(' ')
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe(' ')
+    expect(store.layerComposer.dirty).toBe(false)
+    asFake(widget.getElement()).findByText('Redo')?.click()
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe('X')
+    widget.destroy()
+  })
+
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
     const store = new SurfaceStore()
     const panel = new GlyphPanelWidget({ store })

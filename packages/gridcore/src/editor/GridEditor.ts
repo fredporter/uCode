@@ -33,6 +33,8 @@ export class GridEditor {
   private revision = 0
   private savedRevision = 0
   private listeners: Set<() => void> = new Set()
+  private strokeOpen = false
+  private strokeCommitted = false
 
   /** Notify subscribers after a mutating operation completes. */
   subscribe(fn: () => void): () => void {
@@ -254,11 +256,30 @@ export class GridEditor {
 
   // ── internal ───────────────────────────────────────────────────
 
+  /**
+   * Snapshot the pre-mutation state as one undo step. Inside a stroke
+   * (beginStroke/endStroke) only the first commit snapshots, so a drag
+   * draws as a single undo step; revision/dirty arithmetic is unchanged.
+   */
   private commit(): void {
+    if (this.strokeOpen && this.strokeCommitted) return
     this.undoStack.push(cloneBuffer(this.state))
     if (this.undoStack.length > 100) this.undoStack.shift()
     this.redoStack = []
     this.revision++
+    this.strokeCommitted = true
+  }
+
+  /** Open a stroke: coalesce every commit until endStroke into one undo step. */
+  beginStroke(): void {
+    if (this.strokeOpen) return
+    this.strokeOpen = true
+    this.strokeCommitted = false
+  }
+
+  endStroke(): void {
+    this.strokeOpen = false
+    this.strokeCommitted = false
   }
 
   private inBounds(x: number, y: number): boolean {

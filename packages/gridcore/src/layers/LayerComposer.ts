@@ -98,6 +98,7 @@ export type LayerProjectDocument = LayerProjectDocumentV1 | LayerProjectDocument
 
 export const BASELINE_LAYER_NAMES = ['terrain', 'details', 'foreground', 'lighting', 'collision', 'entities'] as const
 export const MAX_LAYER_PROJECT_CELLS = 1_000_000
+export const MAX_LAYER_HISTORY = 100
 
 const BAYER_2X2 = [0, 2, 3, 1] as const
 
@@ -145,6 +146,11 @@ export interface LayerComposerOptions {
   nextId?: () => string
 }
 
+interface LayerComposerSnapshot {
+  layers: ComposedLayer[]
+  idCounter: number
+}
+
 export class LayerComposer {
   private layers: ComposedLayer[] = []
   private revision = 0
@@ -152,6 +158,10 @@ export class LayerComposer {
   private idCounter = 0
   private listeners: Set<() => void> = new Set()
   private readonly nextId: () => string
+  private undoStack: LayerComposerSnapshot[] = []
+  private redoStack: LayerComposerSnapshot[] = []
+  private strokeOpen = false
+  private strokeCommitted = false
 
   constructor(options: LayerComposerOptions = {}) {
     this.nextId = options.nextId ?? (() => `layer-${++this.idCounter}`)
@@ -160,6 +170,9 @@ export class LayerComposer {
   get dirty(): boolean {
     return this.revision !== this.savedRevision
   }
+
+  get canUndo(): boolean { return this.undoStack.length > 0 }
+  get canRedo(): boolean { return this.redoStack.length > 0 }
 
   markSaved(): void {
     this.savedRevision = this.revision
@@ -170,9 +183,79 @@ export class LayerComposer {
     return () => { this.listeners.delete(fn) }
   }
 
-  private bump(): void {
-    this.revision++
+  private notifyListeners(): void {
     this.listeners.forEach(fn => fn())
+  }
+
+  /**
+   * Snapshot the pre-mutation state as one undo step. Inside a stroke
+   * (beginStroke/endStroke) only the first commit snapshots, so a drag is
+   * a single undo step; commits against locked layers never reach here
+   * because the mutating methods return before committing.
+   */
+  private commit(): void {
+    if (this.strokeOpen && this.strokeCommitted) return
+    this.undoStack.push(this.snapshot())
+    if (this.undoStack.length > MAX_LAYER_HISTORY) this.undoStack.shift()
+    this.redoStack = []
+    this.revision++
+    this.strokeCommitted = true
+  }
+
+  private snapshot(): LayerComposerSnapshot {
+    return {
+      layers: this.layers.map(layer => ({ ...layer, buffer: cloneBuffer(layer.buffer) })),
+      idCounter: this.idCounter,
+    }
+  }
+
+  private applySnapshot(snapshot: LayerComposerSnapshot): void {
+    this.layers = snapshot.layers.map(layer => ({ ...layer, buffer: cloneBuffer(layer.buffer) }))
+    this.idCounter = snapshot.idCounter
+  }
+
+  /** Open a stroke: coalesce every commit until endStroke into one undo step. */
+  beginStroke(): void {
+    if (this.strokeOpen) return
+    this.strokeOpen = true
+    this.strokeCommitted = false
+  }
+
+  endStroke(): void {
+    this.strokeOpen = false
+    this.strokeCommitted = false
+  }
+
+  undo(): void {
+    const prev = this.undoStack.pop()
+    if (!prev) return
+    this.redoStack.push(this.snapshot())
+    this.applySnapshot(prev)
+    this.revision--
+    this.notifyListeners()
+  }
+
+  redo(): void {
+    const next = this.redoStack.pop()
+    if (!next) return
+    this.undoStack.push(this.snapshot())
+    if (this.undoStack.length > MAX_LAYER_HISTORY) this.undoStack.shift()
+    this.applySnapshot(next)
+    this.revision++
+    this.notifyListeners()
+  }
+
+  /** Drop all history (project restore lands as clean, non-undoable state). */
+  clearHistory(): void {
+    this.undoStack = []
+    this.redoStack = []
+    this.strokeOpen = false
+    this.strokeCommitted = false
+  }
+
+  /** Alias for {@link clearHistory} (restore bookkeeping in surface-store). */
+  resetHistory(): void {
+    this.clearHistory()
   }
 
   createLayer(options: CreateLayerOptions): ComposedLayer {
@@ -187,9 +270,10 @@ export class LayerComposer {
       locked: options.locked ?? false,
       buffer: cloneBuffer(buffer),
     }
+    this.commit()
     this.layers.push(layer)
     this.layers.sort((a, b) => a.zIndex - b.zIndex)
-    this.bump()
+    this.notifyListeners()
     return { ...layer, buffer: cloneBuffer(layer.buffer) }
   }
 
@@ -198,41 +282,54 @@ export class LayerComposer {
   }
 
   setLayerBuffer(layerId: string, buffer: GridBuffer): void {
-    if (this.layers.find(layer => layer.id === layerId)?.locked) return
+    const target = this.layers.find(layer => layer.id === layerId)
+    if (!target || target.locked) return
+    this.commit()
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, buffer: cloneBuffer(buffer) } : layer))
-    this.bump()
+    this.notifyListeners()
   }
 
   deleteLayer(layerId: string): void {
-    if (this.layers.find(layer => layer.id === layerId)?.locked) return
+    const target = this.layers.find(layer => layer.id === layerId)
+    if (!target || target.locked) return
+    this.commit()
     this.layers = this.layers.filter(layer => layer.id !== layerId)
-    this.bump()
+    this.notifyListeners()
   }
 
   setLayerVisibility(layerId: string, visible: boolean): void {
+    if (!this.layers.some(layer => layer.id === layerId)) return
+    this.commit()
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, visible } : layer))
-    this.bump()
+    this.notifyListeners()
   }
 
   setLayerOpacity(layerId: string, opacity: number): void {
-    if (this.layers.find(layer => layer.id === layerId)?.locked) return
+    const target = this.layers.find(layer => layer.id === layerId)
+    if (!target || target.locked) return
+    this.commit()
     this.layers = this.layers.map(layer =>
       layer.id === layerId ? { ...layer, opacity: Math.max(0, Math.min(opacity, 1)) } : layer,
     )
-    this.bump()
+    this.notifyListeners()
   }
 
   setLayerBlendMode(layerId: string, blendMode: BlendMode): void {
-    if (this.layers.find(layer => layer.id === layerId)?.locked) return
+    const target = this.layers.find(layer => layer.id === layerId)
+    if (!target || target.locked) return
+    this.commit()
     this.layers = this.layers.map(layer =>
       layer.id === layerId ? { ...layer, blendMode } : layer,
     )
-    this.bump()
+    this.notifyListeners()
   }
 
   duplicateLayer(layerId: string, name?: string): ComposedLayer | null {
     const source = this.layers.find(layer => layer.id === layerId)
     if (!source) return null
+    // createLayer + reorderLayer below are one transaction: coalesce them.
+    const outerStroke = this.strokeOpen
+    if (!outerStroke) this.beginStroke()
     const duplicate = this.createLayer({
       name: name ?? `${source.name} copy`,
       zIndex: source.zIndex + 1,
@@ -243,25 +340,29 @@ export class LayerComposer {
       buffer: cloneBuffer(source.buffer),
     })
     this.reorderLayer(duplicate.id, source.zIndex + 1)
+    if (!outerStroke) this.endStroke()
     return duplicate
   }
 
   reorderLayer(layerId: string, newIndex: number): void {
-    if (this.layers.find(layer => layer.id === layerId)?.locked) return
+    const targetLayer = this.layers.find(layer => layer.id === layerId)
+    if (!targetLayer || targetLayer.locked) return
     const idx = this.layers.findIndex(layer => layer.id === layerId)
     if (idx === -1) return
+    this.commit()
     const [layer] = this.layers.splice(idx, 1)
     const target = Math.max(0, Math.min(this.layers.length, newIndex))
     this.layers.splice(target, 0, layer)
     this.layers = this.layers.map((entry, index) => ({ ...entry, zIndex: index }))
-    this.bump()
+    this.notifyListeners()
   }
 
   mergeLayers(layerId1: string, layerId2: string): ComposedLayer | null {
     const l1 = this.layers.find(layer => layer.id === layerId1)
     const l2 = this.layers.find(layer => layer.id === layerId2)
-    if (!l1 || !l2) return null
+    if (!l1 || !l2 || l1.locked || l2.locked) return null
 
+    this.commit()
     const merged: ComposedLayer = {
       id: this.nextId(),
       name: `${l1.name} + ${l2.name}`,
@@ -276,18 +377,22 @@ export class LayerComposer {
     this.layers = this.layers.filter(layer => layer.id !== layerId1 && layer.id !== layerId2)
     this.layers.push(merged)
     this.layers.sort((a, b) => a.zIndex - b.zIndex)
-    this.bump()
+    this.notifyListeners()
     return { ...merged, buffer: cloneBuffer(merged.buffer) }
   }
 
   lockLayer(layerId: string): void {
+    if (!this.layers.some(layer => layer.id === layerId)) return
+    this.commit()
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, locked: true } : layer))
-    this.bump()
+    this.notifyListeners()
   }
 
   unlockLayer(layerId: string): void {
+    if (!this.layers.some(layer => layer.id === layerId)) return
+    this.commit()
     this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, locked: false } : layer))
-    this.bump()
+    this.notifyListeners()
   }
 
   list(): ComposedLayer[] {
@@ -321,15 +426,17 @@ export class LayerComposer {
     if (!layer || layer.locked || y < 0 || y >= layer.buffer.length || x < 0 || x >= (layer.buffer[y]?.length ?? 0)) {
       return false
     }
+    this.commit()
     layer.buffer[y][x] = { ...layer.buffer[y][x], ...patch }
-    this.bump()
+    this.notifyListeners()
     return true
   }
 
-  /** Fill a rectangle on one unlocked layer with a patch (one revision bump). */
+  /** Fill a rectangle on one unlocked layer with a patch (one undo step). */
   fillLayerRegion(layerId: string, x: number, y: number, w: number, h: number, patch: Partial<GridBuffer[number][number]>): boolean {
     const layer = this.layers.find(entry => entry.id === layerId)
     if (!layer || layer.locked) return false
+    this.commit()
     for (let dy = 0; dy < h; dy++) {
       for (let dx = 0; dx < w; dx++) {
         const cx = x + dx
@@ -339,7 +446,7 @@ export class LayerComposer {
         }
       }
     }
-    this.bump()
+    this.notifyListeners()
     return true
   }
 
@@ -442,6 +549,7 @@ export function deserializeLayerProject(value: unknown): {
     })
     ids.push(layer.id)
   })
+  composer.clearHistory()
   composer.markSaved()
   const selectedIndex = Math.max(0, Math.min(ids.length - 1, document.selectedLayer ?? 0))
   return { composer, selectedLayerId: ids[selectedIndex] ?? null }

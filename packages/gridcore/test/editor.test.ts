@@ -82,6 +82,24 @@ describe('GridEditor', () => {
     expect(e.buffer[1][1].char).toBe(' ')
   })
 
+  it('coalesces a drag stroke into one undo step', () => {
+    const e = new GridEditor(createBuffer(5, 2))
+    e.beginStroke()
+    e.placeCharacter(0, 0, 'A')
+    e.placeCharacter(1, 0, 'B')
+    e.clearCell(1, 0)
+    e.placeCharacter(2, 0, 'C')
+    e.endStroke()
+    expect(e.buffer[0][0].char).toBe('A')
+    expect(e.buffer[0][2].char).toBe('C')
+    e.undo()
+    expect(e.buffer[0][0].char).toBe(' ')
+    expect(e.buffer[0][2].char).toBe(' ')
+    expect(e.dirty).toBe(false)
+    e.redo()
+    expect(e.buffer[0][2].char).toBe('C')
+  })
+
   it('clamps selections to the buffer', () => {
     const e = new GridEditor(createBuffer(5, 3))
     e.select(-2, -1, 10, 10)
