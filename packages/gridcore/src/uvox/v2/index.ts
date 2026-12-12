@@ -5,3 +5,5 @@
 export * from './types'
 export * from './exporter'
 export * from './migrate'
+export * from './validate'
+export * from './importer'
