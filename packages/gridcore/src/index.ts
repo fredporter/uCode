@@ -12,6 +12,7 @@ export * from "./geometry/cube";
 export * from "./geometry/grid";
 export * from "./geometry/layer";
 export * from "./layers";
+export * from "./lattice";
 export * from "./interaction";
 export * from "./palette";
 export * from "./pixel";
