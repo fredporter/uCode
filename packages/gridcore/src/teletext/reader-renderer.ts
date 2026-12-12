@@ -1,8 +1,8 @@
 import { createBuffer, type GridBuffer, writeBufferString } from '../buffer'
 import {
-  DEFAULT_TELETEXT_COLS,
-  DEFAULT_TELETEXT_ROWS,
+  DEFAULT_TELETEXT_PROFILE,
   teletextGeometry,
+  fasttextSegments,
   type TeletextProfile,
 } from './page'
 import {
@@ -40,9 +40,9 @@ export function renderReaderTeletextPage(
   page: ReaderTeletextPage,
   options: ReaderRenderOptions = {},
 ): GridBuffer {
-  const geometry = options.profile ? teletextGeometry(options.profile) : undefined
-  const cols = options.cols ?? geometry?.cols ?? DEFAULT_TELETEXT_COLS
-  const rows = options.rows ?? geometry?.rows ?? DEFAULT_TELETEXT_ROWS
+  const geometry = teletextGeometry(options.profile ?? DEFAULT_TELETEXT_PROFILE)
+  const cols = options.cols ?? geometry.cols
+  const rows = options.rows ?? geometry.rows
   const clock = options.clock ?? ''
   let buffer = createBuffer(cols, rows)
 
@@ -91,10 +91,11 @@ export function renderReaderTeletextPage(
     drawMosaicRectangle(buffer, { x: panelDotX, y: panelDotY + 3 }, { x: panelDotX + 56, y: panelDotY + 34 }, { colour: 2 })
   }
 
-  const segmentWidth = Math.floor(cols / TELETEXT_FASTEXT.length)
+  const segments = fasttextSegments(cols, TELETEXT_FASTEXT.length)
   TELETEXT_FASTEXT.forEach((link, index) => {
-    const label = ` ${link.label} `.padEnd(segmentWidth).slice(0, segmentWidth)
-    buffer = writeBufferString(buffer, index * segmentWidth, rows - 2, label, 7, link.color)
+    const { start, width } = segments[index]
+    const label = ` ${link.label} `.padEnd(width).slice(0, width)
+    buffer = writeBufferString(buffer, start, rows - 2, label, 7, link.color)
   })
 
   const subpages = page.subpages ?? 1

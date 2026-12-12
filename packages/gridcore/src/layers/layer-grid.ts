@@ -1,8 +1,11 @@
 /**
  * Layer lattice — the single derivation every layer size comes from.
  *
- * A **teletext page** is 40 × 25 character cells. A **layer** is the canvas a page is drawn
- * into, and it is deliberately larger than a page: 40 × 32 cells.
+ * A **teletext page** is measured against the classic MODE 7 geometry
+ * (40 × 25, `PAGE_CELLS` below). A **layer** is the canvas a page is drawn
+ * into, and it is deliberately larger than a page: 40 × 32 cells. The modern
+ * reader's 74 × 25 reading-register geometry is a card size, not this
+ * lattice's page measure, so it never redefines the pinned canvas.
  *
  *  1. **Mosaic sub-cells** — each cell is 2 × 3 sub-cells, so the canvas is **80 × 96**.
  *     This is the layout grid for mosaic art.
@@ -30,15 +33,19 @@ import {
   registerDotsW,
   type DotRect,
 } from "../coordinates/dot"
-import { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "../teletext/page"
+import { teletextGeometry } from "../teletext/page"
 
 /** Mosaic subdivision of one character cell. */
 export const MOSAIC = { cols: 2, rows: 3 } as const
 
-/** The page this layer family is measured against: 40 × 25 character cells. */
+/**
+ * The page this layer family is measured against: the classic MODE 7
+ * geometry, 40 × 25 character cells. Derived from the sanctioned profiles
+ * so the number has one source of truth.
+ */
 export const PAGE_CELLS = {
-  cols: DEFAULT_TELETEXT_COLS,
-  rows: DEFAULT_TELETEXT_ROWS,
+  cols: teletextGeometry("classic").cols,
+  rows: teletextGeometry("classic").rows,
 } as const
 
 /** Dots occupied by one character cell: 12 × 20 px = 3 × 5 dots. */

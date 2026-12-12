@@ -17,10 +17,21 @@ const SAMPLE_PAGE: TeletextPage = {
 };
 
 describe("TeletextSurface", () => {
-  it("creates with default dimensions", () => {
+  it("creates with the modern 74×25 reading-register dimensions by default", () => {
     const surface = new TeletextSurface();
+    expect(surface.profile).toBe("reading");
+    expect(surface.cols).toBe(74);
+    expect(surface.rows).toBe(25);
+  });
+
+  it("keeps authentic MODE 7 as the classic compatibility view", () => {
+    const surface = new TeletextSurface({ profile: "classic" });
+    expect(surface.profile).toBe("classic");
     expect(surface.cols).toBe(40);
     expect(surface.rows).toBe(25);
+
+    const wide = new TeletextSurface({ profile: "wide" });
+    expect(wide.cols).toBe(80);
   });
 
   it("creates with custom dimensions", () => {
@@ -32,9 +43,9 @@ describe("TeletextSurface", () => {
   it("produces a grid with correct dimensions", () => {
     const surface = new TeletextSurface();
     const grid = surface.getGrid();
-    expect(grid.cols).toBe(40);
+    expect(grid.cols).toBe(74);
     expect(grid.rows).toBe(25);
-    expect(grid.cells.size).toBe(1000);
+    expect(grid.cells.size).toBe(1850);
   });
 
   it("loads a page object directly", () => {
@@ -64,7 +75,7 @@ describe("TeletextSurface", () => {
     await surface.loadPage(100);
     const grid = surface.getGrid();
     // Grid should still exist even after error
-    expect(grid.cells.size).toBe(1000);
+    expect(grid.cells.size).toBe(1850);
   });
 
   it("supports page stack navigation (back)", async () => {

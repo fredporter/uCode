@@ -6,7 +6,14 @@ import {
   SEPARATED_GRAPHICS,
   STEADY,
 } from "./control";
-import { DEFAULT_TELETEXT_COLS, DEFAULT_TELETEXT_ROWS } from "./page";
+import {
+  DEFAULT_TELETEXT_COLS,
+  DEFAULT_TELETEXT_ROWS,
+  DEFAULT_TELETEXT_PROFILE,
+  teletextGeometry,
+  fasttextSegments,
+  type TeletextProfile,
+} from "./page";
 
 // ── Constants ─────────────────────────────────────────────────────
 //
@@ -41,6 +48,8 @@ export type PageLoader = (
 ) => TeletextPage | Promise<TeletextPage>;
 
 export interface TeletextSurfaceOptions {
+  /** Sanctioned page profile; the modern surface defaults to `reading` (74 × 25). */
+  profile?: TeletextProfile;
   cols?: number;
   rows?: number;
   pageLoader?: PageLoader;
@@ -70,9 +79,13 @@ export class TeletextSurface {
   private pageStack: number[] = [];
   private lastPage: number = 100;
 
+  readonly profile: TeletextProfile;
+
   constructor(options: TeletextSurfaceOptions = {}) {
-    this.cols = options.cols ?? DEFAULT_TELETEXT_COLS;
-    this.rows = options.rows ?? DEFAULT_TELETEXT_ROWS;
+    const geometry = teletextGeometry(options.profile ?? DEFAULT_TELETEXT_PROFILE);
+    this.profile = geometry.profile;
+    this.cols = options.cols ?? geometry.cols;
+    this.rows = options.rows ?? geometry.rows;
     this.pageLoader = options.pageLoader ?? null;
     this.grid = createGrid(this.cols, this.rows);
   }
@@ -207,11 +220,11 @@ export class TeletextSurface {
   private renderFastText(row: number, links: FastTextLink[]): void {
     if (links.length === 0) return;
 
-    const segWidth = Math.floor(this.cols / links.length);
+    const segments = fasttextSegments(this.cols, links.length);
     for (let i = 0; i < links.length; i++) {
       const link = links[i];
       const fg = FASTEXT_COLORS[link.color] ?? FG.WHITE;
-      const startCol = i * segWidth;
+      const { start: startCol, width: segWidth } = segments[i];
       const label = ` ${link.label} `.padEnd(segWidth).slice(0, segWidth);
       this.writeRowSegment(
         row,

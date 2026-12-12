@@ -12,8 +12,8 @@ export type {
     FastTextLink, PageLoader, TeletextPage, TeletextSurfaceOptions
 } from './teletext-surface'
 
-// Teletext page geometry (wide/classic profiles)
-export { TELETEXT_PROFILES, teletextGeometry } from './page'
+// Teletext page geometry (reading/wide/classic profiles)
+export { DEFAULT_TELETEXT_PROFILE, TELETEXT_PROFILES, fasttextSegments, teletextGeometry } from './page'
 export type { TeletextGeometry, TeletextProfile } from './page'
 
 // Reader teletext model (E1: extracted from UCodeSurface.vue)
