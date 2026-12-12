@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SurfaceStore, createBuffer } from '@udos/gridcore'
+import { SurfaceStore, bufferToGrid, createBuffer, renderReaderTeletextPage, teletextContent } from '@udos/gridcore'
 import { PixelWidget } from '../src/widgets/PixelWidget'
 import { GridWidget } from '../src/widgets/GridWidget'
 import { LayerWidget } from '../src/widgets/LayerWidget'
@@ -81,5 +81,35 @@ describe('F5 widget accessibility', () => {
   it('no-preference allows blink', () => {
     const vp = new CanvasViewport({ width: 240, height: 240, zoom: 1, borderMode: 2, displayMode: 'teletext', palette: 'teletext', font: 'teletext50', motionPreference: 'no-preference' })
     expect(vp.isReducedMotion()).toBe(false); expect(vp.motionPolicy().allowBlinkTimer).toBe(true); vp.destroy()
+  })
+  it('Sprint E: canvas blink toggles NEWFLASH at 500 ms and steadies under reduced motion', () => {
+    vi.useFakeTimers()
+    try {
+      const flashing = bufferToGrid(renderReaderTeletextPage(101, teletextContent(101, { vaultLibraries: [], vaultLoaded: true, vaultError: null }), { clock: 'Mon 01 Jan 12:00/00' }))
+      const opts = { width: 888, height: 500, zoom: 1, borderMode: 1, displayMode: 'teletext' as const, palette: 'teletext' as const, font: 'teletext50' as const }
+      const vp = new CanvasViewport({ ...opts, motionPreference: 'no-preference' })
+      vp.render(flashing)
+      const ctx = (vp as unknown as { context: { fillText: ReturnType<typeof vi.fn> } }).context
+      // Probe 'F': on P101 it occurs only in the NEWFLASH banner (the
+      // title/body contain other letters — e.g. 'N' — that are not blink
+      // cells and draw every frame).
+      const countF = () => ctx.fillText.mock.calls.filter((c) => c[0] === 'F').length
+      expect(countF()).toBe(1)
+      // Off phase at 500 ms: the blink banner is skipped, so no new 'F'.
+      vi.advanceTimersByTime(500)
+      expect(countF()).toBe(1)
+      // On phase at 1000 ms: the banner returns and 'F' is drawn again.
+      vi.advanceTimersByTime(500)
+      expect(countF()).toBe(2)
+      vp.destroy()
+      const still = new CanvasViewport({ ...opts, motionPreference: 'reduced' })
+      still.render(flashing)
+      const stillCtx = (still as unknown as { context: { fillText: ReturnType<typeof vi.fn> } }).context
+      const stillCount = () => stillCtx.fillText.mock.calls.filter((c) => c[0] === 'F').length
+      expect(stillCount()).toBe(1)
+      vi.advanceTimersByTime(2000)
+      expect(stillCount()).toBe(1)
+      still.destroy()
+    } finally { vi.useRealTimers() }
   })
 })
