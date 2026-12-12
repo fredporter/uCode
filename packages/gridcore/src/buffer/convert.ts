@@ -66,13 +66,15 @@ export function gridToBuffer(grid: Grid, layer = 0): GridBuffer {
  */
 export function bufferToGrid(buffer: GridBuffer, layer = 0): Grid {
   const rows = buffer.length;
-  const cols = rows ? buffer[0].length : 0;
+  // Ragged buffers are padded, not truncated/crashed: width is the longest
+  // row and missing entries become default blank cells.
+  const cols = rows ? Math.max(...buffer.map((row) => row.length)) : 0;
   const grid: Grid = { cols, rows, cells: new Map() };
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       grid.cells.set(
         cellKey(x, y, layer),
-        bufferCellToCell(buffer[y][x], x, y, layer),
+        bufferCellToCell(buffer[y][x] ?? createBufferCell(), x, y, layer),
       );
     }
   }

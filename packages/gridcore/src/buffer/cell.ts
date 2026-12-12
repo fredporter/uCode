@@ -1,3 +1,15 @@
+/**
+ * Display cell for 2D buffers (editors).
+ *
+ * One attribute contract, shared with `geometry/Cell`: `char/fg/bg` are
+ * required here (optional on `Cell`, normalized by `cellToBuffer`), plus
+ * `bold/blink/dh/mosaic/width`. Canonical names are `blink` (teletext flash;
+ * the interpreter's local `flash` state maps to it) and `dh` (double-height
+ * half; local `doubleHeight` maps to it). There is no `doubleWidth` field —
+ * `width` is a per-cell CSS-px render width, not a flag. Spatial-only fields
+ * of `Cell` (`coord/x/y/layer/qrGrid/storage/pixels`) are deliberately not
+ * carried here; see `buffer/convert.ts`.
+ */
 export interface GridCell {
   char: string;
   fg: number;

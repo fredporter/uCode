@@ -3,6 +3,19 @@ export interface QRSlot {
   payload?: string;
 }
 
+/**
+ * Spatially-addressed cell (Map-based `Grid`, surfaces).
+ *
+ * Display attributes shared with `buffer/GridCell`: `char/fg/bg/bold/blink/
+ * dh/mosaic/width` (canonical names: `blink` for teletext flash, `dh` for
+ * double-height half, `width` = per-cell CSS-px render width — there is no
+ * `doubleWidth` field). All display attributes are optional here; conversion
+ * to a buffer cell (`cellToBuffer`) normalizes them (`char:" "`, `fg:7`,
+ * `bg:0`, `bold:false`). Spatial-only fields (`coord/x/y/layer/qrGrid/
+ * storage/pixels`) are dropped on Cell→Buffer and freshly synthesized on
+ * Buffer→Cell: round-trip equality covers display attributes plus
+ * `x/y/layer` only, never `coord/qrGrid/storage/pixels`.
+ */
 export interface Cell {
   coord: string;
   x: number;
