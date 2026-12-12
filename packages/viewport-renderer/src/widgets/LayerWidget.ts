@@ -23,19 +23,20 @@ const BLEND_MODES: BlendMode[] = ['normal', 'multiply', 'screen', 'overlay']
 
 /**
  * Interactive Layer editor surface: layer list with add/duplicate/delete,
- * visibility/lock toggles, opacity slider, blend selector, merge with the
- * layer above, reorder, and pointer painting into the selected unlocked
- * layer (rendered as the composition preview).
+ * rename, visibility/lock toggles, opacity slider, blend selector, merge
+ * with the layer above or below, reorder, and pointer painting/flood-fill
+ * into the selected unlocked layer (rendered as the composition preview).
  */
 export class LayerWidget {
   private root: HTMLDivElement
   private viewport: CanvasViewport
   private listEl: HTMLDivElement
   private statusEl: HTMLSpanElement
+  private nameInputEl: HTMLInputElement
   private brush: string
   private fg: number
   private bg: number
-  private tool: 'paint' | 'erase' = 'paint'
+  private tool: 'paint' | 'erase' | 'fill' = 'paint'
   private dragging = false
   private unsubscribe: () => void
   private cursor = { x: 0, y: 0 }
@@ -44,7 +45,9 @@ export class LayerWidget {
 
   constructor(options: LayerWidgetOptions) {
     const { store, width, height } = options
-    this.brush = options.brush ?? '#'
+    // Grapheme-safe brush from the start (GridWidget parity): a ZWJ sequence
+    // lands as one cell char, never as a split surrogate fragment.
+    this.brush = firstGrapheme(options.brush ?? '#') || '#'
     this.fg = options.fg ?? 7
     this.bg = options.bg ?? 0
     this.root = document.createElement('div')
@@ -65,6 +68,7 @@ export class LayerWidget {
     }
     makeButton('Paint', () => { this.tool = 'paint' })
     makeButton('Erase', () => { this.tool = 'erase' })
+    makeButton('Fill', () => { this.tool = 'fill' })
     makeButton('＋ Layer', () => {
       const layer = store.layerComposer.createLayer({
         name: `Layer ${store.layerComposer.list().length + 1}`,
@@ -88,11 +92,17 @@ export class LayerWidget {
       this.refresh(store)
     })
     makeButton('Merge down', () => {
-      const layers = store.layerComposer.list()
       const selected = store.getSelectedLayerId()
-      const index = layers.findIndex(layer => layer.id === selected)
-      if (index > 0 && selected) {
-        const merged = store.layerComposer.mergeLayers(layers[index - 1].id, selected)
+      if (selected) {
+        const merged = store.layerComposer.mergeLayerWith(selected, 'down')
+        if (merged) store.setSelectedLayerId(merged.id)
+      }
+      this.refresh(store)
+    })
+    makeButton('Merge up', () => {
+      const selected = store.getSelectedLayerId()
+      if (selected) {
+        const merged = store.layerComposer.mergeLayerWith(selected, 'up')
         if (merged) store.setSelectedLayerId(merged.id)
       }
       this.refresh(store)
@@ -115,6 +125,35 @@ export class LayerWidget {
       sizeInput.value = ''
     })
     toolbar.appendChild(sizeInput)
+    // Rename the selected layer: Enter applies (the composer trims and
+    // refuses blank/locked renames with no history entry).
+    const nameInput = document.createElement('input')
+    nameInput.placeholder = 'Layer name'
+    nameInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      event.stopPropagation()
+      const id = store.getSelectedLayerId()
+      if (id) store.layerComposer.renameLayer(id, nameInput.value)
+      nameInput.value = ''
+      this.refresh(store)
+    })
+    toolbar.appendChild(nameInput)
+    this.nameInputEl = nameInput
+    // Foreground swatches (MODE7 0–7, PixelWidget/GridWidget parity): clicking
+    // one sets the paint foreground and re-arms the paint tool.
+    const colourRow = document.createElement('div')
+    colourRow.style.display = 'flex'
+    colourRow.style.gap = '2px'
+    for (let colour = 0; colour < 8; colour++) {
+      const swatch = document.createElement('button')
+      swatch.textContent = String(colour)
+      swatch.addEventListener('click', () => {
+        this.fg = colour
+        this.tool = 'paint'
+      })
+      colourRow.appendChild(swatch)
+    }
+    this.root.appendChild(colourRow)
     this.statusEl = document.createElement('span')
     const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     toolbar.appendChild(this.statusEl)
@@ -193,6 +232,7 @@ export class LayerWidget {
     if (!id) return
     const { x, y } = this.cursor
     if (this.tool === 'erase') store.layerComposer.setLayerCell(id, x, y, { char: ' ', fg: 7, bg: 0 })
+    else if (this.tool === 'fill') store.layerComposer.floodFillLayer(id, x, y, { char: this.brush, fg: this.fg, bg: this.bg })
     else store.layerComposer.setLayerCell(id, x, y, { char: firstGrapheme(this.brush) || '#', fg: this.fg, bg: this.bg })
   }
 
@@ -221,6 +261,7 @@ export class LayerWidget {
       const cell = cellOf(event)
       if (!cell) return
       if (this.tool === 'erase') store.layerComposer.setLayerCell(id, cell.x, cell.y, { char: ' ', fg: 7, bg: 0 })
+      else if (this.tool === 'fill') store.layerComposer.floodFillLayer(id, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
       else store.layerComposer.setLayerCell(id, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
     }
     canvas.addEventListener('pointerdown', (event) => {
@@ -288,6 +329,12 @@ export class LayerWidget {
 
   /** Current live-status text (F5). */
   getStatusText(): string { return this.statusEl.textContent }
+
+  /** Current paint foreground (0–7), as set by the colour swatches. */
+  getForeground(): number { return this.fg }
+
+  /** Layer-name input (widget tests reach it by placeholder). */
+  getNameInput(): HTMLInputElement { return this.nameInputEl }
 
   refresh(store: SurfaceStore): void {
     const layers = store.layerComposer.list()

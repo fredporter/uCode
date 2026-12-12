@@ -315,6 +315,110 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('flood-fills a layer region with the Fill tool (pointer, locked refused)', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.layerComposer.setLayerCell(first.id, 1, 0, { char: 'X' })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: '#' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    root.findByText('Fill')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 0, 0))
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe('#')
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][2].char).toBe('#')
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][3].char).toBe('#')
+    // The 'X' barrier cell is not part of the seed region.
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe('X')
+    // Locked layers refuse the fill tool too.
+    store.layerComposer.lockLayer(first.id)
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 0, 1))
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][0].char).toBe('#')
+    widget.destroy()
+  })
+
+  it('flood-fills from the keyboard cursor with the Fill tool', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: 'F' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    root.findByText('Fill')?.click()
+    canvas.dispatch('keydown', { key: 'Enter' })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe('F')
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][3].char).toBe('F')
+    widget.destroy()
+  })
+
+  it('renames the selected layer from the name input, respecting locks', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    const terrain = store.layerComposer.list().find(l => l.name === 'terrain')!
+    store.setSelectedLayerId(terrain.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400 })
+    const root = asFake(widget.getElement())
+    const nameInput = root.findAll(el => el.tagName === 'input' && el.placeholder === 'Layer name')[0]
+    expect(nameInput).toBeTruthy()
+    nameInput.value = '  ground plan  '
+    nameInput.dispatch('keydown', { key: 'Enter' })
+    expect(store.layerComposer.getLayer(terrain.id)?.name).toBe('ground plan')
+    // Blank renames are refused; the input is cleared either way.
+    nameInput.value = '   '
+    nameInput.dispatch('keydown', { key: 'Enter' })
+    expect(store.layerComposer.getLayer(terrain.id)?.name).toBe('ground plan')
+    // Locked layers keep their name through the input too.
+    store.layerComposer.lockLayer(terrain.id)
+    nameInput.value = 'nope'
+    nameInput.dispatch('keydown', { key: 'Enter' })
+    expect(store.layerComposer.getLayer(terrain.id)?.name).toBe('ground plan')
+    widget.destroy()
+  })
+
+  it('merges the selected layer up as well as down from the toolbar', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    const layers = store.layerComposer.list()
+    const widget = new LayerWidget({ store, width: 600, height: 400 })
+    const root = asFake(widget.getElement())
+    // Merge up from details (second from bottom) folds it into foreground.
+    const details = layers.find(l => l.name === 'details')!
+    store.setSelectedLayerId(details.id)
+    root.findByText('Merge up')?.click()
+    expect(store.layerComposer.list()).toHaveLength(5)
+    expect(store.layerComposer.list().some(l => l.name === 'details + foreground')).toBe(true)
+    // The merged layer is selected, so Merge down folds it back into terrain.
+    root.findByText('Merge down')?.click()
+    expect(store.layerComposer.list()).toHaveLength(4)
+    expect(store.layerComposer.list().some(l => l.name === 'terrain + details + foreground')).toBe(true)
+    // Merge down on the bottom layer is a no-op (nothing below it) — no crash.
+    const bottom = store.layerComposer.list()[0]
+    store.setSelectedLayerId(bottom.id)
+    root.findByText('Merge down')?.click()
+    expect(store.layerComposer.list()).toHaveLength(4)
+    widget.destroy()
+  })
+
+  it('paints grapheme-safe from the pointer and picks foreground swatches', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: '👩‍💻' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    // Colour swatch sets the paint foreground.
+    const swatch = root.findAll(el => el.tagName === 'button' && el.textContent === '3')[0]
+    expect(swatch).toBeTruthy()
+    swatch?.click()
+    expect(widget.getForeground()).toBe(3)
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 2, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 2, 1))
+    const cell = store.layerComposer.getLayer(first.id)?.buffer[1][2]
+    expect(cell?.char).toBe('👩‍💻')
+    expect(cell?.fg).toBe(3)
+    widget.destroy()
+  })
+
   it('creates new layers at the store dimensions', () => {
     const store = new SurfaceStore({ cols: 4, rows: 2 })
     const widget = new LayerWidget({ store, width: 600, height: 400 })
