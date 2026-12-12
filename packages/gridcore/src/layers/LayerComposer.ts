@@ -536,10 +536,18 @@ export function deserializeLayerProject(value: unknown): {
     throw new Error('Unsupported layer project format')
   }
   if (!Number.isInteger(document.cols) || !Number.isInteger(document.rows) ||
-      !document.cols || !document.rows || !Array.isArray(document.layers) || !document.layers.length) {
+      !document.cols || !document.rows || !Array.isArray(document.layers)) {
     throw new Error('Invalid layer project dimensions or layers')
   }
   const cellsPerLayer = document.cols * document.rows
+  // Oversized check precedes the non-empty-layers check so a hostile header
+  // is rejected by its stated dimensions even with no layer payload.
+  if (cellsPerLayer > MAX_LAYER_PROJECT_CELLS) {
+    throw new Error(`Layer project exceeds ${MAX_LAYER_PROJECT_CELLS} cell limit`)
+  }
+  if (!document.layers.length) {
+    throw new Error('Invalid layer project dimensions or layers')
+  }
   if (cellsPerLayer > MAX_LAYER_PROJECT_CELLS ||
       cellsPerLayer * document.layers.length > MAX_LAYER_PROJECT_CELLS) {
     throw new Error(`Layer project exceeds ${MAX_LAYER_PROJECT_CELLS} cell limit`)
