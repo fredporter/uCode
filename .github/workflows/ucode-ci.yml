@@ -20,6 +20,28 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Guard lockfile against pruned rollup optionals
+        # A macOS-generated lockfile can prune Linux rollup binaries
+        # (npm/cli#4828); npm ci then succeeds but the gridcore build
+        # fails with "Cannot find module @rollup/rollup-linux-x64-gnu"
+        # (run 48304609968). Fail fast here instead of at build time.
+        run: |
+          node -e '
+          const fs=require("fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const pkgs=lock.packages||{};
+          const keys=Object.keys(pkgs);
+          const missing=new Set();
+          for (const [key,entry] of Object.entries(pkgs)) {
+            if (!key.endsWith("node_modules/rollup")) continue;
+            for (const dep of Object.keys(entry.optionalDependencies||{})) {
+              if (!keys.some(k=>k==="node_modules/"+dep || k.endsWith("/node_modules/"+dep))) missing.add(dep);
+            }
+          }
+          if (!keys.includes("node_modules/@rollup/rollup-linux-x64-gnu")) missing.add("@rollup/rollup-linux-x64-gnu");
+          if (missing.size) { console.error("package-lock.json missing rollup optional dependencies: "+[...missing].join(", ")); process.exit(1); }
+          console.log("package-lock.json rollup optional dependencies complete");
+          '
       - name: Build gridcore
         run: npm run -w @udos/gridcore build
       - name: Build viewport-renderer
