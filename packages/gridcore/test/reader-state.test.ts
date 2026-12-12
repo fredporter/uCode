@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest'
 import {
   backTeletext,
   createTeletextReaderState,
+  dispatchTeletextAction,
   enterTeletextDigit,
   navigateTeletext,
+  setTeletextStatus,
   stepTeletextSubpage,
   teletextEntryLabel,
 } from '../src/teletext/reader-state'
+import { gridAction } from '../src/interaction/actions'
 
 describe('teletext reader state', () => {
   it('shows partial keypad entry and requests a valid three-digit page', () => {
@@ -33,6 +36,20 @@ describe('teletext reader state', () => {
     const moved = navigateTeletext(createTeletextReaderState(), 200)
     expect(moved.page).toBe(200)
     expect(backTeletext(moved).page).toBe(100)
+  })
+
+  it('resolves complete status vocabulary through the state machine', () => {
+    for (const status of ['idle', 'loading', 'ready', 'offline', 'error'] as const) {
+      expect(setTeletextStatus(createTeletextReaderState(), status).status).toBe(status)
+    }
+    const context = { fasttext: [{ page: 100 }, { page: 200 }] }
+    expect(
+      dispatchTeletextAction(
+        createTeletextReaderState(101),
+        gridAction({ type: 'fasttext', index: 9 }, 'touch', 'tap'),
+        context,
+      ).page,
+    ).toBe(101)
   })
 
   it('wraps manual and automatic subpage movement', () => {

@@ -1,3 +1,5 @@
+import type { GridAction, GridActionEvent } from '../interaction/actions'
+
 export type TeletextReaderStatus =
   | 'idle'
   | 'loading'
@@ -114,3 +116,70 @@ export function setTeletextStatus(
 export function teletextEntryLabel(state: Pick<TeletextReaderState, 'entry'>): string {
   return state.entry ? `P${state.entry.padEnd(3, '\u00b7')}` : ''
 }
+
+// ── Action dispatch ───────────────────────────────────────────────
+//
+// One machine receives every activation channel — mouse, touch, pen,
+// keyboard, keypad, and controller all produce the same
+// `GridActionEvent`s. Resolving each action here (rather than in each host)
+// is what keeps the channels from drifting: FASTEXT indices resolve against
+// the page's own link list, `type:"input"` digits feed the keypad entry, and
+// a page action that clears the entry behaves identically everywhere.
+
+export interface TeletextDispatchContext {
+  /** The current page's FASTEXT destinations, in stripe order. */
+  fasttext: readonly { page: number }[]
+  /** Total subpages on the current page (1 when the page is not paged). */
+  subpages?: number
+}
+
+/** Apply one semantic action to the reader state. */
+export function dispatchTeletextAction(
+  state: TeletextReaderState,
+  event: GridActionEvent,
+  ctx: TeletextDispatchContext,
+): TeletextReaderState {
+  const { action } = event
+  switch (action.type) {
+    case 'page':
+      if (action.page !== undefined) return navigateTeletext(state, action.page)
+      if (action.delta !== undefined) {
+        return navigateTeletext(state, clampTeletextPage(state.page + action.delta))
+      }
+      return state
+    case 'fasttext': {
+      const link = ctx.fasttext[action.index]
+      return link ? navigateTeletext(state, link.page) : state
+    }
+    case 'input':
+      return enterTeletextDigit(state, action.text).state
+    case 'back':
+      return backTeletext(state)
+    case 'subpage':
+      return stepTeletextSubpage(state, action.delta, ctx.subpages ?? 1)
+    case 'activate':
+      return state
+    default:
+      return state
+  }
+}
+
+/**
+ * Reduce a completed three-digit keypad entry to a navigation.
+ * Hosts that own entry locally (the viewport widget) call this once the
+ * entry resolves, so the validity rule is still the state's.
+ */
+export function resolveTeletextEntry(
+  state: TeletextReaderState,
+  requestedPage: number | null,
+): TeletextReaderState {
+  return requestedPage === null ? state : navigateTeletext(state, requestedPage)
+}
+
+/** The action a keypad key press produces (touch/mouse keypad parity). */
+export function teletextKeypadAction(key: string): GridAction | null {
+  if (/^\d$/.test(key)) return { type: 'input', text: key }
+  if (key === 'backspace') return { type: 'back' }
+  return null
+}
+
