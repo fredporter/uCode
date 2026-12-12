@@ -201,6 +201,30 @@ describe('TerminalWidget (local mode)', () => {
     widget.destroy()
   })
 
+  it('F1 local: a combined grapheme types whole and backspaces whole', () => {
+    const surface = new TerminalSurface({ cols: 40, rows: 5 })
+    const widget = new TerminalWidget({
+      width: 600, height: 400, zoom: 'auto', borderMode: 1, displayMode: 'teletext', palette: 'teletext', font: 'press-start-2p', surface,
+    })
+    expect(widget.handleKeyDown(keyEvent('e\u0301'))).toBe(true)
+    expect(surface.getInput()).toBe('é')
+    expect(widget.handleKeyDown(keyEvent('👩‍💻'))).toBe(true)
+    expect(surface.getInput()).toBe('é👩‍💻')
+    widget.handleKeyDown(keyEvent('Backspace'))
+    expect(surface.getInput()).toBe('é')
+    widget.destroy()
+  })
+
+  it('F1 local: paste iterates grapheme clusters, not code units', () => {
+    const surface = new TerminalSurface({ cols: 48, rows: 5 })
+    const widget = new TerminalWidget({
+      width: 600, height: 400, zoom: 'auto', borderMode: 1, displayMode: 'teletext', palette: 'teletext', font: 'press-start-2p', surface,
+    })
+    widget.handlePaste('a👩‍💻b')
+    expect(surface.getInput()).toBe('a👩‍💻b')
+    widget.destroy()
+  })
+
   it('IME composition partials are not sent (composing flag)', () => {
     const { widget, sent } = remoteWidget()
     const container = new FakeElement('div') as never
@@ -210,7 +234,8 @@ describe('TerminalWidget (local mode)', () => {
     expect(widget.handleKeyDown(keyEvent('a'))).toBe(false)
     expect(sent).toEqual([])
     textarea.dispatch('compositionend', { data: 'あ' })
-    // compositionend pastes the committed character (normalised: dropped, non-ASCII)
+    // compositionend pastes the committed character; remote PTY input stays
+    // ASCII-normalised (B0 transport ownership), so it is dropped here.
     expect(widget.handleKeyDown(keyEvent('b'))).toBe(true)
     expect(sent).toEqual(['b'])
     widget.destroy()

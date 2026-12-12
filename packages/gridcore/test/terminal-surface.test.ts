@@ -53,6 +53,25 @@ describe('TerminalSurface', () => {
     expect(term.getInput()).toBe('')
   })
 
+  it('F1: stores a combined grapheme intact and backspaces a whole cluster', () => {
+    const term = new TerminalSurface({ cols: 40, rows: 5 })
+    term.typeChar('e\u0301') // decomposed é: one grapheme, two code units
+    expect(term.getInput()).toBe('é')
+    term.typeChar('👩‍💻') // ZWJ emoji: one grapheme
+    expect(term.getInput()).toBe('é👩‍💻')
+    term.typeBackspace()
+    expect(term.getInput()).toBe('é')
+    term.typeBackspace()
+    expect(term.getInput()).toBe('')
+  })
+
+  it('F1: multi-cluster and named-key strings are not typed input', () => {
+    const term = new TerminalSurface({ cols: 40, rows: 5 })
+    term.typeChar('ab')
+    term.typeChar('Enter')
+    expect(term.getInput()).toBe('')
+  })
+
   it('writes output lines', () => {
     const term = new TerminalSurface({ cols: 40, rows: 5 })
     term.writeLine('Hello, world!', 'output')

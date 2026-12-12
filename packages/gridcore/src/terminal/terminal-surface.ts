@@ -1,4 +1,5 @@
 import { createGrid, type Grid } from "../geometry/grid";
+import { segmentGraphemes } from "../characters/grapheme";
 import { AnsiParser, parseAnsiSegments } from "./ansi";
 import { completeHostCommand } from "./host-commands";
 import { consumeVdu, createVduState, resetVduState, type VduState } from "./vdu";
@@ -168,23 +169,31 @@ export class TerminalSurface {
     this.onChange?.();
   }
 
-  /** Handle a typed character */
+  /** Handle a typed character (Sprint F1: grapheme-safe). */
   typeChar(ch: string): void {
-    if (ch.length === 1) {
-      // Allow printable ASCII only (32-126) + backspace via typeBackspace
-      const code = ch.charCodeAt(0);
-      if (code >= 32 && code <= 126) {
-        this.typedBuffer += ch;
-      }
+    // One whole grapheme cluster is typed input — a combined é or a ZWJ
+    // emoji stays intact, instead of the old ASCII-only `length === 1` +
+    // charCodeAt gate dropping everything outside 32–126. Control
+    // characters and multi-cluster (named-key) strings are not typed input;
+    // backspace goes through typeBackspace.
+    const clusters = segmentGraphemes(ch);
+    if (clusters.length === 1) {
+      const text = clusters[0].text;
+      const code = text.codePointAt(0) ?? 0;
+      if (code >= 0x20 && code !== 0x7f) this.typedBuffer += text;
     }
     this.invalidateCompletion();
     this.redraw();
   }
 
-  /** Handle backspace */
+  /** Handle backspace: drops the last grapheme cluster, never half of one. */
   typeBackspace(): void {
     if (this.typedBuffer.length > 0) {
-      this.typedBuffer = this.typedBuffer.slice(0, -1);
+      const clusters = segmentGraphemes(this.typedBuffer);
+      this.typedBuffer = clusters
+        .slice(0, -1)
+        .map((cluster) => cluster.text)
+        .join("");
     }
     this.invalidateCompletion();
     this.redraw();
@@ -654,7 +663,10 @@ export class TerminalSurface {
 
     // Render prompt × input at the bottom
     const promptText = `${this.prompt} ${this.typedBuffer}`;
-    const cursorCol = this.prompt.length + 1 + this.typedBuffer.length;
+    // Cursor position counts grapheme cells, not UTF-16 code units, so a
+    // multi-unit cluster occupies exactly the one cell writeCellRow gives it.
+    const cursorCol =
+      this.prompt.length + 1 + segmentGraphemes(this.typedBuffer).length;
     this.writeCellRow(this.promptRow, promptText, FG.GREEN, BG.BLACK);
 
     // Show cursor indicator at the input position
@@ -692,11 +704,14 @@ export class TerminalSurface {
     fg: number,
     bg: number,
   ): void {
+    // One cell per grapheme cluster (prompt + typed buffer), never a split
+    // surrogate or ZWJ sequence across cells.
+    const clusters = segmentGraphemes(text);
     for (let col = 0; col < this.cols; col++) {
       const key = `${col}:${row}:0`;
       const cell = this.grid.cells.get(key);
       if (cell) {
-        cell.char = col < text.length ? text[col] : " ";
+        cell.char = col < clusters.length ? clusters[col].text : " ";
         cell.fg = fg;
         cell.bg = bg;
       }

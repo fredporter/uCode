@@ -1,6 +1,8 @@
 import type { Cell, Grid } from '@udos/gridcore'
 import {
+  actionFromKey,
   liveStatusAttributes,
+  segmentGraphemes,
   TerminalSurface,
   RuntimeBridge,
   TerminalTransport,
@@ -227,16 +229,34 @@ export class TerminalWidget extends ViewportWidget {
     if (e.key === 'Tab') { pd(); this.surface.completeInput(); return true }
     if (e.key === 'PageUp') { pd(); this.surface.scrollUp(10); return true }
     if (e.key === 'PageDown') { pd(); this.surface.scrollDown(10); return true }
-    if (e.key.length === 1 && e.key.charCodeAt(0) >= 32 && e.key.charCodeAt(0) <= 126) { pd(); this.surface.typeChar(e.key); return true }
+    // Sprint F1: typed text goes through the canonical adapter, so a single
+    // grapheme cluster (combined é, ZWJ emoji) is input and named keys or
+    // chords are not — the old ASCII charCodeAt gate dropped both.
+    const action = actionFromKey(e)
+    if (action?.action.type === 'input') {
+      pd()
+      this.surface.typeChar(action.action.text)
+      return true
+    }
     return false
   }
 
   /** Paste handling: normalise and forward (remote) or type (local). */
   handlePaste(text: string): void {
-    const data = normalizePaste(text)
-    if (!data) return
-    if (this.isRemote()) this.transport?.input(data)
-    else for (const ch of data) { if (ch === '\r' || ch === '\n') continue; this.surface.typeChar(ch) }
+    if (this.isRemote()) {
+      // Remote PTY input keeps its ASCII contract (B0 transport ownership).
+      const data = normalizePaste(text)
+      if (data) this.transport?.input(data)
+      return
+    }
+    // Local mode is not a PTY: strip ANSI sequences only, then iterate
+    // grapheme clusters (F1), not UTF-16 code units, so a pasted ZWJ
+    // sequence lands whole. typeChar rejects any remaining control chars.
+    const data = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+    for (const cluster of segmentGraphemes(data)) {
+      if (cluster.text === '\r' || cluster.text === '\n') continue
+      this.surface.typeChar(cluster.text)
+    }
   }
 
   /** Create a hidden textarea for keyboard input capture. */
