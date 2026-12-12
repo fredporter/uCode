@@ -134,11 +134,40 @@ export function createBaselineLayers(cols = 80, rows = 24): ComposedLayer[] {
     id: `layer-${name}`,
     name,
     zIndex: i,
-    visible: i === 0,
+    visible: i === 5 ? false : i === 0,
     opacity: 1,
     blendMode: 'normal',
     buffer: createBuffer(cols, rows),
   }))
+}
+
+/**
+ * Seed `composer` with the six baseline layer buffers at the given size,
+ * replacing any existing layers. History is cleared and the composer is
+ * marked saved, so a freshly seeded document loads as clean state.
+ * Returns the created layers in z order.
+ */
+export function seedBaselineLayers(
+  composer: LayerComposer,
+  cols: number,
+  rows: number,
+): ComposedLayer[] {
+  // Replace wholesale: clearing via deleteLayer would refuse locked layers.
+  const fresh = new LayerComposer()
+  const created = createBaselineLayers(cols, rows).map(spec =>
+    fresh.createLayer({
+      name: spec.name,
+      zIndex: spec.zIndex,
+      visible: spec.visible,
+      opacity: spec.opacity,
+      blendMode: spec.blendMode,
+      buffer: cloneBuffer(spec.buffer),
+    }),
+  )
+  Object.assign(composer, fresh)
+  composer.clearHistory()
+  composer.markSaved()
+  return composer.list()
 }
 
 export interface LayerComposerOptions {

@@ -1,6 +1,6 @@
 import { createBuffer, createBufferCell } from '../buffer/cell'
 import { firstGrapheme, GridEditor } from '../editor/GridEditor'
-import { LayerComposer } from '../layers/LayerComposer'
+import { LayerComposer, seedBaselineLayers as seedBaselineLayersInComposer } from '../layers/LayerComposer'
 import { PixelAnimation } from '../pixel/pixel-animation'
 import { createPixelBuffer, setPixel, type PixelBuffer } from '../pixel/pixel-buffer'
 import { PixelEditor } from '../pixel/pixel-editor'
@@ -17,6 +17,12 @@ export interface SurfaceStoreOptions {
   rows?: number
   pixelWidth?: number
   pixelHeight?: number
+  /**
+   * Seed the six baseline layer buffers (terrain…entities) at store
+   * dimensions on construction. Default false preserves the historic
+   * empty composer for hosts that seed their own layers.
+   */
+  seedBaselineLayers?: boolean
 }
 
 /**
@@ -28,8 +34,8 @@ export interface SurfaceStoreOptions {
 export class SurfaceStore {
   private _cols: number
   private _rows: number
-  private readonly pixelWidth: number
-  private readonly pixelHeight: number
+  private pixelWidth: number
+  private pixelHeight: number
 
   gridEditor: GridEditor
   layerComposer: LayerComposer
@@ -52,7 +58,18 @@ export class SurfaceStore {
     this.layerComposer = new LayerComposer()
     this.pixelEditor = new PixelEditor(undefined, this.pixelWidth, this.pixelHeight)
     this.pixelAnimation = new PixelAnimation(this.pixelEditor.buffer, this.pixelWidth, this.pixelHeight)
+    if (options.seedBaselineLayers) this.seedBaselineLayers()
     this.wireEditors()
+  }
+
+  /**
+   * Create (or recreate) the six baseline layer buffers at the store's
+   * current dimensions, selected on the first one. Returns the layers.
+   */
+  seedBaselineLayers(): ReturnType<LayerComposer['list']> {
+    const created = seedBaselineLayersInComposer(this.layerComposer, this._cols, this._rows)
+    this.selectedLayerId = created[0]?.id ?? null
+    return created
   }
 
   get cols(): number { return this._cols }
@@ -202,16 +219,23 @@ export class SurfaceStore {
   /**
    * Load a `ucode-project-v1` document into the live editors as clean state.
    * Throws on invalid documents without mutating the current state.
+   * The store adopts the document's own pixel dimensions (a project saved
+   * from a 4×2 pixel surface must reload as 4×2, not the host default).
    */
   loadProject(value: unknown): void {
-    const { cols, rows, activeTab, restored } = deserializeProject(value)
+    const { cols, rows, pixelWidth, pixelHeight, activeTab, restored } = deserializeProject(value)
     this._cols = cols
     this._rows = rows
+    this.pixelWidth = pixelWidth
+    this.pixelHeight = pixelHeight
     this.gridEditor = new GridEditor(restored.gridBuffer)
-    this.layerComposer = restored.composer
-    this.pixelEditor = new PixelEditor(restored.pixelBuffer, this.pixelWidth, this.pixelHeight)
+    this.pixelEditor = new PixelEditor(restored.pixelBuffer, pixelWidth, pixelHeight)
+    // Restored history is not part of the document: start from a clean slate.
+    this.pixelEditor.replace(restored.pixelBuffer)
     this.pixelAnimation = restored.animation
-    this.pixelAnimation.setSize(this.pixelWidth, this.pixelHeight)
+    this.pixelAnimation.setSize(pixelWidth, pixelHeight)
+    this.pixelAnimation.update(restored.pixelBuffer)
+    this.layerComposer = restored.composer
     this.selectedLayerId = restored.selectedLayerId
     this.cataloguePick = null
     if ((TABS as string[]).includes(activeTab)) this.activeTab = activeTab as TabId

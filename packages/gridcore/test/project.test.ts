@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createBuffer, createBufferCell } from '../src/buffer/cell'
-import { LayerComposer, serializeLayerProject } from '../src/layers/LayerComposer'
+import { BASELINE_LAYER_NAMES, LayerComposer, serializeLayerProject } from '../src/layers/LayerComposer'
 import { PixelAnimation } from '../src/pixel/pixel-animation'
 import { createPixelBuffer } from '../src/pixel/pixel-buffer'
 import { deserializeProject, serializeProject, MAX_PROJECT_CELLS } from '../src/surface/project'
@@ -83,6 +83,55 @@ describe('project document (ucode-project-v1)', () => {
     mismatched.layers.cols = 99
     expect(() => deserializeProject(mismatched)).toThrow('dimensions do not match')
     expect(() => deserializeProject({ ...good, pixel: { width: 0, height: 24, animation: good.pixel } })).toThrow('pixel dimensions')
+  })
+
+  it('round-trips all six baseline buffers byte-identically (twice)', () => {
+    const store = new SurfaceStore({ cols: 40, rows: 25, seedBaselineLayers: true })
+    expect(store.layerComposer.list().map(l => l.name)).toEqual([...BASELINE_LAYER_NAMES])
+    expect(store.layerComposer.list()).toHaveLength(6)
+    // Distinct lossy cells, one per buffer kind, across the six buffers.
+    const byName = (name: string) => store.layerComposer.list().find(l => l.name === name)!
+    const patches: Array<[string, number, number, ReturnType<typeof createBufferCell>]> = [
+      ['terrain', 0, 0, createBufferCell('#', 2, 1, true, true, true, 'top', 30)],
+      ['details', 39, 24, createBufferCell('X', 3, 4, false, false, false, 'bottom', 12)],
+      ['foreground', 5, 5, createBufferCell('👩‍💻', 6, 0)],
+      ['lighting', 10, 10, createBufferCell('░', 7, 2, false, true)],
+      ['collision', 20, 3, createBufferCell('@', 1, 0)],
+      ['entities', 39, 0, createBufferCell('🐙', 5, 6, true)],
+    ]
+    for (const [name, x, y, cell] of patches) {
+      store.layerComposer.setLayerCell(byName(name).id, x, y, { ...cell })
+    }
+    const first = JSON.stringify(store.serializeProject())
+    const restored = new SurfaceStore()
+    restored.loadProject(JSON.parse(first))
+    expect(restored.dirty).toBe(false)
+    expect(restored.layerComposer.list().map(l => l.name)).toEqual([...BASELINE_LAYER_NAMES])
+    const terrain = restored.layerComposer.list().find(l => l.name === 'terrain')!
+    expect(terrain.buffer[0][0]).toMatchObject({ char: '#', fg: 2, bg: 1, bold: true, blink: true, mosaic: true, dh: 'top', width: 30 })
+    const entities = restored.layerComposer.list().find(l => l.name === 'entities')!
+    expect(entities.buffer[0][39].char).toBe('🐙')
+    const second = JSON.stringify(restored.serializeProject())
+    expect(second).toBe(first)
+    // A second full cycle stays byte-identical.
+    const restored2 = new SurfaceStore()
+    restored2.loadProject(JSON.parse(second))
+    expect(JSON.stringify(restored2.serializeProject())).toBe(first)
+  })
+
+  it('adopts the document pixel dimensions on load', () => {
+    const source = new SurfaceStore({ cols: 4, rows: 2, pixelWidth: 4, pixelHeight: 2, seedBaselineLayers: true })
+    source.pixelEditor.paint(3, 1, 6)
+    const document = JSON.parse(JSON.stringify(source.serializeProject()))
+    const target = new SurfaceStore()
+    expect(target.pixelEditor.width).toBe(24)
+    target.loadProject(document)
+    expect(target.pixelEditor.width).toBe(4)
+    expect(target.pixelEditor.height).toBe(2)
+    expect(target.pixelEditor.buffer[1 * 4 + 3]).toBe(6)
+    // Paint after load lands with the document's stride, not the old default.
+    target.pixelEditor.paint(0, 1, 2)
+    expect(target.pixelEditor.buffer[1 * 4 + 0]).toBe(2)
   })
 
   it('serializeProject helper encodes the shared state shape', () => {

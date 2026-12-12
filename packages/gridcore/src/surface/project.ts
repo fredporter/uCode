@@ -90,6 +90,9 @@ export function serializeProject(state: ProjectState): ProjectDocument {
 export interface DeserializedProject {
   cols: number
   rows: number
+  /** The document's own pixel surface size (hosts must adopt it, not their default). */
+  pixelWidth: number
+  pixelHeight: number
   activeTab: string
   restored: ProjectRestore
 }
@@ -126,6 +129,8 @@ export function deserializeProject(value: unknown): DeserializedProject {
   return {
     cols: document.cols,
     rows: document.rows,
+    pixelWidth: width,
+    pixelHeight: height,
     activeTab: typeof document.activeTab === 'string' ? document.activeTab : 'terminal',
     restored: { composer, selectedLayerId, animation, pixelBuffer, gridBuffer },
   }

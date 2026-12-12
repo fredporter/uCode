@@ -4,6 +4,7 @@ import { PixelWidget } from '../src/widgets/PixelWidget'
 import { GridWidget } from '../src/widgets/GridWidget'
 import { LayerWidget } from '../src/widgets/LayerWidget'
 import { GlyphPanelWidget } from '../src/widgets/GlyphPanelWidget'
+import { TabHost } from '../src/core/TabHost'
 
 interface FakeRect { left: number; top: number; width: number; height: number }
 
@@ -268,6 +269,59 @@ describe('editor widgets over one shared store', () => {
     canvas.dispatch('keydown', { key: 'Enter' })
     expect(store.layerComposer.getLayer(first.id)?.buffer[1][1].char).toBe('X')
     widget.destroy()
+  })
+
+  it('saves and loads a project through TabHost without a working-file error', async () => {
+    const source = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    source.gridEditor.placeCharacter(1, 0, 'Z')
+    const host = new TabHost({ store: source, width: 600, height: 400 })
+    const root = asFake(host.getElement())
+    const saveButton = root.findByText('Save project')
+    expect(saveButton).toBeTruthy()
+    saveButton?.click()
+    expect(source.dirty).toBe(false)
+
+    const json = host.saveProject()
+    expect(JSON.parse(json).format).toBe('ucode-project-v1')
+
+    const target = new SurfaceStore()
+    const host2 = new TabHost({ store: target, width: 600, height: 400 })
+    host2.loadProject(json)
+    expect(target.cols).toBe(4)
+    expect(target.rows).toBe(2)
+    expect(target.gridEditor.buffer[0][1].char).toBe('Z')
+    expect(target.layerComposer.list()).toHaveLength(6)
+    expect(target.dirty).toBe(false)
+    expect(JSON.stringify(target.serializeProject())).toBe(JSON.stringify(source.serializeProject()))
+
+    // Malformed input throws and leaves the live document untouched.
+    const before = JSON.stringify(target.serializeProject())
+    expect(() => host2.loadProject('{not json')).toThrow()
+    expect(() => host2.loadProject('{"format":"nope"}')).toThrow('Unsupported project format')
+    expect(JSON.stringify(target.serializeProject())).toBe(before)
+
+    // The toolbar Load button opens the (hidden) file input instead of throwing.
+    const root2 = asFake(host2.getElement())
+    const fileInput = root2.findAll(el => el.tagName === 'input' && el.type === 'file')[0] as unknown as {
+      click: () => void
+      files: Array<{ text: () => Promise<string> }> | null
+      value: string
+    }
+    expect(fileInput).toBeTruthy()
+    let pickerOpened = false
+    const originalClick = fileInput.click.bind(fileInput)
+    fileInput.click = () => { pickerOpened = true; originalClick() }
+    root2.findByText('Load project')?.click()
+    expect(pickerOpened).toBe(true)
+
+    // A chosen file loads through the change handler.
+    fileInput.files = [{ text: async () => json }]
+    const changeHandlers = (fileInput as unknown as { listeners: Record<string, Function[]> }).listeners.change ?? []
+    for (const handler of changeHandlers) await handler({})
+    expect(target.gridEditor.buffer[0][1].char).toBe('Z')
+
+    host.destroy()
+    host2.destroy()
   })
 
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {

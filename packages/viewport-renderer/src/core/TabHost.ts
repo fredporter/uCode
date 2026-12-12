@@ -34,8 +34,9 @@ export interface TabHostOptions {
  * Embeddable tab host for the five uCode tabs (Terminal, Teletext, Pixel,
  * Grid, Layer). Pixel/Grid/Layer are interactive editors over the shared
  * SurfaceStore (not previews); one GlyphPanel is shared across them.
- * Clipboard save/load and dirty state live in the toolbar; `applyGridAction`
- * is the shared pan/zoom/drag entry point.
+ * File save/load (download + file-open, clipboard as a secondary copy on
+ * save) and dirty state live in the toolbar; `applyGridAction` is the
+ * shared pan/zoom/drag entry point.
  */
 export class TabHost {
   private store: SurfaceStore
@@ -53,6 +54,7 @@ export class TabHost {
   private glyphs: GlyphPanelWidget
   private unsubscribe: () => void
   private lastDragPoint: { x: number; y: number } | null = null
+  private fileInput: HTMLInputElement | null = null
 
   constructor(options: TabHostOptions = {}) {
     this.store = options.store ?? new SurfaceStore()
@@ -79,8 +81,16 @@ export class TabHost {
     const loadButton = document.createElement('button')
     loadButton.textContent = 'Load project'
     loadButton.addEventListener('click', () => this.loadProject())
+    this.fileInput = document.createElement('input')
+    this.fileInput.type = 'file'
+    this.fileInput.accept = '.json,application/json'
+    this.fileInput.style.display = 'none'
+    this.fileInput.addEventListener('change', () => {
+      void this.handleLoadFile()
+    })
     this.saveBar.appendChild(saveButton)
     this.saveBar.appendChild(loadButton)
+    this.saveBar.appendChild(this.fileInput)
     this.saveBar.appendChild(this.saveStatus)
 
     this.content = document.createElement('div')
@@ -136,24 +146,62 @@ export class TabHost {
     this.renderActive()
   }
 
-  /** Serialize the shared project (ucode-project-v1) to JSON and copy it to the clipboard. */
+  /**
+   * Serialize the shared project (ucode-project-v1) to JSON, download it as
+   * `ucode-project.json`, and copy it to the clipboard as a secondary channel.
+   * Returns the JSON string either way.
+   */
   saveProject(): string {
     const json = JSON.stringify(this.store.serializeProject())
     this.store.markAllSaved()
     this.saveStatus.textContent = 'saved (clean)'
+    this.downloadProject(json)
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(json).catch(() => undefined)
     }
     return json
   }
 
+  private downloadProject(json: string): void {
+    const doc = typeof document === 'undefined' ? null : document
+    if (!doc || typeof URL === 'undefined' || !URL.createObjectURL) return
+    const blob = new Blob([json], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = doc.createElement('a')
+    anchor.href = url
+    anchor.download = 'ucode-project.json'
+    anchor.click()
+    URL.revokeObjectURL?.(url)
+  }
+
   /** Load a ucode-project-v1 JSON string (throws on invalid documents). */
   loadProject(json?: string): void {
+    if (json === undefined) {
+      // No argument: open the file picker (the toolbar Load button).
+      this.fileInput?.click()
+      this.saveStatus.textContent = 'choose a project file…'
+      return
+    }
     const text = json ?? ''
     if (!text.trim()) throw new Error('No project JSON to load')
     this.store.loadProject(JSON.parse(text))
     this.saveStatus.textContent = 'loaded (clean)'
     this.renderActive()
+  }
+
+  private async handleLoadFile(): Promise<void> {
+    const input = this.fileInput
+    if (!input) return
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      this.loadProject(text)
+    } catch (error) {
+      // Invalid file: surface the problem, leave the live document untouched.
+      this.saveStatus.textContent = `load failed: ${error instanceof Error ? error.message : String(error)}`
+    }
   }
 
   /** Shared GridAction entry point: pan/zoom/drag forwarded to the active editor viewport. */
