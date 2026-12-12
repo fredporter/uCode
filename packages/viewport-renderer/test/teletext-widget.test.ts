@@ -1,0 +1,29 @@
+import { describe, expect, it, vi } from 'vitest'
+import { TeletextWidget } from '../src/widgets/TeletextWidget'
+
+vi.mock('../src/canvas/CanvasViewport', () => ({
+  CanvasViewport: class {
+    render(): void {}
+    update(): void {}
+    updateCell(): void {}
+    destroy(): void {}
+    getElement(): HTMLCanvasElement {
+      return document.createElement('canvas')
+    }
+  },
+}))
+
+describe('TeletextWidget profiles', () => {
+  it('defaults to the 74×25 reading register', () => {
+    const widget = new TeletextWidget({})
+    expect(widget.getSurface().profile).toBe('reading')
+    expect(widget.getSurface().cols).toBe(74)
+    expect(widget.getSurface().rows).toBe(25)
+  })
+
+  it('keeps authentic MODE 7 as the classic compatibility view', () => {
+    const widget = new TeletextWidget({ profile: 'classic' })
+    expect(widget.getSurface().profile).toBe('classic')
+    expect(widget.getSurface().cols).toBe(40)
+  })
+})
