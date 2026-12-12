@@ -76,6 +76,14 @@ export function interpretTeletextLine(
   let doubleHeight = initial.doubleHeight ?? false;
   let flash = initial.flash ?? false;
   let graphics: "none" | "separated" | "contiguous" = "none";
+  // HOLD_GRAPHICS (F2 S5): while held, an alphanumeric cell repeats the last
+  // mosaic character instead of its own glyph (the hold branch below runs
+  // before the graphics branch, which would otherwise re-encode the alpha
+  // char's low bits as a mosaic). RELEASE clears the hold (and the graphics
+  // mode, as before). CONCEAL remains a documented no-op: it needs a
+  // per-cell attribute the frozen Cell contract does not carry.
+  let holdGraphics = false;
+  let heldChar: string | null = null;
 
   const cells: TeletextCell[] = [];
 
@@ -116,18 +124,40 @@ export function interpretTeletextLine(
         case CONTIGUOUS_GRAPHICS:
           graphics = "contiguous";
           continue;
+        case HOLD_GRAPHICS:
+          holdGraphics = true;
+          continue;
         case RELEASE_GRAPHICS:
           graphics = "none";
+          holdGraphics = false;
+          heldChar = null;
           continue;
-        // HOLD_GRAPHICS / CONCEAL / box codes are no-ops at this level.
+        // CONCEAL / box codes are no-ops at this level (see hold note above).
         default:
           continue;
       }
     }
 
-    if (graphics !== "none") {
+    // HOLD check comes first: while held, an alphanumeric character repeats
+    // the last mosaic rather than being re-encoded as a mosaic of its own
+    // low bits (which is what the graphics branch below would do).
+    if (holdGraphics && heldChar !== null && code >= 0x20) {
       cells.push({
-        char: patternToChar(code & 0x3f),
+        char: heldChar,
+        fg,
+        bg,
+        dh: doubleHeight ? "top" : undefined,
+        blink: flash,
+        mosaic: true,
+      });
+      continue;
+    }
+
+    if (graphics !== "none") {
+      const mosaicChar = patternToChar(code & 0x3f);
+      heldChar = mosaicChar;
+      cells.push({
+        char: mosaicChar,
         fg,
         bg,
         dh: doubleHeight ? "top" : undefined,

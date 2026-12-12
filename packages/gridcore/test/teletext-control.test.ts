@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ALPHA_RED,
+  CONTIGUOUS_GRAPHICS,
   DOUBLE_HEIGHT,
   FLASH,
+  HOLD_GRAPHICS,
   interpretTeletextLine,
   NEW_BACKGROUND,
   RELEASE_GRAPHICS,
@@ -48,14 +50,44 @@ describe("teletext control interpreter", () => {
   });
 
   it("decodes separated graphics into mosaic blocks", () => {
-    // 0x3f = all six bits set = full block
+    // Separated graphics chars carry bit 6 (0x40) + the 6-bit pattern;
+    // 0x7f = all six bits set = full block. (0x3f alone would collide with
+    // the control range and be swallowed as a state code.)
     const cells = interpretTeletextLine(
-      `${c(SEPARATED_GRAPHICS)}${c(0x3f)}${c(RELEASE_GRAPHICS)}A`,
+      `${c(SEPARATED_GRAPHICS)}${c(0x7f)}${c(RELEASE_GRAPHICS)}A`,
     );
     expect(cells[0].mosaic).toBe(true);
     expect(cells[0].char).toBe("\u2588");
     expect(cells[1].char).toBe("A");
     expect(cells[1].mosaic).toBeUndefined();
+  });
+
+  it("F2 S5: HOLD_GRAPHICS repeats the last mosaic across alpha cells; RELEASE clears it", () => {
+    // Separated mosaic pattern 21 (left half block, U+258C) at code 0x40|21,
+    // HOLD, then two alpha chars repeat it; RELEASE restores alpha rendering.
+    // (The held cell repeats the pattern — asserted via charToPattern, since
+    // the interpreter's mosaic branch masks the raw code with & 0x3f.)
+    const held = interpretTeletextLine(
+      `${c(SEPARATED_GRAPHICS)}${c(0x40 | 21)}${c(HOLD_GRAPHICS)}AB${c(RELEASE_GRAPHICS)}C`,
+    );
+    expect(held).toHaveLength(4);
+    expect(held[0].char).toBe(patternToChar(21));
+    expect(held[1].char).toBe(held[0].char);
+    expect(held[1].mosaic).toBe(true);
+    expect(held[1].fg).toBe(7);
+    expect(held[2].char).toBe(held[0].char);
+    expect(held[2].mosaic).toBe(true);
+    expect(held[3].char).toBe("C");
+    expect(held[3].mosaic).toBeUndefined();
+    // Hold with no preceding mosaic is inert (alpha renders normally).
+    const inert = interpretTeletextLine(`${c(HOLD_GRAPHICS)}XY`);
+    expect(inert.map((cell) => cell.char)).toEqual(["X", "Y"]);
+    // Contiguous mode holds the same way (mode flag rides alongside bits).
+    const contiguous = interpretTeletextLine(
+      `${c(CONTIGUOUS_GRAPHICS)}${c(0x40 | 21)}${c(HOLD_GRAPHICS)}Z`,
+    );
+    expect(contiguous[1].char).toBe(contiguous[0].char);
+    expect(contiguous[1].mosaic).toBe(true);
   });
 
   it("patternToBlock / blockToPattern round-trip", () => {

@@ -1,0 +1,365 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens P102 at the classic 40×25 profile > P102 classic 1`] = `
+" P102 uCode         Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                 🬕🬂🬂🬂🬂🬩
+                 ▌DATA🬨
+                 ▌DATA🬨
+                 🬳🬮🬮🬮🬮🬸
+   GRIDCORE SIGNAL
+         ███████████████████████████
+   TERMIN█L ............. ONLINE   █
+   TELETE█T ............. ONLINE   █
+   VAULT █................ READY   █
+         █        █                █
+   ACTIVI█Y — LA█T█7 CYCLES        █
+         █      █ ██               █
+         █    █ █ ██               █
+         █    ██████               █
+         █    ██████               █
+         █   ███████               █
+         █   ███████               █
+         █                         █
+         ███████████████████████████
+
+
+ Index     Docs      Knowledge Help
+P102  uCode P102    Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P100 1`] = `
+" P100 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                 🬕🬂🬂🬂🬂🬂🬩
+                                 ▌uCode🬨
+                                 ▌uCode🬨
+                                 🬳🬮🬮🬮🬮🬮🬸
+   uCODE TELETEXT READER
+   Published vault content
+
+   DOCUMENTATION ..... 200  (1)
+
+   NEWS ............... 101
+   HELP ............... 888
+   INDEX .............. 199
+
+   Type 0-9 for page number
+   F1-F4 fastext shortcuts
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P100  uCode P100                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P101 1`] = `
+" P101 uCode                                           Mon 01 Jan 12:00/00
+ NEWFLASH
+                                  🬕🬂🬂🬂🬂🬩
+                                  ▌NEWS🬨
+                                  ▌NEWS🬨
+                                  🬳🬮🬮🬮🬮🬸
+   Teletext reader wired to the
+   public vault index.
+
+   DOCUMENTATION ....... 200
+   GLOBAL KNOWLEDGE .... 300
+   LEARNING ............ 400
+   DATA DASHBOARD ...... 102
+   NETWORK MAP ......... 103
+   GRAPHICS SHOWCASE ... 104
+
+   Type a 3-digit page number
+   to browse published content.
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P101  uCode P101                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P102 1`] = `
+" P102 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                  🬕🬂🬂🬂🬂🬩
+                                  ▌DATA🬨
+                                  ▌DATA🬨
+                                  🬳🬮🬮🬮🬮🬸
+   GRIDCORE SIGNAL
+                                           ███████████████████████████
+   TERMINAL ............. ONLINE           █                         █
+   TELETEXT ............. ONLINE           █                         █
+   VAULT ................. READY           █                         █
+                                           █        █                █
+   ACTIVITY — LAST 7 CYCLES                █      █ █                █
+                                           █      █ ██               █
+                                           █    █ █ ██               █
+                                           █    ██████               █
+                                           █    ██████               █
+                                           █   ███████               █
+                                           █   ███████               █
+                                           █                         █
+                                           ███████████████████████████
+
+
+ Index              Docs               Knowledge         Help
+P102  uCode P102                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P103 1`] = `
+" P103 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                  🬕🬂🬂🬂🬩
+                                  ▌MAP🬨
+                                  ▌MAP🬨
+                                  🬳🬮🬮🬮🬸
+   THE uCODE NETWORK
+                                           ███████████████████████████
+   VAULT      LIBRARY      BASIC           █                         █
+                                           █    🬞🬶🬓                  █
+   Select a numbered service               █    🬊██🬃           🬞🬖🬅🬀  █
+   or use FASTEXT below.                   █     🬁🬀         🬞🬖🬅🬀     █
+                                           █             🬞🬖🬅🬀        █
+                                           █          🬮🬋🬅🬀           █
+                                           █       🬮🬋🬂               █
+                                           █    🬮🬋🬂                  █
+                                           █ 🬮🬋🬂               🬮🬮🬋🬋🬂🬀█
+                                           █             🬮🬮🬋🬋🬂🬂      █
+                                           █        🬮🬋🬋🬂🬂            █
+                                           █                         █
+                                           ███████████████████████████
+
+
+ Index              Docs               Knowledge         Help
+P103  uCode P103                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P104 1`] = `
+" P104 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                🬕🬂🬂🬂🬂🬂🬂🬂🬂🬩
+                                ▌GRAPHICS🬨
+                                ▌GRAPHICS🬨
+                                🬳🬮🬮🬮🬮🬮🬮🬮🬮🬸
+   MODERN MOSAIC WORKSHOP
+
+   2x3 DOTS PER READING CELL               🬕🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂▌
+   POINTER · TOUCH · PEN · KEYS            ▌ 🬲     🬢🬲🬃    🬞🬺🬲    🬞🬶🬓   ▌
+                                           ▌🬂🬝🬀    🬙🬝🬐    🬊🬎🬎🬀   🬊██🬃  ▌
+   Open Graphics mode to remix.            ▌                      🬁🬀   ▌
+                                           ▌                           ▌
+                                           ▌                           ▌
+                                           ▌                           ▌
+                                           ▌                           ▌
+                                           ▌                           ▌
+                                           ▌                           ▌
+                                           🬌🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬋🬄
+
+
+
+
+ Index              Docs               Knowledge         Help
+P104  uCode P104                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P199 1`] = `
+" P199 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                 🬕🬂🬂🬂🬂🬂🬩
+                                 ▌INDEX🬨
+                                 ▌INDEX🬨
+                                 🬳🬮🬮🬮🬮🬮🬸
+   100  Main Index
+   101  News Headlines
+   102  Data Dashboard
+   103  Network Map
+   104  Graphics Showcase
+   200  Documentation
+   300  Global Knowledge
+   400  Learning
+   888  Help and About
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P199  uCode P199                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P200 1`] = `
+" P200 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                             🬕🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬩
+                             ▌Documentation🬨
+                             ▌Documentation🬨
+                             🬳🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬸
+   DOCUMENTATION (1 docs)
+
+   250  hello world
+        Preview fallback line
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P200  uCode P200                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P250 1`] = `
+" P250 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                              🬕🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬩
+                              ▌hello world🬨
+                              ▌hello world🬨
+                              🬳🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬸
+   SOURCE hello-world.md
+
+   Cached article body line one.
+
+   Back: 200  ·  ESC to go back
+
+
+
+
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P250  uCode P250                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loaded index, doc list, article, NEWS, compositions, index and help > P888 1`] = `
+" P888 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                  🬕🬂🬂🬂🬂🬩
+                                  ▌HELP🬨
+                                  ▌HELP🬨
+                                  🬳🬮🬮🬮🬮🬸
+   Number keys 0-9 navigate
+   F1-F4 fastext shortcuts
+   ESC or B goes back
+
+   uCode GridCore teletext
+   reader with G0 rendering
+
+   Content from the public
+   vault (published docs).
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P888  uCode P888                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loading, error and empty-shelf index screens > P100 error 1`] = `
+" P100 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                 🬕🬂🬂🬂🬂🬂🬩
+                                 ▌uCode🬨
+                                 ▌uCode🬨
+                                 🬳🬮🬮🬮🬮🬮🬸
+
+   Vault unavailable: offline
+
+   NEWS ............... 101
+   HELP ............... 888
+   INDEX .............. 199
+
+   Press R to retry vault content
+
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P100  uCode P100                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loading, error and empty-shelf index screens > P100 loading 1`] = `
+" P100 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                                 🬕🬂🬂🬂🬂🬂🬩
+                                 ▌uCode🬨
+                                 ▌uCode🬨
+                                 🬳🬮🬮🬮🬮🬮🬸
+
+   Loading published content...
+   (vault index)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P100  uCode P100                                      Mon 01 Jan 12:00/00"
+`;
+
+exports[`F2 S6: full-buffer fixture goldens (74×25 + classic 40×25) > goldens the loading, error and empty-shelf index screens > P200 empty shelf 1`] = `
+" P200 uCode                                           Mon 01 Jan 12:00/00
+🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂
+                             🬕🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬂🬩
+                             ▌Documentation🬨
+                             ▌Documentation🬨
+                             🬳🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬮🬸
+   DOCUMENTATION (0 docs)
+
+   This shelf is empty.
+   Published vault documents will
+   appear here automatically.
+
+   Back: 100  ·  Index: 199
+
+
+
+
+
+
+
+
+
+
+ Index              Docs               Knowledge         Help
+P200  uCode P200                                      Mon 01 Jan 12:00/00"
+`;
