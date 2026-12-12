@@ -1,4 +1,4 @@
-import type { Cell, Grid } from '@udos/gridcore'
+import type { Cell, Grid, GridBuffer } from '@udos/gridcore'
 import {
   actionFromControllerButton,
   actionFromKey,
@@ -7,6 +7,7 @@ import {
   AfterHoursProvider,
   TeletextSurface,
   TeletextPageProvider,
+  bufferToGrid,
   composePageLoaders,
   dispatchTeletextAction,
   gridAction,
@@ -14,12 +15,17 @@ import {
   loadAfterHoursEdition,
   moveGridRegionFocus,
   regionAccessibleName,
+  renderReaderTeletextPage,
+  teletextContent,
   teletextGeometry,
   teletextReaderRegions,
   DEFAULT_TELETEXT_PROFILE,
+  TELETEXT_FASTEXT,
   type AfterHoursEdition,
+  type BuilderContext,
   type GridActionEvent,
   type GridRegion,
+  type ReaderTeletextPage,
   backTeletext,
   clearTeletextEntry,
   createTeletextReaderState,
@@ -57,6 +63,16 @@ export interface TeletextWidgetOptions extends CanvasViewportOptions {
   /** Fetch the edition from a directory URL instead of passing the pages in. */
   afterHoursUrl?: string
   afterHoursPage?: number
+  /**
+   * Canonical vault-reader seam (F2 S2, decision D2): when supplied, pages
+   * come from `teletextContent` + `renderReaderTeletextPage` (the canonical
+   * GridCore reader path) instead of the control-code surface/provider.
+   * The context is injected — live `/api/library/search` fetching stays in
+   * the uCore host ([00afe]); this widget never fetches vault content.
+   * May be a plain object or a getter so the host can mirror its async
+   * vault state (loading/loaded/error) without re-mounting the widget.
+   */
+  builderContext?: BuilderContext | (() => BuilderContext)
   onNavigateBack?: () => void
   /**
    * Connectivity probe seam (F2 S1): defaults to `navigator.onLine` when the
@@ -113,6 +129,15 @@ export class TeletextWidget extends ViewportWidget {
   private focusedRegionId: string | null = null
   private swipeStart: { x: number; y: number } | null = null
   private attached: AttachedNavigation[] = []
+  /**
+   * Canonical reader mode (F2 S2): set when a `BuilderContext` is supplied.
+   * `readerPage`/`readerBuffer` hold the last rendered canonical page so
+   * regions, subpages and (S4) graphics all read one source of truth; the
+   * control-code surface is untouched on this path.
+   */
+  private builderContextSource: BuilderContext | (() => BuilderContext) | null = null
+  private readerPage: ReaderTeletextPage | null = null
+  private readerBuffer: GridBuffer | null = null
 
   constructor(options: TeletextWidgetOptions) {
     super({
@@ -138,6 +163,7 @@ export class TeletextWidget extends ViewportWidget {
 
     this.provider = options.provider ?? new TeletextPageProvider()
     this.onNavigateBack = options.onNavigateBack
+    this.builderContextSource = options.builderContext ?? null
     this.isOnlineProbe = options.isOnline ?? null
     this.readerState = createTeletextReaderState(
       // An explicit surface may already sit on a page; otherwise P100.
@@ -230,9 +256,79 @@ export class TeletextWidget extends ViewportWidget {
   }
 
   private currentSubpageTotal(): number {
+    if (this.readerMode()) return this.readerPage?.subpages ?? 1
     const page = this.surface.getCurrentPage()
     if (page?.subpage !== undefined && page.subpage > 0) return page.subpage
     return 1
+  }
+
+  /** True when the canonical vault-reader path drives this widget (F2 S2). */
+  private readerMode(): boolean {
+    return this.builderContextSource !== null
+  }
+
+  /** Resolve the injected builder context (plain object or host getter). */
+  private resolveBuilderContext(): BuilderContext | null {
+    if (!this.builderContextSource) return null
+    try {
+      const ctx = typeof this.builderContextSource === 'function'
+        ? (this.builderContextSource as () => BuilderContext)()
+        : this.builderContextSource
+      return ctx ?? null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Render the canonical reader page for `readerState.page`. Builder throws
+   * surface as a reader `error` (message preserved) — the same contract the
+   * surface path uses — never as an uncaught exception in the host.
+   */
+  private renderReaderPage(): boolean {
+    const ctx = this.resolveBuilderContext()
+    if (!ctx) return false
+    const pageNumber = this.readerState.page
+    try {
+      const page = teletextContent(pageNumber, {
+        ...ctx,
+        teletextSubpage: this.readerState.subpage,
+      })
+      const buffer = renderReaderTeletextPage(pageNumber, page, {
+        profile: this.surface.profile,
+        cols: this.surface.cols,
+        rows: this.surface.rows,
+        subpage: this.readerState.subpage,
+      })
+      this.readerPage = page
+      this.readerBuffer = buffer
+      this.viewport.render(bufferToGrid(buffer))
+      return true
+    } catch (err) {
+      this.readerPage = null
+      this.readerBuffer = null
+      this.readerState = setTeletextStatus(
+        this.readerState, 'error', err instanceof Error ? err.message : String(err),
+      )
+      this.syncStatus()
+      return false
+    }
+  }
+
+  /** Last canonical reader buffer (graphics mode reads/writes this in S4). */
+  getReaderBuffer(): GridBuffer | null {
+    return this.readerBuffer
+  }
+
+  /** Re-render the current canonical page (host vault state changed). */
+  refreshReaderPage(): boolean {
+    if (!this.readerMode()) return false
+    const ok = this.renderReaderPage()
+    if (ok) {
+      this.readerState = setTeletextStatus(this.readerState, 'ready')
+      this.syncStatus()
+    }
+    return ok
   }
 
   /**
@@ -250,6 +346,15 @@ export class TeletextWidget extends ViewportWidget {
     }
     this.readerState = setTeletextStatus(this.readerState, 'loading')
     this.syncStatus()
+    if (this.readerMode()) {
+      const ok = this.renderReaderPage()
+      if (ok) {
+        this.readerState = setTeletextStatus(this.readerState, 'ready')
+        this.syncStatus()
+        this.announceFocusedRegion()
+      }
+      return ok
+    }
     const ok = await this.surface.loadPage(page)
     if (ok) {
       this.readerState = setTeletextStatus(this.readerState, 'ready')
@@ -296,7 +401,8 @@ export class TeletextWidget extends ViewportWidget {
       this.surface.setPageLoader(
         composePageLoaders(provider, this.provider.createPageLoader()),
       )
-      if (this.surface.getCurrentPage()) await this.loadCurrentPage()
+      if (this.readerMode()) this.refreshReaderPage()
+      else if (this.surface.getCurrentPage()) await this.loadCurrentPage()
     } catch (error) {
       console.warn(`After Hours unavailable at ${url}: ${String(error)}`)
     }
@@ -332,6 +438,9 @@ export class TeletextWidget extends ViewportWidget {
    * removed by `destroy()` — the previous document listener leaked forever.
    */
   attachPageNavigation(container: HTMLElement): void {
+    // Idempotent per container (TabHost re-enters the teletext tab): a
+    // second attach must not double-drive navigation.
+    if (this.attached.some((entry) => entry.container === container)) return
     const keydown = (e: KeyboardEvent) => { this.handleKeyEvent(e) }
     const pointerdown = (e: PointerEvent) => { this.pointerFromEvent(e, 'down') }
     const pointerup = (e: PointerEvent) => { this.pointerFromEvent(e, 'up') }
@@ -441,6 +550,12 @@ export class TeletextWidget extends ViewportWidget {
   }
 
   private dispatchContext(): { fasttext: { page: number }[]; subpages: number } {
+    if (this.readerMode()) {
+      return {
+        fasttext: TELETEXT_FASTEXT.map((link) => ({ page: link.page })),
+        subpages: this.readerPage?.subpages ?? 1,
+      }
+    }
     const page = this.surface.getCurrentPage()
     return {
       fasttext: page?.fasttext ?? [],
@@ -471,8 +586,17 @@ export class TeletextWidget extends ViewportWidget {
     this.syncStatus()
   }
 
-  /** Regions for the page currently loaded on the surface. */
+  /** Regions for the page currently shown (canonical reader or surface). */
   private buildReaderRegions(): GridRegion[] {
+    if (this.readerMode()) {
+      if (!this.readerPage) return []
+      // The canonical renderer writes body lines from row 6; region rows must
+      // match the rendered rows exactly (F2 S2).
+      return teletextReaderRegions(
+        this.readerPage.lines, this.surface.cols, this.surface.rows,
+        TELETEXT_FASTEXT, { linkStartRow: 6, linkStartLine: 0 },
+      )
+    }
     const page = this.surface.getCurrentPage()
     if (!page) return []
     const ownHeader = page.flags?.ownHeader === true
@@ -539,11 +663,21 @@ export class TeletextWidget extends ViewportWidget {
   }
 
   render(grid?: Grid): void {
-    this.viewport.render(grid ?? this.surface.getGrid())
+    if (grid) { this.viewport.render(grid); return }
+    if (this.readerMode()) {
+      if (!this.refreshReaderPage()) this.viewport.render(this.surface.getGrid())
+      return
+    }
+    this.viewport.render(this.surface.getGrid())
   }
 
   update(grid?: Grid): void {
-    this.viewport.update(grid ?? this.surface.getGrid())
+    if (grid) { this.viewport.update(grid); return }
+    if (this.readerMode()) {
+      if (!this.refreshReaderPage()) this.viewport.update(this.surface.getGrid())
+      return
+    }
+    this.viewport.update(this.surface.getGrid())
   }
 
   updateCell(x: number, y: number, cell: Cell): void {

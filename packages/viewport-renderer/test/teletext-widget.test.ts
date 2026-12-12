@@ -269,6 +269,59 @@ describe('TeletextWidget F1: one fixture, four input channels', () => {
     widget.destroy()
   })
 
+  it('F2 S2: canonical reader mode renders fixture vault via BuilderContext', async () => {
+    const doc = { path: 'docs/hello.md', filename: 'hello-world.md', binder: null, tags: ['docs'], preview: 'Preview fallback', extension: 'md' }
+    const library = { id: 'documentation', label: 'Documentation', source: 'public', tag: 'docs', page: 200, colour: 2, docs: [doc] }
+    let ctx = { vaultLibraries: [library], vaultLoaded: false, vaultError: null as string | null }
+    const widget = new TeletextWidget({ ...BASE, builderContext: () => ctx })
+    // Loading index first (host vault not yet loaded).
+    await widget.navigateToPage(100)
+    let buffer = widget.getReaderBuffer()!
+    // Body lines: lines[0]='' renders row 6, lines[1] is the loading text.
+    expect(buffer[7].map((c) => c.char).join('')).toContain('Loading published content')
+    expect(widget.getReaderState().status).toBe('ready')
+    // Loaded shelves.
+    ctx = { vaultLibraries: [library], vaultLoaded: true, vaultError: null }
+    widget.refreshReaderPage()
+    buffer = widget.getReaderBuffer()!
+    const text = buffer.map((r) => r.map((c) => c.char).join('')).join('\n')
+    expect(text).toContain('DOCUMENTATION')
+    // Page-link region lands on the rendered row (linkStartRow 6). mainIndex
+    // lines: 0 title, 1 subtitle, 2 blank, 3 shelf, 4 blank, 5 NEWS 101,
+    // 6 HELP 888 -> rendered row 6+6=12.
+    const regions = widget.getReaderRegions()
+    const link = regions.find((r) => r.id.startsWith('teletext-page-888'))!
+    expect(link).toBeTruthy()
+    expect(link.bounds).toEqual(readingCellRect(0, 12, 74))
+    const navigated = vi.spyOn(widget, 'navigateToPage')
+    expect(widget.handlePoint(link.bounds.x + 1, link.bounds.y + 1, 'pointer')).toBe(true)
+    expect(navigated).toHaveBeenCalledWith(888)
+    // Doc list -> article.
+    await widget.navigateToPage(200)
+    buffer = widget.getReaderBuffer()!
+    expect(buffer.map((r) => r.map((c) => c.char).join('')).join('\n')).toContain('250')
+    await widget.navigateToPage(250)
+    buffer = widget.getReaderBuffer()!
+    expect(buffer.map((r) => r.map((c) => c.char).join('')).join('\n')).toContain('Preview fallback')
+    // Surface path untouched: surface never loaded the canonical pages.
+    expect(widget.getSurface().getCurrentPage()).toBeNull()
+    widget.destroy()
+  })
+
+  it('F2 S2: attachPageNavigation is idempotent per container', () => {
+    const widget = fixtureWidget()
+    const listeners: string[] = []
+    const container = {
+      getAttribute: () => null, setAttribute: () => {},
+      addEventListener: (t: string) => { listeners.push(t) },
+      removeEventListener: () => {},
+    } as unknown as HTMLElement
+    widget.attachPageNavigation(container)
+    widget.attachPageNavigation(container)
+    expect(listeners.filter((t) => t === 'keydown')).toHaveLength(1)
+    widget.destroy()
+  })
+
   it('regions cover the rows the surface renders (linkStartRow alignment)', () => {
     const widget = fixtureWidget()
     const regions = widget.getReaderRegions()

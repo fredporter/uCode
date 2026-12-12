@@ -2,6 +2,7 @@ import {
   SurfaceStore,
   TerminalSurface,
   TABS,
+  type BuilderContext,
   type GridAction,
   type TabId,
 } from '@udos/gridcore'
@@ -20,6 +21,15 @@ export interface TabHostOptions {
   /** Directory URL of the exported After Hours edition, mounted at P700. */
   afterHoursUrl?: string
   afterHoursPage?: number
+  /**
+   * Canonical vault-reader context seam (F2 S2/D2): passed through to the
+   * Teletext widget so the Teletext tab renders via
+   * `teletextContent`/`renderReaderTeletextPage`. The host owns fetching
+   * (uCore `/api/library/search`); TabHost never fetches.
+   */
+  teletextBuilderContext?: BuilderContext | (() => BuilderContext)
+  /** Connectivity probe seam, passed through to the Teletext widget. */
+  teletextIsOnline?: () => boolean
   /**
    * Remote PTY WebSocket URL for the Terminal tab (Sprint 2 T4/T5). When set,
    * the Terminal widget drives the unified shell-first PTY; when absent the
@@ -134,6 +144,8 @@ export class TabHost {
       font: 'teletext50',
       afterHoursUrl: options.afterHoursUrl,
       afterHoursPage: options.afterHoursPage,
+      builderContext: options.teletextBuilderContext,
+      isOnline: options.teletextIsOnline,
     })
     this.pixel = new PixelWidget({ store: this.store, width, height })
     this.grid = new GridWidget({ store: this.store, width, height })
@@ -251,8 +263,15 @@ export class TabHost {
       this.terminal.render()
     } else if (tab === 'teletext') {
       const page = this.store.consumeTeletextPage()
-      if (page !== null) this.teletext.navigateToPage(page)
+      if (page !== null) void this.teletext.navigateToPage(page)
       this.content.appendChild(this.teletext.getElement())
+      // The shipped host must drive the reader (F2 S2): keyboard/pointer/
+      // swipe input, the polite status live region, and connectivity
+      // recovery are attached on mount. attachPageNavigation is additive
+      // per call, so guard against duplicate listeners on tab re-entry.
+      this.teletext.attachPageNavigation(this.content)
+      this.teletext.attachStatus(this.content)
+      this.teletext.attachConnectivity()
       this.teletext.render()
     } else if (tab === 'pixel') {
       this.pixel.refresh(this.store)
