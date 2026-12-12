@@ -1,0 +1,53 @@
+# Sprint 9 wireframe/status SKIN experiment for the Elite BASIC prototype.
+#
+# This is a research experiment, not a wired catalogue skin: the prototype
+# capsule keeps `teletext-classic` as its default and the catalogue lists
+# only `teletext-classic`/`dark-mode` for `elite-basic-prototype`, so the
+# original presentation is always preserved and this skin is opt-in only.
+# It renders exclusively from the printed LENS snapshot that
+# `PROClens_snapshot` emits (see lens/elite_state_lens.py); it does not read
+# emulator memory and makes no claim about the unselected 6502 editions
+# catalogued as `elite`.
+format: "ucode-skin/1"
+id: "enhanced-wireframe"
+name: "Enhanced Wireframe (status experiment)"
+version: "0.1.0"
+description: "Sprint 9 experiment: wireframe-style status panel rendered from the prototype's printed LENS snapshot. Original teletext-classic presentation remains the default."
+compatible_editions:
+  - edition: "elite-basic-prototype"
+    version: "1.0.0"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+
+palette:
+  '0': '#000000'
+  '1': '#FF0000'
+  '2': '#00FF00'
+  '3': '#FFFF00'
+  '4': '#0000FF'
+  '5': '#FF00FF'
+  '6': '#00FFFF'
+  '7': '#FFFFFF'
+
+character_mappings: []
+
+teletext_overrides:
+  header_row:
+    fg: 6
+    bg: 0
+    bold: true
+  wireframe_row:
+    fg: 2
+    bg: 0
+    bold: false
+  hud_row:
+    fg: 3
+    bg: 0
+    bold: false
+  alert_row:
+    fg: 1
+    bg: 0
+    bold: true
