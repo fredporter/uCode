@@ -264,12 +264,20 @@ export class TabHost {
     } else if (tab === 'teletext') {
       const page = this.store.consumeTeletextPage()
       if (page !== null) void this.teletext.navigateToPage(page)
-      this.content.appendChild(this.teletext.getElement())
+      // Positioned wrapper so the widget-owned graphics panel (F2 S4/D6)
+      // anchors inside the viewport, not a TabHost toolbar.
+      const teletextHost = document.createElement('div')
+      teletextHost.style.position = 'relative'
+      teletextHost.style.width = '100%'
+      teletextHost.style.height = '100%'
+      teletextHost.appendChild(this.teletext.getElement())
+      this.teletext.attachGraphicsPanel(teletextHost)
+      this.content.appendChild(teletextHost)
       // The shipped host must drive the reader (F2 S2): keyboard/pointer/
       // swipe input, the polite status live region, and connectivity
       // recovery are attached on mount. attachPageNavigation is additive
       // per call, so guard against duplicate listeners on tab re-entry.
-      this.teletext.attachPageNavigation(this.content)
+      this.teletext.attachPageNavigation(teletextHost)
       this.teletext.attachStatus(this.content)
       this.teletext.attachConnectivity()
       this.teletext.render()

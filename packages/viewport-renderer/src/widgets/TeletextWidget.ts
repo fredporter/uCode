@@ -1,5 +1,26 @@
 import type { Cell, Grid, GridBuffer } from '@udos/gridcore'
-import { cloneBuffer, createGrid, gridToBuffer } from '@udos/gridcore'
+import {
+  BUILTIN_MOSAIC_STAMPS,
+  clearMosaicRect,
+  cloneBuffer,
+  createGrid,
+  drawMosaicLine,
+  drawMosaicRectangle,
+  extractMosaicStamp,
+  fillMosaicRegion,
+  findMosaicStamp,
+  gridToBuffer,
+  imageToMosaicStamp,
+  mosaicRect,
+  nameMosaicStamp,
+  paintMosaicDot,
+  stampMosaic,
+  type MosaicPoint,
+  type MosaicRect,
+  type MosaicStamp,
+  type NamedMosaicStamp,
+  type RgbaImage,
+} from '@udos/gridcore'
 import {
   actionFromControllerButton,
   actionFromKey,
@@ -88,7 +109,11 @@ interface AttachedNavigation {
   keydown: (e: KeyboardEvent) => void
   pointerdown: (e: PointerEvent) => void
   pointerup: (e: PointerEvent) => void
+  pointermove?: (e: PointerEvent) => void
 }
+
+export type TeletextGraphicsTool =
+  | 'paint' | 'erase' | 'line' | 'rectangle' | 'fill' | 'stamp' | 'select'
 
 export class TeletextWidget extends ViewportWidget {
   private viewport: CanvasViewport
@@ -142,6 +167,27 @@ export class TeletextWidget extends ViewportWidget {
   /** Pressed-flash region id pending its clear timer (S3 visible pressed). */
   private pressedRegionId: string | null = null
   private pressedTimer: ReturnType<typeof setTimeout> | null = null
+  /**
+   * Graphics authoring mode (F2 S4, decision D6): widget-owned collapsible
+   * panel (Tool/Ink/Edit/Stamps) per Macro B — never a TabHost toolbar.
+   * The snapshot transaction stack lives here for pass 1.
+   */
+  private mode: 'reader' | 'graphics' = 'reader'
+  private graphicsPanel: HTMLElement | null = null
+  private graphicsTool: TeletextGraphicsTool = 'paint'
+  private graphicsColour = 7
+  private graphicsStampId = 'sun'
+  private customStamps: NamedMosaicStamp[] = []
+  private graphicsBuffer: GridBuffer | null = null
+  private graphicsUndo: GridBuffer[] = []
+  private graphicsRedo: GridBuffer[] = []
+  private strokeStartBuffer: GridBuffer | null = null
+  private dragStart: MosaicPoint | null = null
+  private dragMoved = false
+  private selectionRect: MosaicRect | null = null
+  private clipboardStamp: MosaicStamp | null = null
+  private pasteOrigin: MosaicPoint = { x: 0, y: 0 }
+  private graphicsPointerActive = false
 
   constructor(options: TeletextWidgetOptions) {
     super({
@@ -505,18 +551,46 @@ export class TeletextWidget extends ViewportWidget {
     const keydown = (e: KeyboardEvent) => { this.handleKeyEvent(e) }
     const pointerdown = (e: PointerEvent) => { this.pointerFromEvent(e, 'down') }
     const pointerup = (e: PointerEvent) => { this.pointerFromEvent(e, 'up') }
+    const pointermove = (e: PointerEvent) => { this.pointerFromEvent(e, 'move') }
     if (!container.getAttribute('tabindex')) {
       container.setAttribute('tabindex', '0')
     }
     container.addEventListener('keydown', keydown)
     container.addEventListener('pointerdown', pointerdown)
     container.addEventListener('pointerup', pointerup)
-    this.attached.push({ container, keydown, pointerdown, pointerup })
+    container.addEventListener('pointermove', pointermove)
+    this.attached.push({ container, keydown, pointerdown, pointerup, pointermove })
   }
 
   /** Handle one keyboard event through the canonical bindings. Returns true when handled. */
   handleKeyEvent(event: { key: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; preventDefault?: () => void }): boolean {
     const pd = () => event.preventDefault?.()
+    // Graphics mode owns the keyboard (F2 S4): tool shortcuts, colour
+    // selection, and canonical undo/redo/copy/cut/paste actions. Ctrl chords
+    // resolve through actionFromKey below; plain keys switch tools here.
+    if (this.mode === 'graphics') {
+      const modified = Boolean(event.ctrlKey || event.metaKey)
+      if (!modified) {
+        const toolKeys: Record<string, TeletextGraphicsTool> = {
+          p: 'paint', e: 'erase', l: 'line', r: 'rectangle', f: 'fill', s: 'stamp', v: 'select',
+        }
+        const tool = toolKeys[event.key.toLowerCase()]
+        if (tool) { pd(); this.setGraphicsTool(tool); return true }
+        const colour = /^[0-7]$/.test(event.key) ? Number(event.key) : null
+        if (colour !== null) { pd(); this.setGraphicsColour(colour); return true }
+        if (event.key === 'Escape') { pd(); this.exitGraphicsMode(); return true }
+      } else {
+        const action = actionFromKey({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, 'keyboard')
+        if (action) {
+          if (action.action.type === 'undo') { pd(); return this.undoGraphics() }
+          if (action.action.type === 'redo') { pd(); return this.redoGraphics() }
+          if (action.action.type === 'copy') { pd(); return this.copyGraphics() }
+          if (action.action.type === 'cut') { pd(); return this.cutGraphics() }
+          if (action.action.type === 'paste') { pd(); return this.pasteGraphics() }
+        }
+      }
+      return false
+    }
     // Legacy 'b'/'B' back shortcut (the help page documents it) precedes the
     // generic back action, which owns Escape/Backspace.
     if (event.key === 'b' || event.key === 'B') {
@@ -773,10 +847,20 @@ export class TeletextWidget extends ViewportWidget {
     this.viewport.updateCell(x, y, cell)
   }
 
+  /** Cell -> 2x3 dot-space point for graphics authoring (S4). */
+  private cellToDot(cell: { x: number; y: number }): MosaicPoint {
+    return { x: cell.x * 2, y: cell.y * 3 }
+  }
+
   /** Map a DOM pointer event to a lattice point and route it (F1). */
-  private pointerFromEvent(e: PointerEvent, phase: 'down' | 'up'): void {
+  private pointerFromEvent(e: PointerEvent, phase: 'down' | 'move' | 'up'): void {
     const cell = this.cellFromPointerEvent(e)
     if (!cell) return
+    if (this.mode === 'graphics') {
+      this.graphicsPointer(this.cellToDot(cell), phase)
+      return
+    }
+    if (phase === 'move') return
     const lattice = this.cellToLattice(cell)
     if (phase === 'down') {
       this.swipeStart = lattice
@@ -819,13 +903,384 @@ export class TeletextWidget extends ViewportWidget {
     return { x: cell.x * 3 + 1, y: cell.y * 5 + 2 }
   }
 
+  // ── Graphics authoring mode (F2 S4) ────────────────────────────────
+  // Operates on a GridBuffer copy of the current page; the canonical
+  // reader buffer / surface grid are never mutated until a stroke commits.
+  // Snapshot undo stack lives in the widget for pass 1 (plan S4).
+
+  getMode(): 'reader' | 'graphics' { return this.mode }
+
+  private currentGraphicsSource(): GridBuffer | null {
+    if (this.readerMode()) return this.readerBuffer ? cloneBuffer(this.readerBuffer) : null
+    return gridToBuffer(this.surface.getGrid())
+  }
+
+  /** Enter graphics mode: snapshot the current page and show the panel. */
+  enterGraphicsMode(): void {
+    if (this.mode === 'graphics') return
+    const source = this.currentGraphicsSource()
+    if (!source) return
+    this.mode = 'graphics'
+    this.graphicsBuffer = source
+    this.graphicsUndo = []
+    this.graphicsRedo = []
+    this.strokeStartBuffer = null
+    this.dragStart = null
+    this.selectionRect = null
+    this.viewport.render(bufferToGrid(source))
+    this.syncGraphicsPanel()
+    if (this.statusEl) this.statusEl.textContent = 'Teletext graphics mode. Paint, line, rectangle, fill, stamp or select a dot region.'
+  }
+
+  /** Leave graphics mode, re-rendering the reader/surface page. */
+  exitGraphicsMode(): void {
+    if (this.mode !== 'graphics') return
+    this.mode = 'reader'
+    this.graphicsBuffer = null
+    this.strokeStartBuffer = null
+    this.dragStart = null
+    this.selectionRect = null
+    if (this.graphicsPanel) this.graphicsPanel.style.display = 'none'
+    if (this.readerMode()) this.refreshReaderPage()
+    else this.viewport.render(this.surface.getGrid())
+    this.syncStatus()
+  }
+
+  setGraphicsMode(graphics: boolean): void {
+    if (graphics) this.enterGraphicsMode(); else this.exitGraphicsMode()
+  }
+
+  toggleGraphicsMode(): void {
+    if (this.mode === 'graphics') this.exitGraphicsMode(); else this.enterGraphicsMode()
+  }
+
+  setGraphicsTool(tool: TeletextGraphicsTool): void { this.graphicsTool = tool; this.syncGraphicsPanel() }
+  getGraphicsTool(): TeletextGraphicsTool { return this.graphicsTool }
+  setGraphicsColour(colour: number): void {
+    this.graphicsColour = Math.max(0, Math.min(7, Math.round(colour)))
+    this.syncGraphicsPanel()
+  }
+  getGraphicsColour(): number { return this.graphicsColour }
+  setGraphicsStamp(id: string): void { this.graphicsStampId = id; this.syncGraphicsPanel() }
+  getGraphicsStampId(): string { return this.graphicsStampId }
+
+  getGraphicsBuffer(): GridBuffer | null {
+    return this.graphicsBuffer ? cloneBuffer(this.graphicsBuffer) : null
+  }
+  getSelectionRect(): MosaicRect | null {
+    return this.selectionRect ? { ...this.selectionRect } : null
+  }
+  getCustomStamps(): NamedMosaicStamp[] { return [...this.customStamps] }
+  canUndoGraphics(): boolean { return this.graphicsUndo.length > 0 }
+  canRedoGraphics(): boolean { return this.graphicsRedo.length > 0 }
+
+  /** Attach (or create) the collapsible in-viewport graphics panel. */
+  attachGraphicsPanel(container: HTMLElement): HTMLElement {
+    if (this.graphicsPanel && this.graphicsPanel.parentElement === container) return this.graphicsPanel
+    const panel = document.createElement('div')
+    panel.setAttribute('data-teletext-graphics-panel', 'true')
+    panel.style.position = 'absolute'
+    panel.style.top = '8px'
+    panel.style.right = '8px'
+    panel.style.zIndex = '5'
+    panel.style.background = 'rgba(0,0,0,0.82)'
+    panel.style.color = '#fff'
+    panel.style.padding = '8px'
+    panel.style.maxWidth = '240px'
+    panel.style.maxHeight = 'calc(100% - 16px)'
+    panel.style.overflowY = 'auto'
+    panel.style.display = this.mode === 'graphics' ? 'block' : 'none'
+    container.appendChild(panel)
+    this.graphicsPanel = panel
+    this.syncGraphicsPanel()
+    return panel
+  }
+
+  private syncGraphicsPanel(): void {
+    const panel = this.graphicsPanel
+    if (!panel) return
+    panel.style.display = this.mode === 'graphics' ? 'block' : 'none'
+    if (this.mode !== 'graphics') return
+    const mkButton = (label: string, active: boolean, onClick: () => void): HTMLButtonElement => {
+      const btn = document.createElement('button')
+      btn.textContent = label
+      btn.style.margin = '2px'
+      btn.style.fontWeight = active ? 'bold' : 'normal'
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false')
+      btn.addEventListener('click', onClick)
+      return btn
+    }
+    const group = (title: string): HTMLDivElement => {
+      const div = document.createElement('div')
+      div.setAttribute('data-group', title)
+      const head = document.createElement('div')
+      head.textContent = title
+      head.style.fontWeight = 'bold'
+      head.style.marginTop = '6px'
+      div.appendChild(head)
+      return div
+    }
+    panel.replaceChildren()
+    const tools = group('Tool')
+    for (const tool of ['paint', 'erase', 'line', 'rectangle', 'fill', 'stamp', 'select'] as TeletextGraphicsTool[]) {
+      tools.appendChild(mkButton(tool, this.graphicsTool === tool, () => this.setGraphicsTool(tool)))
+    }
+    panel.appendChild(tools)
+    const ink = group('Ink')
+    for (let colour = 0; colour <= 7; colour++) {
+      ink.appendChild(mkButton(String(colour), this.graphicsColour === colour, () => this.setGraphicsColour(colour)))
+    }
+    panel.appendChild(ink)
+    const edit = group('Edit')
+    edit.appendChild(mkButton('Clear', false, () => this.clearGraphics()))
+    edit.appendChild(mkButton('Undo', false, () => this.undoGraphics()))
+    edit.appendChild(mkButton('Redo', false, () => this.redoGraphics()))
+    edit.appendChild(mkButton('Copy', false, () => this.copyGraphics()))
+    edit.appendChild(mkButton('Cut', false, () => this.cutGraphics()))
+    edit.appendChild(mkButton('Paste', false, () => this.pasteGraphics()))
+    edit.appendChild(mkButton('Save stamp', false, () => this.saveSelectionAsStamp()))
+    edit.appendChild(mkButton('Reader', false, () => this.exitGraphicsMode()))
+    panel.appendChild(edit)
+    const stamps = group('Stamps')
+    for (const stamp of [...BUILTIN_MOSAIC_STAMPS, ...this.customStamps]) {
+      stamps.appendChild(mkButton(stamp.label, this.graphicsTool === 'stamp' && this.graphicsStampId === stamp.id, () => {
+        this.setGraphicsStamp(stamp.id)
+        this.setGraphicsTool('stamp')
+      }))
+    }
+    panel.appendChild(stamps)
+  }
+
+  private paintOpts(): { colour: number; erase?: boolean } {
+    return this.graphicsTool === 'erase'
+      ? { colour: this.graphicsColour, erase: true }
+      : { colour: this.graphicsColour }
+  }
+
+  private renderGraphics(buffer: GridBuffer): void {
+    this.viewport.render(bufferToGrid(buffer))
+    const vp = this.viewport as unknown as {
+      setPressedRect?: (r: { x: number; y: number; width: number; height: number } | null) => void
+    }
+    if (this.selectionRect) {
+      const r = this.selectionRect
+      vp.setPressedRect?.({ x: r.x, y: r.y, width: r.width, height: r.height })
+    } else {
+      vp.setPressedRect?.(null)
+    }
+  }
+
+  private commitTransaction(next: GridBuffer): void {
+    if (!this.graphicsBuffer) return
+    this.graphicsUndo.push(cloneBuffer(this.graphicsBuffer))
+    if (this.graphicsUndo.length > 100) this.graphicsUndo.shift()
+    this.graphicsRedo = []
+    this.graphicsBuffer = cloneBuffer(next)
+    this.renderGraphics(this.graphicsBuffer)
+    this.syncGraphicsPanel()
+  }
+
+  private resolveStamp(): MosaicStamp | null {
+    if (this.clipboardStamp && this.graphicsTool === 'stamp' && this.graphicsStampId === 'clipboard') {
+      return this.clipboardStamp
+    }
+    return findMosaicStamp(this.graphicsStampId)
+      ?? this.customStamps.find((s) => s.id === this.graphicsStampId)
+      ?? BUILTIN_MOSAIC_STAMPS[0] ?? null
+  }
+
+  /** One pointer/touch/pen step in graphics mode (dot space). */
+  graphicsPointer(point: MosaicPoint, phase: 'down' | 'move' | 'up'): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer) return false
+    if (phase === 'down') {
+      this.graphicsPointerActive = true
+      this.strokeStartBuffer = cloneBuffer(this.graphicsBuffer)
+      this.dragStart = { ...point }
+      this.dragMoved = false
+      this.pasteOrigin = { ...point }
+      // Preview-only on press: paint the temp preview, never the committed
+      // buffer — the up-phase rebuilds from strokeStartBuffer.
+      const preview = cloneBuffer(this.graphicsBuffer)
+      if (this.graphicsTool === 'fill') {
+        fillMosaicRegion(preview, point, this.paintOpts())
+        this.renderGraphics(preview)
+      } else if (this.graphicsTool === 'paint' || this.graphicsTool === 'erase') {
+        paintMosaicDot(preview, point.x, point.y, this.paintOpts())
+        this.renderGraphics(preview)
+      } else if (this.graphicsTool === 'stamp') {
+        const stamp = this.resolveStamp()
+        if (stamp) stampMosaic(preview, point, stamp, this.paintOpts())
+        this.renderGraphics(preview)
+      }
+      return true
+    }
+    if (phase === 'move') {
+      if (!this.graphicsPointerActive || !this.strokeStartBuffer || !this.dragStart) return false
+      this.dragMoved = true
+      const preview = cloneBuffer(this.strokeStartBuffer)
+      if (this.graphicsTool === 'paint' || this.graphicsTool === 'erase') {
+        drawMosaicLine(preview, this.dragStart, point, this.paintOpts())
+        paintMosaicDot(preview, point.x, point.y, this.paintOpts())
+      } else if (this.graphicsTool === 'line') {
+        drawMosaicLine(preview, this.dragStart, point, this.paintOpts())
+      } else if (this.graphicsTool === 'rectangle') {
+        drawMosaicRectangle(preview, this.dragStart, point, this.paintOpts())
+      } else if (this.graphicsTool === 'select') {
+        const r = mosaicRect(this.dragStart, point)
+        const vp = this.viewport as unknown as {
+          setPressedRect?: (rect: { x: number; y: number; width: number; height: number } | null) => void
+        }
+        vp.setPressedRect?.({ x: r.x, y: r.y, width: r.width, height: r.height })
+        return true
+      }
+      this.renderGraphics(preview)
+      return true
+    }
+    if (!this.graphicsPointerActive) return false
+    this.graphicsPointerActive = false
+    const start = this.strokeStartBuffer
+    const dragStart = this.dragStart
+    this.strokeStartBuffer = null
+    this.dragStart = null
+    if (!start || !dragStart || !this.graphicsBuffer) return false
+    if (this.graphicsTool === 'select') {
+      this.selectionRect = mosaicRect(dragStart, point)
+      this.renderGraphics(this.graphicsBuffer)
+      this.syncGraphicsPanel()
+      return true
+    }
+    if (this.graphicsTool === 'line' || this.graphicsTool === 'rectangle' || this.graphicsTool === 'paint' || this.graphicsTool === 'erase') {
+      const preview = cloneBuffer(start)
+      if (this.graphicsTool === 'line') drawMosaicLine(preview, dragStart, point, this.paintOpts())
+      else if (this.graphicsTool === 'rectangle') drawMosaicRectangle(preview, dragStart, point, this.paintOpts())
+      else {
+        drawMosaicLine(preview, dragStart, point, this.paintOpts())
+        paintMosaicDot(preview, point.x, point.y, this.paintOpts())
+      }
+      this.graphicsUndo.push(cloneBuffer(start))
+      if (this.graphicsUndo.length > 100) this.graphicsUndo.shift()
+      this.graphicsRedo = []
+      this.graphicsBuffer = preview
+      this.renderGraphics(preview)
+      this.syncGraphicsPanel()
+      return true
+    }
+    // fill / stamp: rebuild the press action on the pre-stroke copy, commit once.
+    const preview = cloneBuffer(start)
+    if (this.graphicsTool === 'fill') {
+      fillMosaicRegion(preview, dragStart, this.paintOpts())
+    } else if (this.graphicsTool === 'stamp') {
+      const stamp = this.resolveStamp()
+      if (stamp) stampMosaic(preview, dragStart, stamp, this.paintOpts())
+    }
+    this.graphicsUndo.push(cloneBuffer(start))
+    if (this.graphicsUndo.length > 100) this.graphicsUndo.shift()
+    this.graphicsRedo = []
+    this.graphicsBuffer = preview
+    this.renderGraphics(preview)
+    this.syncGraphicsPanel()
+    return true
+  }
+
+  /** Direct dot-space stroke seam for tests/hosts (same transaction rules). */
+  graphicsStroke(from: MosaicPoint, to: MosaicPoint): boolean {
+    return this.graphicsPointer(from, 'down') && this.graphicsPointer(to, 'up')
+  }
+
+  clearGraphics(): void {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer) return
+    const next = cloneBuffer(this.graphicsBuffer)
+    const rect: MosaicRect = {
+      x: 0, y: 0,
+      width: (next[0]?.length ?? 0) * 2,
+      height: next.length * 3,
+    }
+    clearMosaicRect(next, rect, this.graphicsColour)
+    this.commitTransaction(next)
+  }
+
+  undoGraphics(): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.graphicsUndo.length) return false
+    this.graphicsRedo.push(cloneBuffer(this.graphicsBuffer))
+    this.graphicsBuffer = this.graphicsUndo.pop()!
+    this.renderGraphics(this.graphicsBuffer)
+    this.syncGraphicsPanel()
+    return true
+  }
+
+  redoGraphics(): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.graphicsRedo.length) return false
+    this.graphicsUndo.push(cloneBuffer(this.graphicsBuffer))
+    this.graphicsBuffer = this.graphicsRedo.pop()!
+    this.renderGraphics(this.graphicsBuffer)
+    this.syncGraphicsPanel()
+    return true
+  }
+
+  copyGraphics(): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.selectionRect) return false
+    this.clipboardStamp = extractMosaicStamp(this.graphicsBuffer, this.selectionRect)
+    this.graphicsStampId = 'clipboard'
+    this.syncGraphicsPanel()
+    return true
+  }
+
+  cutGraphics(): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.selectionRect) return false
+    const rect = { ...this.selectionRect }
+    this.clipboardStamp = extractMosaicStamp(this.graphicsBuffer, rect)
+    this.graphicsStampId = 'clipboard'
+    const next = cloneBuffer(this.graphicsBuffer)
+    clearMosaicRect(next, rect, this.graphicsColour)
+    this.selectionRect = rect
+    this.commitTransaction(next)
+    return true
+  }
+
+  pasteGraphics(at?: MosaicPoint): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.clipboardStamp) return false
+    const origin = at ?? this.pasteOrigin
+    const next = cloneBuffer(this.graphicsBuffer)
+    stampMosaic(next, origin, this.clipboardStamp, { colour: this.graphicsColour })
+    this.commitTransaction(next)
+    return true
+  }
+
+  /** Save the current selection as a named custom stamp (paste-as-stamp seam). */
+  saveSelectionAsStamp(id?: string, label?: string): NamedMosaicStamp | null {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer || !this.selectionRect) return null
+    const stamp = extractMosaicStamp(this.graphicsBuffer, this.selectionRect)
+    const named = nameMosaicStamp(stamp, id ?? `custom-${this.customStamps.length + 1}`, label ?? 'Custom')
+    this.customStamps.push(named)
+    this.graphicsStampId = named.id
+    this.syncGraphicsPanel()
+    return named
+  }
+
+  /**
+   * Image -> mosaic seam (S4): an ImageData-like RGBA source downsamples
+   * into a full-canvas stamp applied as one undoable transaction.
+   * File-picker UX is deferred; hosts pass decoded pixels in.
+   */
+  setImageStamp(image: RgbaImage): boolean {
+    if (this.mode !== 'graphics' || !this.graphicsBuffer) return false
+    const cols = this.graphicsBuffer[0]?.length ?? 0
+    const rows = this.graphicsBuffer.length
+    const stamp = imageToMosaicStamp(image, { width: cols * 2, height: rows * 3 })
+    const next = cloneBuffer(this.graphicsBuffer)
+    stampMosaic(next, { x: 0, y: 0 }, stamp, { colour: this.graphicsColour })
+    this.commitTransaction(next)
+    return true
+  }
+
   destroy(): void {
     this.cancelEntryTimer()
     if (this.pressedTimer) { clearTimeout(this.pressedTimer); this.pressedTimer = null }
-    for (const { container, keydown, pointerdown, pointerup } of this.attached) {
+    for (const { container, keydown, pointerdown, pointerup, pointermove } of this.attached) {
       container.removeEventListener('keydown', keydown)
       container.removeEventListener('pointerdown', pointerdown)
       container.removeEventListener('pointerup', pointerup)
+      if (pointermove) container.removeEventListener('pointermove', pointermove)
     }
     this.attached = []
     if (this.connectivityAttached) {

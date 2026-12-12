@@ -387,6 +387,92 @@ describe('TeletextWidget F1: one fixture, four input channels', () => {
     widget.destroy()
   })
 
+  it('F2 S4: graphics stroke coalesces to one undo step; preview commits on release', async () => {
+    const widget = fixtureWidget()
+    widget.enterGraphicsMode()
+    expect(widget.getMode()).toBe('graphics')
+    const before = widget.getGraphicsBuffer()!
+    // Paint down->move->up must be ONE transaction.
+    expect(widget.graphicsPointer({ x: 4, y: 6 }, 'down')).toBe(true)
+    expect(widget.graphicsPointer({ x: 10, y: 6 }, 'move')).toBe(true)
+    // Preview only: committed buffer unchanged until release.
+    expect(widget.getGraphicsBuffer()).toEqual(before)
+    expect(widget.graphicsPointer({ x: 14, y: 6 }, 'up')).toBe(true)
+    expect(widget.canUndoGraphics()).toBe(true)
+    const after = widget.getGraphicsBuffer()!
+    expect(after).not.toEqual(before)
+    expect(widget.undoGraphics()).toBe(true)
+    expect(widget.getGraphicsBuffer()).toEqual(before)
+    expect(widget.canUndoGraphics()).toBe(false)
+    expect(widget.redoGraphics()).toBe(true)
+    expect(widget.getGraphicsBuffer()).toEqual(after)
+    widget.destroy()
+  })
+
+  it('F2 S4: select/copy/cut/paste-as-stamp + keyboard shortcuts', async () => {
+    const widget = fixtureWidget()
+    widget.enterGraphicsMode()
+    widget.setGraphicsTool('paint')
+    widget.graphicsStroke({ x: 2, y: 3 }, { x: 6, y: 3 })
+    const painted = widget.getGraphicsBuffer()!
+    widget.setGraphicsTool('select')
+    expect(widget.graphicsStroke({ x: 2, y: 3 }, { x: 6, y: 5 })).toBe(true)
+    expect(widget.getSelectionRect()).toEqual({ x: 2, y: 3, width: 5, height: 3 })
+    expect(widget.copyGraphics()).toBe(true)
+    // Erase the source, then paste at a new origin via Ctrl+V.
+    widget.setGraphicsTool('erase')
+    expect(widget.graphicsStroke({ x: 2, y: 3 }, { x: 6, y: 3 })).toBe(true)
+    expect(widget.handleKeyEvent({ key: 'v', ctrlKey: true, preventDefault: () => {} })).toBe(true)
+    // Source row is inked again at the paste origin (last stroke start).
+    const pasted = widget.getGraphicsBuffer()!
+    expect(pasted[1][1].mosaic).toBe(true) // cell (1,1) covers dots x2-3,y3-5
+    expect(painted).toBeTruthy()
+    // Paste-as-stamp tool paints the clipboard stamp.
+    widget.setGraphicsTool('stamp')
+    expect(widget.graphicsStroke({ x: 20, y: 9 }, { x: 20, y: 9 })).toBe(true)
+    widget.destroy()
+  })
+
+  it('F2 S4: named stamp applies; 4x4 RGBA downsamples to expected pixels', async () => {
+    const widget = fixtureWidget()
+    widget.enterGraphicsMode()
+    widget.setGraphicsTool('stamp')
+    widget.setGraphicsStamp('arrow-right')
+    expect(widget.graphicsStroke({ x: 8, y: 9 }, { x: 8, y: 9 })).toBe(true)
+    const buffer = widget.getGraphicsBuffer()!
+    expect(buffer.some((row) => row.some((cell) => cell.mosaic))).toBe(true)
+    // 4x4 RGBA: white top-left quadrant, black elsewhere -> stamp lit only there.
+    const data = new Uint8ClampedArray(4 * 4 * 4)
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      const o = (y * 4 + x) * 4
+      const lit = x < 2 && y < 2
+      data[o] = lit ? 255 : 0; data[o + 1] = lit ? 255 : 0; data[o + 2] = lit ? 255 : 0; data[o + 3] = 255
+    }
+    expect(widget.setImageStamp({ width: 4, height: 4, data })).toBe(true)
+    const stamped = widget.getGraphicsBuffer()!
+    // Top-left cell (dots 0..1,0..2) is fully lit mosaic ink.
+    expect(stamped[0][0].mosaic).toBe(true)
+    expect(widget.undoGraphics()).toBe(true)
+    widget.destroy()
+  })
+
+  it('F2 S4: line/rectangle drag previews commit only on pointer-up', async () => {
+    const widget = fixtureWidget()
+    widget.enterGraphicsMode()
+    const before = widget.getGraphicsBuffer()!
+    widget.setGraphicsTool('line')
+    widget.graphicsPointer({ x: 4, y: 9 }, 'down')
+    widget.graphicsPointer({ x: 16, y: 15 }, 'move')
+    expect(widget.getGraphicsBuffer()).toEqual(before)
+    widget.graphicsPointer({ x: 16, y: 15 }, 'up')
+    expect(widget.getGraphicsBuffer()).not.toEqual(before)
+    widget.setGraphicsTool('rectangle')
+    widget.graphicsStroke({ x: 20, y: 12 }, { x: 30, y: 20 })
+    const rect = widget.getGraphicsBuffer()!
+    expect(rect[4][10].mosaic).toBe(true)
+    widget.destroy()
+  })
+
   it('regions cover the rows the surface renders (linkStartRow alignment)', () => {
     const widget = fixtureWidget()
     const regions = widget.getReaderRegions()
