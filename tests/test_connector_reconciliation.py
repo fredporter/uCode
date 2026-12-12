@@ -22,7 +22,7 @@ PROGRAMS = REPO_ROOT / "programs"
 
 def test_every_skin_manifest_validates() -> None:
     files = discover_skin_files(PROGRAMS)
-    assert len(files) == 5, f"expected the five committed skin manifests, got {files}"
+    assert len(files) == 6, f"expected the six committed skin manifests, got {files}"
     for path in files:
         result = validate_skin_file(path)
         assert result.valid is True, f"{path.relative_to(REPO_ROOT)}: {result.to_dict()}"
