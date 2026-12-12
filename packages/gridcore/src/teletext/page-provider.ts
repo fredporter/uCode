@@ -107,6 +107,21 @@ function defaultRegistry(): CourseRegistry {
 
 // ── Page Provider ─────────────────────────────────────────────────
 
+/**
+ * Static/demo-only Teletext page provider.
+ *
+ * This provider never fetches live catalogue data. With no constructor
+ * arguments it serves the built-in demo vault config, course registry, and
+ * an empty software-library snapshot (`600` reports "No titles catalogued
+ * yet" rather than inventing titles). Live published-catalogue data enters
+ * only through constructor injection (`vaultConfig`, `courseRegistry`,
+ * `library`) supplied by the host — in production the tested uCore
+ * catalogue adapter backed by `GET /api/library/search`. GridCore stays
+ * fetch-free: there is no socket, filesystem, or network access here.
+ *
+ * Kept for surface-mode/demo pages and tests. Removing the widget's
+ * default instantiation is host-adoption work, deferred outside this card.
+ */
 export class TeletextPageProvider {
   private vaultConfig: VaultConfig
   private courseRegistry: CourseRegistry

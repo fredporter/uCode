@@ -89,6 +89,48 @@ describe('TeletextPageProvider', () => {
     expect(page.content[0]).toContain('NOT FOUND')
   })
 
+  it('default provider is static/demo-only: empty library, built-in demo sets', () => {
+    // No live fetch: the default library snapshot is empty, so page 600
+    // states the empty catalogue instead of inventing titles.
+    const emptyLibrary = provider.resolvePage(600)
+    expect(emptyLibrary.title).toBe('Software Library')
+    expect(emptyLibrary.content.join('\n')).toContain('No titles catalogued yet')
+    expect(provider.resolvePage(601).title).toBe('Page Not Found')
+
+    // The demo vault/course sets are the built-in defaults, served inline.
+    expect(provider.resolvePage(400).content.join('\n')).toContain('~/Vault/')
+    expect(provider.resolvePage(300).content.join('\n')).toContain('(6 docs)')
+  })
+
+  it('serves live catalogue data only via constructor injection', () => {
+    const injected = new TeletextPageProvider(undefined, undefined, {
+      schema: 'ucode-library/1',
+      generatedAt: '2026-12-12T00:00:00Z',
+      titles: [
+        {
+          id: 'demo-title',
+          title: 'Demo Title',
+          summary: 'Injected by the host, never fetched here',
+          provenance: 'ecosystem',
+          editions: [
+            {
+              id: 'demo-title-1.0.0',
+              treatment: 'authentic',
+              status: 'verified',
+              mediaPolicy: 'bundled',
+              capsules: [],
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(injected.resolvePage(600).content.join('\n')).toContain('Demo Title [verified]')
+    expect(injected.resolvePage(601).title).toBe('Demo Title')
+    // The default provider is unaffected by the injected snapshot.
+    expect(provider.resolvePage(600).content.join('\n')).toContain('No titles catalogued yet')
+  })
+
   it('all pages have fasttext links', () => {
     const pages = [100, 101, 199, 300, 301, 400, 401, 500, 501, 888, 999]
     for (const p of pages) {
