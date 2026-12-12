@@ -134,7 +134,7 @@ describe('editor widgets over one shared store', () => {
     expect(store.gridEditor.buffer[0][0].char).toBe('👩‍💻')
     store.setActiveTab('layer')
     panel.refresh(store)
-    const layerChip = asFake(panel.getElement()).findAll(el => el.tagName === 'button' && el.title.includes('sprite'))[0]
+    const layerChip = asFake(panel.getElement()).findAll(el => el.tagName === 'button' && (el.title.includes('sprite') || el.title.includes('Arrow'))).find(el => el.title.includes('sprite:'))
     layerChip?.click()
     expect(store.layerComposer.list().length).toBeGreaterThan(0)
     panel.destroy()
@@ -491,6 +491,26 @@ describe('editor widgets over one shared store', () => {
     expect(store.sendCharacterToPixel(fallback)).toBe(false)
     const badges = asFake(panel.getElement()).findAll(el => el.textContent.includes('platform-fallback'))
     expect(badges.length).toBeGreaterThanOrEqual(0)
+    panel.destroy()
+  })
+
+  it('filters by kind chip and searches by uCode ID (F4)', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const panel = new GlyphPanelWidget({ store })
+    const root = asFake(panel.getElement())
+    const iconChip = root.findAll(el => el.tagName === 'button' && el.textContent === 'icon')[0]
+    expect(iconChip).toBeTruthy()
+    iconChip?.click()
+    expect(panel.visibleEntries(store).every(entry => entry.kind === 'icon')).toBe(true)
+    expect(panel.visibleEntries(store).length).toBeGreaterThan(0)
+    const search = root.findAll(el => el.tagName === 'input')[0]
+    expect(search).toBeTruthy()
+    search!.value = 'icon:U+2302'
+    search!.dispatch('input')
+    expect(panel.visibleEntries(store).some(entry => entry.label === 'Home')).toBe(true)
+    expect(panel.registerForTab(store)).toBe('square')
+    store.setActiveTab('teletext')
+    expect(panel.registerForTab(store)).toBe('reading')
     panel.destroy()
   })
 })

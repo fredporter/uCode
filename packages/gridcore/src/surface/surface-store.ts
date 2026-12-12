@@ -5,8 +5,9 @@ import { LayerComposer, seedBaselineLayers as seedBaselineLayersInComposer } fro
 import { PixelAnimation } from '../pixel/pixel-animation'
 import { createPixelBuffer, setPixel, type PixelBuffer } from '../pixel/pixel-buffer'
 import { PixelEditor } from '../pixel/pixel-editor'
+import { glyphBitmapToPixelBuffer } from '../pixel/symbol-map'
 import type { CharacterCatalogueEntry } from '../characters/catalogue'
-import { characterToPixels } from '../characters/catalogue'
+import { characterToMosaic, characterToPixels } from '../characters/catalogue'
 import { deserializeProject, serializeProject, type ProjectDocument } from './project'
 
 export type TabId = 'terminal' | 'teletext' | 'pixel' | 'grid' | 'layer'
@@ -151,31 +152,92 @@ export class SurfaceStore {
 
   /**
    * Send a catalogue glyph to the Pixel editor as pixels.
-   * Deterministic bitmaps (sprite/BOB stamps, emoji atlas) land verbatim;
-   * platform-fallback entries are refused (return false) — never rasterise
-   * host-dependent glyphs as if they were deterministic assets.
+   * Deterministic bitmaps (sprite/BOB stamps, emoji colour atlas, Bedstead
+   * 12×20 mono, Terminal 8×8 mono) are integer-scaled and ink-centred via
+   * `glyphBitmapToPixelBuffer` (colour indices verbatim for the emoji atlas);
+   * `at` offsets the centred cell on the pixel surface. Platform-fallback
+   * entries are refused (return false) — never rasterise host-dependent
+   * glyphs as if they were deterministic assets. Teletext mosaics are
+   * procedural: their 2×3 pattern is rasterised deterministically here.
    */
   sendCharacterToPixel(entry: CharacterCatalogueEntry, at?: { x: number; y: number }): boolean {
+    const mosaic = characterToMosaic(entry)
     const bitmap = characterToPixels(entry)
-    if (!bitmap) return false
+    if (!bitmap && !mosaic) return false
     const base = this.pixelEditor.buffer
     const merged: PixelBuffer = new Uint8Array(base)
-    const ox = at?.x ?? 0
-    const oy = at?.y ?? 0
-    for (let y = 0; y < bitmap.height; y++) {
-      for (let x = 0; x < bitmap.width; x++) {
-        const value = bitmap.color
-          ? Number(bitmap.pixels[y * bitmap.width + x] ?? 0)
-          : bitmap.pixels[y * bitmap.width + x] ? this.pixelEditor.getColor() || 7 : 0
-        setPixel(merged, ox + x, oy + y, value, this.pixelWidth, this.pixelHeight)
+    const ink = this.pixelEditor.getColor() || 7
+    // Centred cell at (at ?? centre-of-surface), sized to the pixel surface.
+    const cellX = at?.x ?? Math.floor(this.pixelWidth / 2)
+    const cellY = at?.y ?? Math.floor(this.pixelHeight / 2)
+    const stampCell = (cell: PixelBuffer) => {
+      for (let y = 0; y < this.pixelHeight; y++) {
+        for (let x = 0; x < this.pixelWidth; x++) {
+          const value = cell[y * this.pixelWidth + x]
+          if (value !== 0) setPixel(merged, cellX + x - Math.floor(this.pixelWidth / 2), cellY + y - Math.floor(this.pixelHeight / 2), value, this.pixelWidth, this.pixelHeight)
+        }
       }
+    }
+    if (bitmap?.color) {
+      // Colour indices verbatim; same integer-scale/centre placement as
+      // glyphBitmapToPixelBuffer, applied per source pixel.
+      const scale = Math.max(1, Math.min(Math.floor(this.pixelWidth / bitmap.width), Math.floor(this.pixelHeight / bitmap.height)))
+      let minX = bitmap.width, minY = bitmap.height, maxX = -1, maxY = -1
+      for (let y = 0; y < bitmap.height; y++) for (let x = 0; x < bitmap.width; x++) {
+        if (Number(bitmap.pixels[y * bitmap.width + x] ?? 0) === 0) continue
+        minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y)
+      }
+      if (maxX >= minX) {
+        const ox = cellX - Math.floor(((maxX - minX + 1) * scale) / 2)
+        const oy = cellY - Math.floor(((maxY - minY + 1) * scale) / 2)
+        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+          const value = Number(bitmap.pixels[y * bitmap.width + x] ?? 0)
+          if (value === 0) continue
+          for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) {
+            setPixel(merged, ox + (x - minX) * scale + dx, oy + (y - minY) * scale + dy, value, this.pixelWidth, this.pixelHeight)
+          }
+        }
+      }
+    } else if (bitmap) {
+      const mono = new Uint8Array(bitmap.width * bitmap.height)
+      for (let i = 0; i < mono.length; i++) mono[i] = bitmap.pixels[i] ? 1 : 0
+      stampCell(glyphBitmapToPixelBuffer(mono, bitmap.width, bitmap.height, ink, this.pixelWidth, this.pixelHeight))
+    } else if (mosaic) {
+      const mono = new Uint8Array(2 * 3)
+      for (let bit = 0; bit < 6; bit++) mono[bit] = (mosaic.bits >> bit) & 1 ? 1 : 0
+      stampCell(glyphBitmapToPixelBuffer(mono, 2, 3, ink, this.pixelWidth, this.pixelHeight))
     }
     this.pixelEditor.replace(merged)
     return true
   }
 
-  /** Stamp a catalogue glyph into the Grid editor (grapheme-safe). */
+  /** Stamp a catalogue glyph into the Grid editor (grapheme-safe, lossless). */
   stampCharacterToGrid(entry: CharacterCatalogueEntry, x: number, y: number): boolean {
+    const mosaic = characterToMosaic(entry)
+    if (mosaic && entry.kind === 'teletext-mosaic') {
+      this.gridEditor.placeCharacter(x, y, entry.preview)
+      const cell = this.gridEditor.getCell(x, y)
+      if (cell) this.gridEditor.replace(this.gridEditor.buffer.map((row, ry) => row.map((c, rx) => (rx === x && ry === y ? { ...c, mosaic: true } : c))))
+      return true
+    }
+    const bitmap = characterToPixels(entry)
+    if (bitmap && (entry.kind === 'sprite' || entry.kind === 'bob')) {
+      // Multi-cell pixel stamp: each source pixel becomes a solid-colour cell
+      // (existing pixel→grid conversion), transparent pixels untouched.
+      const w = bitmap.width
+      const h = bitmap.height
+      const stamp: import('../buffer/cell').GridBuffer = []
+      for (let sy = 0; sy < h; sy++) {
+        const row: import('../buffer/cell').GridBuffer[number] = []
+        for (let sx = 0; sx < w; sx++) {
+          const on = bitmap.color ? Number(bitmap.pixels[sy * w + sx] ?? 0) !== 0 : Boolean(bitmap.pixels[sy * w + sx])
+          row.push(on ? createBufferCell(' ', bitmap.color ? Number(bitmap.pixels[sy * w + sx]) : 7, bitmap.color ? Number(bitmap.pixels[sy * w + sx]) : 7) : createBufferCell(' ', 0, 0))
+        }
+        stamp.push(row)
+      }
+      this.gridEditor.stamp(stamp.filter(row => row.some(c => c.fg !== 0 || c.bg !== 0)).length ? stamp : stamp, x, y)
+      return true
+    }
     const grapheme = firstGrapheme(entry.preview)
     if (!grapheme) return false
     this.gridEditor.placeCharacter(x, y, grapheme)
@@ -202,18 +264,57 @@ export class SurfaceStore {
     return true
   }
 
-  /** Create a new layer whose first cell carries the catalogue glyph. */
+  /** Create a new layer carrying the catalogue asset (bitmap stamps lossless). */
   createLayerFromCharacter(entry: CharacterCatalogueEntry, name?: string): string | null {
-    const grapheme = firstGrapheme(entry.preview)
-    if (!grapheme) return null
     const buffer = createBuffer(this._cols, this._rows)
-    if (buffer[0]?.[0]) buffer[0][0] = createBufferCell(grapheme)
+    const bitmap = characterToPixels(entry)
+    if (bitmap && (entry.kind === 'sprite' || entry.kind === 'bob')) {
+      for (let sy = 0; sy < bitmap.height; sy++) for (let sx = 0; sx < bitmap.width; sx++) {
+        const on = bitmap.color ? Number(bitmap.pixels[sy * bitmap.width + sx] ?? 0) !== 0 : Boolean(bitmap.pixels[sy * bitmap.width + sx])
+        if (!on || !buffer[sy]?.[sx]) continue
+        const colour = bitmap.color ? Number(bitmap.pixels[sy * bitmap.width + sx]) : 7
+        buffer[sy][sx] = createBufferCell(' ', colour, colour)
+      }
+    } else {
+      const grapheme = firstGrapheme(entry.preview)
+      if (!grapheme) return null
+      if (buffer[0]?.[0]) {
+        buffer[0][0] = createBufferCell(grapheme)
+        if (entry.kind === 'teletext-mosaic') buffer[0][0] = { ...buffer[0][0], mosaic: true }
+      }
+    }
     const layer = this.layerComposer.createLayer({
       name: name ?? entry.label,
       buffer,
     })
     this.setSelectedLayerId(layer.id)
+    // BOB handoff: frames become PixelAnimation frames in the Pixel editor.
+    if (entry.kind === 'bob' && entry.frames?.length) {
+      this.applyBobFramesToPixelAnimation(entry)
+    }
     return layer.id
+  }
+
+  /** Load BOB frames (mono pixels → editor colour) into the PixelAnimation. */
+  private applyBobFramesToPixelAnimation(entry: CharacterCatalogueEntry): void {
+    const frames = entry.frames ?? []
+    if (!frames.length) return
+    const toBuffer = (frame: NonNullable<CharacterCatalogueEntry['frames']>[number]): PixelBuffer => {
+      const out = createPixelBuffer(0, this.pixelWidth, this.pixelHeight)
+      const mono = new Uint8Array(frame.width * frame.height)
+      frame.pixels.forEach((p, i) => { mono[i] = p ? 1 : 0 })
+      const cell = glyphBitmapToPixelBuffer(mono, frame.width, frame.height, this.pixelEditor.getColor() || 7, this.pixelWidth, this.pixelHeight)
+      out.set(cell)
+      return out
+    }
+    const durations = entry.frameDurationMs ?? []
+    this.pixelAnimation.update(toBuffer(frames[0]))
+    if (durations[0]) this.pixelAnimation.setDuration(durations[0])
+    for (let i = 1; i < frames.length; i++) {
+      this.pixelAnimation.add(toBuffer(frames[i]))
+      if (durations[i]) this.pixelAnimation.setDuration(durations[i])
+    }
+    if (frames.length) this.setActivePixelFrame(0)
   }
 
   markAllSaved(): void {

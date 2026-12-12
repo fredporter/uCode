@@ -80,3 +80,35 @@ describe('character catalogue', () => {
     expect(latin1.every(item => item.bitmapId?.startsWith('U+00'))).toBe(true)
   })
 })
+
+describe('classification truth (CP1)', () => {
+  it('invariant: every deterministic-bitmap entry resolves to pixels', async () => {
+    const { characterToPixels } = await import('../src/characters/catalogue')
+    const det = CHARACTER_CATALOGUE.filter(item => item.rendering === 'deterministic-bitmap')
+    expect(det.length).toBeGreaterThan(200)
+    for (const item of det) {
+      const px = characterToPixels(item)
+      expect(px, item.id).not.toBeNull()
+      expect(px!.pixels.length).toBe(px!.width * px!.height)
+    }
+  })
+
+  it('classifies Bedstead box/block glyphs deterministic and uncurated', () => {
+    const box = CHARACTER_CATALOGUE.filter(item => item.kind === 'symbol' && item.tags?.includes('box drawing'))
+    const det = box.filter(item => item.rendering === 'deterministic-bitmap')
+    expect(det.length).toBeGreaterThanOrEqual(100)
+    expect(det.every(item => item.curated !== true)).toBe(true)
+    // ASCII now resolves via Terminal atlas (8x8) and/or Bedstead (12x20).
+    const ascii = CHARACTER_CATALOGUE.filter(item => item.kind === 'glyph' && item.family === 'terminal')
+    expect(ascii.every(item => item.rendering === 'deterministic-bitmap')).toBe(true)
+    // Uncurated platform fallbacks remain explicitly uncurated.
+    const fb = CHARACTER_CATALOGUE.filter(item => item.rendering === 'platform-fallback')
+    expect(fb.length).toBeGreaterThan(0)
+    expect(fb.every(item => item.curated !== true)).toBe(true)
+  })
+
+  it('searches by uCode id', () => {
+    const hits = searchCharacterCatalogue(CHARACTER_CATALOGUE, { text: 'emoji:U+2764' })
+    expect(hits.some(item => item.preview === '\u2764\ufe0f')).toBe(true)
+  })
+})

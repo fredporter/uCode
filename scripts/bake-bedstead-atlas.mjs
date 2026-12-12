@@ -1,17 +1,14 @@
-// Bake the Bedstead glyph atlas from bedstead-20.bdf (true SAA5050 bitmap).
+// Bake the Bedstead glyph atlas modules from the committed seed JSON.
 //
-// Bedstead is distributed as a bitmap font (BDF) — the BDF bitmaps ARE the
-// source of truth, so the atlas is pixel-perfect. Bedstead's cell is 12×20
-// (FONTBOUNDINGBOX 12 20), which at 2× is 24×40 — the authentic Teletext
-// proportions (10×18 matrix).
+// Source of truth (D3): `seeds/gridcore/glyph-atlas.bedstead.json` is
+// canonical in this repo. The original BDF (`bedstead-20.bdf`, 12x20 SAA5050)
+// lives in the uCore host tree; refreshing the JSON from the BDF is a manual
+// upstream step, after which re-running this script regenerates the TS
+// modules below. This script never reads outside the repository.
 //
-// Bakes ASCII, Latin-1, plus the box-drawing, block-element and 2×3 sextant
-// mosaic glyphs so the teletext view renders the same symbols and graphics
-// blocks the Terminal view uses.
-//
-// Outputs:
-//   - seeds/gridcore/glyph-atlas.bedstead.json   (canonical pixel data)
-//   - packages/gridcore/src/seeds/bedstead-atlas.ts (baked glyph keys)
+// Outputs (generated, do not edit by hand):
+//   - packages/gridcore/src/seeds/bedstead-atlas.ts   (baked glyph keys)
+//   - packages/gridcore/src/seeds/bedstead-pixels.ts (12x20 mono pixel rows)
 //
 // Usage: node scripts/bake-bedstead-atlas.mjs
 
@@ -21,92 +18,32 @@ import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// ── Configuration ─────────────────────────────────────────────────
-const GLYPH_W = 12;
-const GLYPH_H = 20;
-const BDF_PATH = resolve(
-  __dirname,
-  "../../uCore/frontend-vue/public/fonts/bedstead-20.bdf",
-);
-
-// ── BDF parsing ───────────────────────────────────────────────────
-const bdf = readFileSync(BDF_PATH, "latin1");
-const glyphBlocks = bdf.match(/STARTCHAR[\s\S]*?ENDCHAR/g) || [];
-if (glyphBlocks.length === 0) {
-  throw new Error(`No glyphs parsed from ${BDF_PATH}`);
+const JSON_PATH = resolve(__dirname, "../seeds/gridcore/glyph-atlas.bedstead.json");
+const atlas = JSON.parse(readFileSync(JSON_PATH, "utf8"));
+if (atlas.format !== "ucode-glyph-atlas-v1" || atlas.family !== "Bedstead") {
+  throw new Error(`Unexpected atlas at ${JSON_PATH}`);
 }
-
-// BDF bitmaps are left-aligned to a whole number of bytes; drop the trailing
-// padding bits so each row is exactly GLYPH_W bits (MSB = leftmost pixel).
-const rowBits = Math.ceil(GLYPH_W / 8) * 8; // 16 for a 12-wide cell
-const shift = rowBits - GLYPH_W; // 4
-const hexLen = Math.ceil(GLYPH_W / 4); // 3 hex digits
-
-/** Codepoints to bake: ASCII + Latin-1 + box-drawing + blocks + 2×3 sextants. */
-function shouldBake(cp) {
-  return (
-    (cp >= 0x20 && cp <= 0x7e) ||
-    (cp >= 0xa0 && cp <= 0xff) ||
-    (cp >= 0x2500 && cp <= 0x257f) ||
-    (cp >= 0x2580 && cp <= 0x259f) ||
-    (cp >= 0x1fb00 && cp <= 0x1fb3b)
-  );
-}
-
+const GLYPH_W = atlas.glyphW;
+const GLYPH_H = atlas.glyphH;
+const hexLen = Math.ceil(GLYPH_W / 4);
 const glyphs = {};
-for (const block of glyphBlocks) {
-  const encMatch = block.match(/^ENCODING\s+(-?\d+)$/m);
-  const bitmapMatch = block.match(/^BITMAP\s*\n([0-9A-Fa-f\n]+)/m);
-  if (!encMatch || !bitmapMatch) continue;
-  const cp = parseInt(encMatch[1], 10);
-  if (!shouldBake(cp)) continue;
-
-  const rows = bitmapMatch[1]
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, GLYPH_H);
-  const encoded = [];
-  for (let r = 0; r < GLYPH_H; r++) {
-    const raw = rows[r] || "0";
-    const value = (parseInt(raw, 16) >>> 0) >>> shift; // 12 significant bits
-    encoded.push(value.toString(16).toUpperCase().padStart(hexLen, "0"));
+for (const key of Object.keys(atlas.glyphs).sort()) {
+  const rows = atlas.glyphs[key];
+  if (!Array.isArray(rows) || rows.length !== GLYPH_H) {
+    throw new Error(`${key}: expected ${GLYPH_H} rows`);
   }
-  const key = `U+${cp.toString(16).toUpperCase().padStart(4, "0")}`;
-  glyphs[key] = encoded;
+  for (const row of rows) {
+    if (typeof row !== "string" || row.length !== hexLen || !/^[0-9A-Fa-f]+$/.test(row)) {
+      throw new Error(`${key}: malformed row ${JSON.stringify(row)}`);
+    }
+  }
+  glyphs[key] = rows.map((row) => row.toUpperCase());
 }
 
-const atlas = {
-  format: "ucode-glyph-atlas-v1",
-  family: "Bedstead",
-  glyphW: GLYPH_W,
-  glyphH: GLYPH_H,
-  cellW: 24,
-  cellH: 40,
-  scale: 2,
-  offsetX: 0,
-  offsetY: 0,
-  glyphs,
-};
-
-// Seeds have one home: uCode/seeds/gridcore. uCore reads them through the
-// @ucode-seeds alias, so no frontend copy is written here.
-const jsonDir = resolve(__dirname, "../seeds/gridcore");
-mkdirSync(jsonDir, { recursive: true });
-writeFileSync(
-  `${jsonDir}/glyph-atlas.bedstead.json`,
-  JSON.stringify(atlas, null, 2) + "\n",
-);
-console.log(
-  `wrote ${jsonDir}/glyph-atlas.bedstead.json (${Object.keys(glyphs).length} glyphs)`,
-);
-
-// TypeScript key module so GridCore's character catalogue can classify baked
-// glyphs as deterministic without importing the JSON.
 const tsDir = resolve(__dirname, "../packages/gridcore/src/seeds");
 mkdirSync(tsDir, { recursive: true });
-const keys = Object.keys(glyphs).sort();
-const tsBody = `// Generated by scripts/bake-bedstead-atlas.mjs — do not edit by hand.
+
+const keysBody = `// Generated by scripts/bake-bedstead-atlas.mjs \u2014 do not edit by hand.
 // Baked Bedstead glyph keys; pixel data lives in seeds/gridcore/glyph-atlas.bedstead.json.
 
 export const BEDSTEAD_ATLAS = {
@@ -117,9 +54,26 @@ export const BEDSTEAD_ATLAS = {
   cellW: 24,
   cellH: 40,
   glyphs: {
-${keys.map((key) => `    ${JSON.stringify(key)}: true,`).join("\n")}
+${Object.keys(glyphs).map((key) => `    ${JSON.stringify(key)}: true,`).join("\n")}
   },
 } as const;
 `;
-writeFileSync(`${tsDir}/bedstead-atlas.ts`, tsBody);
-console.log(`wrote ${tsDir}/bedstead-atlas.ts (${keys.length} keys)`);
+writeFileSync(`${tsDir}/bedstead-atlas.ts`, keysBody);
+console.log(`wrote ${tsDir}/bedstead-atlas.ts (${Object.keys(glyphs).length} keys)`);
+
+const pixelsBody = `// Generated by scripts/bake-bedstead-atlas.mjs \u2014 do not edit by hand.
+// Bedstead ${GLYPH_W}x${GLYPH_H} mono rows (${hexLen} hex digits/row, MSB = leftmost pixel),
+// baked from seeds/gridcore/glyph-atlas.bedstead.json (canonical).
+
+export const BEDSTEAD_PIXELS = {
+  format: "ucode-glyph-atlas-v1",
+  family: "Bedstead",
+  glyphW: ${GLYPH_W},
+  glyphH: ${GLYPH_H},
+  glyphs: {
+${Object.keys(glyphs).map((key) => `    ${JSON.stringify(key)}: ${JSON.stringify(glyphs[key])},`).join("\n")}
+  },
+} as const;
+`;
+writeFileSync(`${tsDir}/bedstead-pixels.ts`, pixelsBody);
+console.log(`wrote ${tsDir}/bedstead-pixels.ts (${Object.keys(glyphs).length} glyphs)`);

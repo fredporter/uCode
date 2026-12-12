@@ -2,7 +2,9 @@ import {
   buildCharacterCatalogue,
   glyphCollection,
   searchCharacterCatalogue,
+  type CharacterCatalogueCategory,
   type CharacterCatalogueEntry,
+  type CharacterRegister,
   type SurfaceStore,
 } from '@udos/gridcore'
 
@@ -12,12 +14,19 @@ export interface GlyphPanelWidgetOptions {
   entries?: readonly CharacterCatalogueEntry[]
 }
 
+/** Kind filter chips offered by the panel (category values). */
+export const GLYPH_PANEL_KINDS: readonly CharacterCatalogueCategory[] = [
+  'all', 'glyph', 'icon', 'symbol', 'emoji', 'teletext-mosaic', 'sprite', 'bob',
+] as const
+
 /**
  * Shared catalogue panel for the Pixel/Grid/Layer tabs: search over one
- * catalogue, default 4-family collection view, and honest rendering badges.
- * Actions: send-to-Pixel (deterministic bitmaps only), stamp-to-Grid
- * (grapheme-safe), new-layer-with-glyph. One panel instance is shared by
- * TabHost across tabs, per the Sprint 5 reconciliation.
+ * catalogue, kind filter chips, contextual register derived from the active
+ * tab (square in Terminal/Pixel/Grid, reading in Teletext — no register
+ * switch control), default 4-family collection view, and honest rendering
+ * badges. Actions: send-to-Pixel (deterministic bitmaps only),
+ * stamp-to-Grid (grapheme-safe / lossless bitmap), new-layer-with-asset.
+ * One panel instance is shared by TabHost across tabs, per Sprint F3/F4.
  */
 export class GlyphPanelWidget {
   private root: HTMLDivElement
@@ -25,6 +34,7 @@ export class GlyphPanelWidget {
   private statusEl: HTMLSpanElement
   private entries: readonly CharacterCatalogueEntry[]
   private query = ''
+  private kind: CharacterCatalogueCategory = 'all'
   private unsubscribe: () => void
 
   constructor(options: GlyphPanelWidgetOptions) {
@@ -38,7 +48,7 @@ export class GlyphPanelWidget {
     header.style.display = 'flex'
     header.style.gap = '4px'
     const search = document.createElement('input')
-    search.placeholder = 'Search glyphs…'
+    search.placeholder = 'Search glyphs, names, uCode IDs…'
     search.addEventListener('input', () => {
       this.query = search.value
       this.refresh(store)
@@ -47,6 +57,21 @@ export class GlyphPanelWidget {
     this.statusEl = document.createElement('span')
     header.appendChild(this.statusEl)
     this.root.appendChild(header)
+    const chips = document.createElement('div')
+    chips.style.display = 'flex'
+    chips.style.flexWrap = 'wrap'
+    chips.style.gap = '2px'
+    for (const kind of GLYPH_PANEL_KINDS) {
+      const chip = document.createElement('button')
+      chip.textContent = kind === 'all' ? 'All' : kind
+      chip.title = kind === 'all' ? 'Show every kind' : `Filter to ${kind}`
+      chip.addEventListener('click', () => {
+        this.kind = kind
+        this.refresh(store)
+      })
+      chips.appendChild(chip)
+    }
+    this.root.appendChild(chips)
     this.gridEl = document.createElement('div')
     this.gridEl.style.display = 'flex'
     this.gridEl.style.flexWrap = 'wrap'
@@ -58,14 +83,41 @@ export class GlyphPanelWidget {
     this.refresh(store)
   }
 
-  /** Entries currently shown: text search over the full catalogue, else the 4-family collection. */
-  visibleEntries(): CharacterCatalogueEntry[] {
+  /** Register from the active tab: Teletext tab → reading, everything else square. */
+  registerForTab(store: SurfaceStore): CharacterRegister {
+    return store.getActiveTab() === 'teletext' ? 'reading' : 'square'
+  }
+
+  getKind(): CharacterCatalogueCategory { return this.kind }
+
+  /**
+   * Entries currently shown. Text/kind search runs over the full catalogue
+   * filtered by the contextual register; with no query the default
+   * 4-family collection is kept. A kind chip other than All always searches
+   * the full catalogue so icons/symbols/BOBs are reachable without typing.
+   */
+  visibleEntries(store?: SurfaceStore): CharacterCatalogueEntry[] {
+    const register = store ? this.registerForTab(store) : undefined
     const text = this.query.trim()
-    if (text) return searchCharacterCatalogue(this.entries, { text, limit: 120 })
-    return glyphCollection(this.entries, { limits: { teletext: 24, terminal: 94, sprite: 12, emoji: 103 } })
+    // Register scoping applies only in the Teletext (reading) tab; the square
+    // tabs show every kind. Default collection (no query/kind) is unchanged.
+    const scoped = register === 'reading' ? { register } : {}
+    if (text || this.kind !== 'all') {
+      return searchCharacterCatalogue(this.entries, {
+        text: text || undefined,
+        category: this.kind,
+        ...scoped,
+        limit: 240,
+      })
+    }
+    // Default collection unchanged by design (register scoping applies to
+    // search/filter results, where the full catalogue is in play). The emoji
+    // cap is the catalogue's own count when present, not a hard-coded 103.
+    return glyphCollection(this.entries, { limits: { teletext: 24, terminal: 94, sprite: 12, emoji: Number.POSITIVE_INFINITY } })
   }
 
   private badge(entry: CharacterCatalogueEntry): string {
+    if (entry.curated) return 'curated'
     if (entry.rendering === 'deterministic-bitmap') return 'deterministic'
     if (entry.rendering === 'font-atlas') return 'font-atlas'
     if (entry.rendering === 'procedural') return 'procedural'
@@ -75,7 +127,7 @@ export class GlyphPanelWidget {
   private buildChip(store: SurfaceStore, entry: CharacterCatalogueEntry): HTMLButtonElement {
     const chip = document.createElement('button')
     chip.textContent = `${entry.preview} ${this.badge(entry)}`
-    chip.title = `${entry.label} · ${entry.kind} · ${entry.rendering}`
+    chip.title = `${entry.label} · ${entry.kind} · ${entry.rendering} · ${entry.id}`
     chip.addEventListener('click', () => {
       store.setCataloguePick(entry.id)
       const picked = this.entries.find(item => item.id === entry.id)
@@ -93,13 +145,13 @@ export class GlyphPanelWidget {
   }
 
   refresh(store: SurfaceStore): void {
-    const visible = this.visibleEntries()
+    const visible = this.visibleEntries(store)
     this.gridEl.innerHTML = ''
     for (const entry of visible) this.gridEl.appendChild(this.buildChip(store, entry))
     const pick = store.getCataloguePick()
     const picked = pick ? this.entries.find(entry => entry.id === pick) : undefined
     this.statusEl.textContent = picked
-      ? `${picked.preview} ${picked.label} · ${picked.rendering}`
+      ? `${picked.preview} ${picked.label} · ${picked.rendering} · ${picked.id}`
       : `${visible.length} glyphs`
   }
 

@@ -1,5 +1,6 @@
 import { patternToChar } from '../seeds'
-import { BEDSTEAD_ATLAS } from '../seeds/bedstead-atlas'
+import { BEDSTEAD_PIXELS } from '../seeds/bedstead-pixels'
+import { TERMINAL_PIXELS } from '../seeds/terminal-pixels'
 import { EMOJI_ATLAS } from '../seeds/emoji-atlas'
 import { BUILTIN_MOSAIC_STAMPS } from '../teletext/graphics'
 import { toGrapheme } from './grapheme'
@@ -17,6 +18,12 @@ export interface CharacterCatalogueEntry extends GlyphRef {
   provenance: string
   license: string
   bitmapId?: string
+  /** Additive v1 field: reviewed deterministic artwork (badge 'curated'), not a platform reference. */
+  curated?: boolean
+  /** Additive v1 field: Teletext mosaic pattern (0-63) + separated flag; preserved through handoff. */
+  mosaic?: { bits: number; separated: boolean }
+  /** Additive v1 field: per-frame durations for BOB entries (ms), parallel to `frames`. */
+  frameDurationMs?: number[]
   bitmap?: {
     width: number
     height: number
@@ -96,19 +103,34 @@ function entry(
   const grapheme = toGrapheme(preview)
   const codepoints = Array.from(preview).filter((char) => char.codePointAt(0) !== 0xfe0f)
   const bitmapId = codepoints.length === 1
-    ? `U+${codepoints[0].codePointAt(0)!.toString(16).toUpperCase()}`
+    ? `U+${codepoints[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
     : undefined
-  const hasDeterministicBitmap = Boolean(bitmapId && bitmapId in EMOJI_ATLAS.glyphs)
+  // Deterministic truth: classification follows *resolvable pixels*, not the
+  // caller's guess. Emoji atlas (12x12 colour) wins, then Bedstead (12x20
+  // mono), then Terminal/Press Start (8x8 mono). `procedural` callers
+  // (mosaic/sprite/BOB stamps) keep their procedural classification.
+  const inEmoji = Boolean(bitmapId && bitmapId in EMOJI_ATLAS.glyphs)
+  const inBedstead = Boolean(bitmapId && bitmapId in BEDSTEAD_PIXELS.glyphs)
+  const inTerminal = Boolean(bitmapId && bitmapId in TERMINAL_PIXELS.glyphs)
+  const hasDeterministicBitmap = inEmoji || inBedstead || inTerminal
+  const deterministic = hasDeterministicBitmap && rendering !== 'procedural'
   return {
     id: `${kind}:${grapheme.id}`, kind, version: 1, label, preview, grapheme, family,
     metrics: { width: 1, height: 1, advance: 1 }, tags,
     registers: ['square', 'reading'],
-    rendering: rendering === 'platform-fallback' && hasDeterministicBitmap
-      ? 'deterministic-bitmap'
-      : rendering,
-    provenance: hasDeterministicBitmap ? 'uCode Pixel Emoji atlas' : provenance,
-    license: hasDeterministicBitmap ? 'uCode project license' : license,
-    bitmapId: hasDeterministicBitmap ? bitmapId : undefined,
+    rendering: deterministic ? 'deterministic-bitmap' : rendering,
+    provenance: inEmoji
+      ? 'uCode Pixel Emoji atlas'
+      : inBedstead
+        ? 'Bedstead font atlas (seeds/gridcore/glyph-atlas.bedstead.json)'
+        : provenance,
+    license: inEmoji
+      ? 'uCode project license'
+      : inBedstead && license === 'Unicode Data Files and Software License'
+        ? 'Bedstead font license'
+        : license,
+    ...(inEmoji ? { curated: true } : {}),
+    bitmapId: deterministic ? bitmapId : undefined,
   }
 }
 
@@ -121,12 +143,9 @@ export function buildCharacterCatalogue(): CharacterCatalogueEntry[] {
   for (let code = 0xa0; code <= 0xff; code++) {
     const preview = String.fromCodePoint(code)
     const bitmapId = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`
-    const base = entry(preview, 'glyph', `Latin-1 ${bitmapId}`, ['latin-1'], 'bedstead', 'font-atlas', 'Bedstead font atlas', 'Bedstead font license')
-    entries.push(
-      bitmapId in BEDSTEAD_ATLAS.glyphs
-        ? { ...base, rendering: 'deterministic-bitmap', bitmapId }
-        : base,
-    )
+    // entry() reclassifies to deterministic-bitmap when the Bedstead pixels
+    // resolve (all 96 do); otherwise it stays font-atlas. No key-presence lie.
+    entries.push(entry(preview, 'glyph', `Latin-1 ${bitmapId}`, ['latin-1'], 'bedstead', 'font-atlas', 'Bedstead font atlas', 'Bedstead font license'))
   }
   for (const [start, end, tag] of RETRO_SYMBOL_RANGES) for (let code = start; code <= end; code++) {
     entries.push(entry(String.fromCodePoint(code), 'symbol', `${tag} U+${code.toString(16).toUpperCase()}`, [tag, 'unicode']))
@@ -139,6 +158,7 @@ export function buildCharacterCatalogue(): CharacterCatalogueEntry[] {
     entries.push({
       ...entry(patternToChar(bits), 'teletext-mosaic', `Mosaic ${bits} ${mode}`, ['teletext', 'mosaic', mode], 'bedstead', 'procedural', 'GridCore 2x3 mosaic generator', 'uCode project license'),
       id: `teletext-mosaic:${mode}:${bits}`, registers: ['reading'],
+      mosaic: { bits, separated }, curated: true,
     })
   }
   for (const stamp of BUILTIN_MOSAIC_STAMPS) entries.push({
@@ -179,35 +199,68 @@ export function searchCharacterCatalogue(catalogue: readonly CharacterCatalogueE
     if (query.category && query.category !== 'all' && item.kind !== query.category) return false
     if (query.register && !item.registers.includes(query.register)) return false
     if (!needle) return true
-    return [item.preview, item.label, item.grapheme?.id, ...(item.tags ?? [])].join(' ').toLocaleLowerCase().includes(needle)
+    return [item.preview, item.label, item.id, item.grapheme?.id, item.bitmapId ?? '', ...(item.tags ?? [])].join(' ').toLocaleLowerCase().includes(needle)
   }).slice(0, query.limit ?? catalogue.length)
 }
 
 export const CHARACTER_CATALOGUE = buildCharacterCatalogue()
 
-/**
- * Resolve a catalogue entry to a pixel bitmap for Pixel-tab handoff.
- *
- * Order: the entry's own `bitmap` (sprite/BOB stamps), then the deterministic
- * emoji atlas (12×12 colour indices), then Bedstead (presence-only, no pixel
- * data baked in this repo). Returns null for platform-fallback entries rather
- * than inventing host-dependent pixels — callers must not count those as
- * deterministic assets.
- */
-export function characterToPixels(entry: CharacterCatalogueEntry): {
+/** Decode hex-row mono glyphs (MSB = leftmost pixel) to boolean pixels. */
+export function hexRowsToPixels(rows: readonly string[], width: number): boolean[] {
+  const pixels: boolean[] = []
+  for (const row of rows) {
+    const value = Number.parseInt(row, 16)
+    for (let x = 0; x < width; x++) {
+      pixels.push(((value >>> (width - 1 - x)) & 1) === 1)
+    }
+  }
+  return pixels
+}
+
+export interface CharacterPixels {
   width: number
   height: number
   color: boolean
   pixels: boolean[] | number[]
-} | null {
+  /** Which baked atlas supplied the pixels (provenance for handoff badges). */
+  source?: 'bitmap' | 'emoji' | 'bedstead' | 'terminal' | 'mosaic'
+}
+
+/**
+ * Resolve a catalogue entry to a pixel bitmap for Pixel-tab handoff.
+ *
+ * Order: the entry's own `bitmap` (sprite/BOB stamps), then the deterministic
+ * emoji atlas (12×12 colour indices), then Bedstead (12×20 mono rows baked
+ * from the committed seed JSON), then Terminal/Press Start (8×8 mono). A
+ * non-null result is the contract behind the `deterministic-bitmap`
+ * classification. Returns null for platform-fallback entries (and for
+ * teletext mosaics, which are procedural — `characterToMosaic` resolves
+ * those) rather than inventing host-dependent pixels.
+ */
+export function characterToPixels(entry: CharacterCatalogueEntry): CharacterPixels | null {
   if (entry.bitmap) {
-    return { width: entry.bitmap.width, height: entry.bitmap.height, color: false, pixels: [...entry.bitmap.pixels] }
+    return { width: entry.bitmap.width, height: entry.bitmap.height, color: false, pixels: [...entry.bitmap.pixels], source: 'bitmap' }
   }
-  if (entry.bitmapId && entry.bitmapId in EMOJI_ATLAS.glyphs) {
-    const glyph = EMOJI_ATLAS.glyphs[entry.bitmapId as keyof typeof EMOJI_ATLAS.glyphs]
-    return { width: EMOJI_ATLAS.cellW, height: EMOJI_ATLAS.cellH, color: true, pixels: [...glyph] }
+  const bitmapId = entry.bitmapId
+  if (bitmapId && bitmapId in EMOJI_ATLAS.glyphs) {
+    const glyph = EMOJI_ATLAS.glyphs[bitmapId as keyof typeof EMOJI_ATLAS.glyphs]
+    return { width: EMOJI_ATLAS.cellW, height: EMOJI_ATLAS.cellH, color: true, pixels: [...glyph], source: 'emoji' }
+  }
+  if (bitmapId && bitmapId in BEDSTEAD_PIXELS.glyphs) {
+    const rows = BEDSTEAD_PIXELS.glyphs[bitmapId as keyof typeof BEDSTEAD_PIXELS.glyphs]
+    return { width: BEDSTEAD_PIXELS.glyphW, height: BEDSTEAD_PIXELS.glyphH, color: false, pixels: hexRowsToPixels(rows, BEDSTEAD_PIXELS.glyphW), source: 'bedstead' }
+  }
+  if (bitmapId && bitmapId in TERMINAL_PIXELS.glyphs) {
+    const rows = TERMINAL_PIXELS.glyphs[bitmapId as keyof typeof TERMINAL_PIXELS.glyphs]
+    return { width: TERMINAL_PIXELS.glyphW, height: TERMINAL_PIXELS.glyphH, color: false, pixels: hexRowsToPixels(rows, TERMINAL_PIXELS.glyphW), source: 'terminal' }
   }
   return null
+}
+
+/** Teletext mosaic pattern for an entry, when it carries one (bits + separated flag). */
+export function characterToMosaic(entry: CharacterCatalogueEntry): { bits: number; separated: boolean } | null {
+  if (entry.mosaic) return { bits: entry.mosaic.bits, separated: entry.mosaic.separated }
+  return entry.kind === 'teletext-mosaic' ? { bits: 0, separated: false } : null
 }
 
 export interface CharacterCatalogueDocument {
@@ -236,8 +289,10 @@ export function deserializeCharacterCatalogue(value: unknown): CharacterCatalogu
   if (document.format !== 'ucode-character-catalogue-v1' || document.version !== 1 || !Array.isArray(document.entries)) {
     throw new Error('Unsupported character catalogue format')
   }
+  const seenIds = new Set<string>()
   return document.entries.map((item, index): CharacterCatalogueEntry => {
     const metrics = item?.metrics
+    const fail = (): never => { throw new Error(`Invalid character catalogue entry ${index}`) }
     if (!item || typeof item.id !== 'string' || !item.id ||
         typeof item.kind !== 'string' || !CHARACTER_KINDS.has(item.kind as CharacterAssetKind) ||
         item.version !== 1 || typeof item.label !== 'string' || !item.label ||
@@ -251,11 +306,35 @@ export function deserializeCharacterCatalogue(value: unknown): CharacterCatalogu
         typeof item.rendering !== 'string' || !CHARACTER_RENDERINGS.has(item.rendering as CharacterCatalogueEntry['rendering']) ||
         typeof item.provenance !== 'string' || !item.provenance ||
         typeof item.license !== 'string' || !item.license ||
+        (item.curated !== undefined && typeof item.curated !== 'boolean') ||
+        (item.mosaic !== undefined && (!item.mosaic || typeof item.mosaic !== 'object' ||
+          !Number.isInteger(item.mosaic.bits) || item.mosaic.bits < 0 || item.mosaic.bits > 63 ||
+          typeof item.mosaic.separated !== 'boolean')) ||
+        (item.frameDurationMs !== undefined && (!Array.isArray(item.frameDurationMs) ||
+          !item.frameDurationMs.every(d => Number.isFinite(d) && d > 0))) ||
         (item.bitmap !== undefined && !isPixelAsset(item.bitmap)) ||
         (item.frames !== undefined && (!item.bitmap || !Array.isArray(item.frames) || !item.frames.length ||
-          !item.frames.every(frame => isPixelAsset(frame) && frame.width === item.bitmap!.width && frame.height === item.bitmap!.height)))) {
-      throw new Error(`Invalid character catalogue entry ${index}`)
+          !item.frames.every(frame => isPixelAsset(frame) && frame.width === item.bitmap!.width && frame.height === item.bitmap!.height))) ||
+        (item.frameDurationMs !== undefined && item.frames !== undefined && item.frameDurationMs.length !== item.frames.length)) {
+      fail()
     }
-    return item as CharacterCatalogueEntry
+    const entry = item as CharacterCatalogueEntry
+    // Interchange hardening: ids unique, grapheme agrees with preview, and a
+    // declared deterministic bitmapId must resolve in a baked atlas (or be
+    // carried by the entry's own bitmap).
+    if (seenIds.has(entry.id)) fail()
+    seenIds.add(entry.id)
+    if (entry.grapheme !== undefined) {
+      const expected = toGrapheme(entry.preview)
+      if (!entry.grapheme || entry.grapheme.text !== expected.text || entry.grapheme.id !== expected.id ||
+          !Array.isArray(entry.grapheme.codePoints) || entry.grapheme.codePoints.length !== expected.codePoints.length ||
+          entry.grapheme.codePoints.some((cp, i) => cp !== expected.codePoints[i])) fail()
+    }
+    if (entry.bitmapId !== undefined) {
+      const known = entry.bitmapId in EMOJI_ATLAS.glyphs || entry.bitmapId in BEDSTEAD_PIXELS.glyphs || entry.bitmapId in TERMINAL_PIXELS.glyphs
+      if (!known && !entry.bitmap) fail()
+    }
+    if (entry.rendering === 'deterministic-bitmap' && !entry.bitmap && !entry.bitmapId) fail()
+    return entry
   })
 }
