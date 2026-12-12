@@ -1,4 +1,4 @@
-import { bufferToGrid, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
+import { actionFromKey, bufferToGrid, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
 
 export interface PixelWidgetOptions {
@@ -24,6 +24,9 @@ export class PixelWidget {
   private playTimer: ReturnType<typeof setInterval> | null = null
   private playStartedAt = 0
   private unsubscribe: () => void
+  private cursor = { x: 0, y: 0 }
+  private canvasEl: HTMLCanvasElement | null = null
+  private keydownHandler: ((event: KeyboardEvent) => void) | null = null
 
   constructor(options: PixelWidgetOptions) {
     const { store, width, height } = options
@@ -80,10 +83,78 @@ export class PixelWidget {
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
+    canvas.tabIndex = 0
+    canvas.setAttribute('aria-label', 'Pixel editor canvas. Arrow keys move the cursor, Enter applies the tool, Delete erases, Ctrl+Z undoes.')
+    this.canvasEl = canvas
     this.root.appendChild(canvas)
     this.wirePointer(store, canvas)
+    this.wireKeyboard(store, canvas)
     this.unsubscribe = store.subscribe(() => this.refresh(store))
     this.refresh(store)
+  }
+
+  /** Keyboard cursor editing, routed through the shared GridAction vocabulary. */
+  private wireKeyboard(store: SurfaceStore, canvas: HTMLCanvasElement): void {
+    this.keydownHandler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName ?? ''
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      const action = actionFromKey(event)
+      if (!action) return
+      const editor = store.pixelEditor
+      const clampCursor = () => {
+        this.cursor.x = Math.max(0, Math.min(editor.width - 1, this.cursor.x))
+        this.cursor.y = Math.max(0, Math.min(editor.height - 1, this.cursor.y))
+      }
+      clampCursor()
+      if (action.action.type === 'move') {
+        const amount = action.action.amount ?? 1
+        if (action.action.direction === 'up') this.cursor.y -= amount
+        else if (action.action.direction === 'down') this.cursor.y += amount
+        else if (action.action.direction === 'left') this.cursor.x -= amount
+        else this.cursor.x += amount
+        clampCursor()
+        canvas.setAttribute('aria-label', `Pixel editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        event.preventDefault()
+      } else if (action.action.type === 'activate') {
+        this.applyToolAtCursor(store)
+        event.preventDefault()
+      } else if (action.action.type === 'erase') {
+        editor.erase(this.cursor.x, this.cursor.y)
+        event.preventDefault()
+      } else if (action.action.type === 'undo') {
+        editor.undo()
+        event.preventDefault()
+      } else if (action.action.type === 'redo') {
+        editor.redo()
+        event.preventDefault()
+      } else if (action.action.type === 'copy') {
+        editor.copy()
+        event.preventDefault()
+      } else if (action.action.type === 'cut') {
+        editor.cut()
+        event.preventDefault()
+      } else if (action.action.type === 'paste') {
+        editor.paste(this.cursor.x, this.cursor.y)
+        event.preventDefault()
+      } else if (action.action.type === 'zoom') {
+        this.viewport.setZoom(this.viewport.getZoom() * (1 + action.action.delta))
+        event.preventDefault()
+      }
+    }
+    canvas.addEventListener('keydown', this.keydownHandler)
+  }
+
+  private applyToolAtCursor(store: SurfaceStore): void {
+    const { x, y } = this.cursor
+    if (this.tool === 'fill') store.pixelEditor.floodFill(x, y)
+    else if (this.tool === 'erase') store.pixelEditor.erase(x, y)
+    else store.pixelEditor.paint(x, y)
+  }
+
+  /** Current keyboard cursor (clamped to the pixel buffer). */
+  getCursor(): { x: number; y: number } {
+    return { ...this.cursor }
   }
 
   private wirePointer(store: SurfaceStore, canvas: HTMLCanvasElement): void {
@@ -164,6 +235,10 @@ export class PixelWidget {
   destroy(): void {
     this.unsubscribe()
     if (this.playTimer) clearInterval(this.playTimer)
+    if (this.canvasEl && this.keydownHandler) {
+      this.canvasEl.removeEventListener('keydown', this.keydownHandler)
+      this.keydownHandler = null
+    }
     this.viewport.destroy()
     this.root.remove()
   }

@@ -420,14 +420,19 @@ export class LayerComposer {
     return { cols: first.buffer[0]?.length ?? 0, rows: first.buffer.length }
   }
 
-  /** Patch one unlocked layer cell (pointer drawing on the Layer tab). */
-  setLayerCell(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]>): boolean {
+  /**
+   * Patch one unlocked layer cell (pointer/keyboard drawing on the Layer
+   * tab). `patch.grapheme` is accepted for callers holding an extended
+   * patch shape: it sets the cell character and is not stored.
+   */
+  setLayerCell(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]> & { grapheme?: string }): boolean {
     const layer = this.layers.find(entry => entry.id === layerId)
     if (!layer || layer.locked || y < 0 || y >= layer.buffer.length || x < 0 || x >= (layer.buffer[y]?.length ?? 0)) {
       return false
     }
     this.commit()
-    layer.buffer[y][x] = { ...layer.buffer[y][x], ...patch }
+    const { grapheme, ...cellPatch } = patch
+    layer.buffer[y][x] = { ...layer.buffer[y][x], ...cellPatch, ...(grapheme !== undefined ? { char: grapheme } : {}) }
     this.notifyListeners()
     return true
   }

@@ -1,4 +1,4 @@
-import { bufferToGrid, firstGrapheme, type SurfaceStore } from '@udos/gridcore'
+import { actionFromKey, bufferToGrid, firstGrapheme, segmentGraphemes, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
 
 export interface GridWidgetOptions {
@@ -28,6 +28,10 @@ export class GridWidget {
   private dragging = false
   private lineStart: { x: number; y: number } | null = null
   private unsubscribe: () => void
+  private cursor = { x: 0, y: 0 }
+  private canvasEl: HTMLCanvasElement | null = null
+  private keydownHandler: ((event: KeyboardEvent) => void) | null = null
+  private textInputRef: HTMLInputElement | null = null
 
   constructor(options: GridWidgetOptions) {
     const { store, width, height } = options
@@ -64,12 +68,14 @@ export class GridWidget {
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
     const textInput = document.createElement('input')
-    textInput.placeholder = 'Type text, Enter places at 0,0'
+    textInput.placeholder = 'Type text, Enter places at cursor'
     textInput.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return
-      store.gridEditor.placeText(0, 0, textInput.value, this.fg, this.bg)
+      event.stopPropagation()
+      store.gridEditor.placeText(this.cursor.x, this.cursor.y, textInput.value, this.fg, this.bg)
       textInput.value = ''
     })
+    this.textInputRef = textInput
     toolbar.appendChild(textInput)
     this.viewport = new CanvasViewport({
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
@@ -77,10 +83,100 @@ export class GridWidget {
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
+    canvas.tabIndex = 0
+    canvas.setAttribute('aria-label', 'Grid editor canvas. Arrow keys move the cursor, typing places a grapheme, Delete erases, Ctrl+Z undoes.')
+    this.canvasEl = canvas
     this.root.appendChild(canvas)
     this.wirePointer(store, canvas)
+    this.wireKeyboard(store, canvas)
     this.unsubscribe = store.subscribe(() => this.refresh(store))
     this.refresh(store)
+  }
+
+  /** Keyboard cursor editing, routed through the shared GridAction vocabulary. */
+  private wireKeyboard(store: SurfaceStore, canvas: HTMLCanvasElement): void {
+    this.keydownHandler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName ?? ''
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      if (target === this.textInputRef) return
+      const action = actionFromKey(event)
+      if (!action) return
+      const editor = store.gridEditor
+      const clampCursor = () => {
+        this.cursor.x = Math.max(0, Math.min(Math.max(0, editor.cols - 1), this.cursor.x))
+        this.cursor.y = Math.max(0, Math.min(Math.max(0, editor.rows - 1), this.cursor.y))
+      }
+      clampCursor()
+      if (action.action.type === 'move') {
+        const amount = action.action.amount ?? 1
+        if (action.action.direction === 'up') this.cursor.y -= amount
+        else if (action.action.direction === 'down') this.cursor.y += amount
+        else if (action.action.direction === 'left') this.cursor.x -= amount
+        else this.cursor.x += amount
+        clampCursor()
+        canvas.setAttribute('aria-label', `Grid editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        event.preventDefault()
+      } else if (action.action.type === 'activate') {
+        this.applyToolAtCursor(store)
+        event.preventDefault()
+      } else if (action.action.type === 'erase') {
+        if (this.tool === 'select') editor.clearSelection()
+        else editor.clearCell(this.cursor.x, this.cursor.y)
+        event.preventDefault()
+      } else if (action.action.type === 'undo') {
+        editor.undo()
+        event.preventDefault()
+      } else if (action.action.type === 'redo') {
+        editor.redo()
+        event.preventDefault()
+      } else if (action.action.type === 'copy') {
+        editor.copy()
+        event.preventDefault()
+      } else if (action.action.type === 'cut') {
+        editor.cut()
+        event.preventDefault()
+      } else if (action.action.type === 'paste') {
+        editor.paste(this.cursor.x, this.cursor.y)
+        event.preventDefault()
+      } else if (action.action.type === 'zoom') {
+        this.viewport.setZoom(this.viewport.getZoom() * (1 + action.action.delta))
+        event.preventDefault()
+      } else if (action.action.type === 'input') {
+        const grapheme = segmentGraphemes(action.action.text)[0]?.text
+        if (grapheme) {
+          editor.beginStroke()
+          editor.placeCharacter(this.cursor.x, this.cursor.y, grapheme)
+          // placeCharacter preserves fg/bg; a typed grapheme uses the brush colours when set.
+          if (this.fg !== undefined) editor.setForeground(this.cursor.x, this.cursor.y, this.fg)
+          if (this.bg !== undefined) editor.setBackground(this.cursor.x, this.cursor.y, this.bg)
+          editor.endStroke()
+        }
+        event.preventDefault()
+      }
+    }
+    canvas.addEventListener('keydown', this.keydownHandler)
+  }
+
+  private applyToolAtCursor(store: SurfaceStore): void {
+    const { x, y } = this.cursor
+    const editor = store.gridEditor
+    if (this.tool === 'erase') editor.clearCell(x, y)
+    else if (this.tool === 'fill') editor.fillRegion(x, y, 1, 1, { char: this.brush, fg: this.fg, bg: this.bg })
+    else if (this.tool === 'select') editor.select(x, y, 1, 1)
+    else if (this.tool === 'line') {
+      if (this.lineStart) {
+        editor.drawLine(this.lineStart.x, this.lineStart.y, x, y, { char: this.brush, fg: this.fg, bg: this.bg })
+        this.lineStart = null
+      } else {
+        this.lineStart = { x, y }
+      }
+    } else editor.placeCharacter(x, y, this.brush)
+  }
+
+  /** Current keyboard cursor (clamped to the grid buffer). */
+  getCursor(): { x: number; y: number } {
+    return { ...this.cursor }
   }
 
   private wirePointer(store: SurfaceStore, canvas: HTMLCanvasElement): void {
@@ -162,6 +258,10 @@ export class GridWidget {
 
   destroy(): void {
     this.unsubscribe()
+    if (this.canvasEl && this.keydownHandler) {
+      this.canvasEl.removeEventListener('keydown', this.keydownHandler)
+      this.keydownHandler = null
+    }
     this.viewport.destroy()
     this.root.remove()
   }

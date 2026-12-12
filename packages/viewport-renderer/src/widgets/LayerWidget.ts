@@ -1,5 +1,7 @@
 import {
+  actionFromKey,
   bufferToGrid,
+  firstGrapheme,
   type BlendMode,
   type SurfaceStore,
 } from '@udos/gridcore'
@@ -33,6 +35,9 @@ export class LayerWidget {
   private tool: 'paint' | 'erase' = 'paint'
   private dragging = false
   private unsubscribe: () => void
+  private cursor = { x: 0, y: 0 }
+  private canvasEl: HTMLCanvasElement | null = null
+  private keydownHandler: ((event: KeyboardEvent) => void) | null = null
 
   constructor(options: LayerWidgetOptions) {
     const { store, width, height } = options
@@ -105,10 +110,74 @@ export class LayerWidget {
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
+    canvas.tabIndex = 0
+    canvas.setAttribute('aria-label', 'Layer editor canvas. Arrow keys move the cursor, Enter paints the selected layer, Delete erases, Ctrl+Z undoes.')
+    this.canvasEl = canvas
     this.root.appendChild(canvas)
     this.wirePointer(store, canvas)
+    this.wireKeyboard(store, canvas)
     this.unsubscribe = store.subscribe(() => this.refresh(store))
     this.refresh(store)
+  }
+
+  /** Keyboard cursor editing into the selected layer, via the shared GridAction vocabulary. */
+  private wireKeyboard(store: SurfaceStore, canvas: HTMLCanvasElement): void {
+    this.keydownHandler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName ?? ''
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      const action = actionFromKey(event)
+      if (!action) return
+      const composer = store.layerComposer
+      const clampCursor = () => {
+        const { cols, rows } = composer.composeSize()
+        this.cursor.x = Math.max(0, Math.min(Math.max(0, cols - 1), this.cursor.x))
+        this.cursor.y = Math.max(0, Math.min(Math.max(0, rows - 1), this.cursor.y))
+      }
+      clampCursor()
+      if (action.action.type === 'move') {
+        const amount = action.action.amount ?? 1
+        if (action.action.direction === 'up') this.cursor.y -= amount
+        else if (action.action.direction === 'down') this.cursor.y += amount
+        else if (action.action.direction === 'left') this.cursor.x -= amount
+        else this.cursor.x += amount
+        clampCursor()
+        canvas.setAttribute('aria-label', `Layer editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        event.preventDefault()
+      } else if (action.action.type === 'activate') {
+        this.applyToolAtCursor(store)
+        event.preventDefault()
+      } else if (action.action.type === 'erase') {
+        const id = store.getSelectedLayerId()
+        if (id) composer.setLayerCell(id, this.cursor.x, this.cursor.y, { char: ' ', fg: 7, bg: 0 })
+        event.preventDefault()
+      } else if (action.action.type === 'undo') {
+        composer.undo()
+        event.preventDefault()
+      } else if (action.action.type === 'redo') {
+        composer.redo()
+        event.preventDefault()
+      } else if (action.action.type === 'zoom') {
+        this.viewport.setZoom(this.viewport.getZoom() * (1 + action.action.delta))
+        event.preventDefault()
+      }
+      // copy/cut/paste have no layer-document meaning yet (pointer toolbar
+      // parity is deferred); they intentionally fall through unprevented.
+    }
+    canvas.addEventListener('keydown', this.keydownHandler)
+  }
+
+  private applyToolAtCursor(store: SurfaceStore): void {
+    const id = store.getSelectedLayerId()
+    if (!id) return
+    const { x, y } = this.cursor
+    if (this.tool === 'erase') store.layerComposer.setLayerCell(id, x, y, { char: ' ', fg: 7, bg: 0 })
+    else store.layerComposer.setLayerCell(id, x, y, { char: firstGrapheme(this.brush) || '#', fg: this.fg, bg: this.bg })
+  }
+
+  /** Current keyboard cursor (clamped to the composed layer size). */
+  getCursor(): { x: number; y: number } {
+    return { ...this.cursor }
   }
 
   private moveSelected(store: SurfaceStore, delta: number): void {
@@ -223,6 +292,10 @@ export class LayerWidget {
 
   destroy(): void {
     this.unsubscribe()
+    if (this.canvasEl && this.keydownHandler) {
+      this.canvasEl.removeEventListener('keydown', this.keydownHandler)
+      this.keydownHandler = null
+    }
     this.viewport.destroy()
     this.root.remove()
   }

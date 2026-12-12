@@ -26,7 +26,12 @@ export type GridAction =
   | { type: "tool"; tool: string }
   | { type: "context"; targetId?: string }
   | { type: "drag"; phase: "start" | "move" | "end"; at: LatticePoint }
-  | { type: "input"; text: string };
+  | { type: "input"; text: string }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "copy"; targetId?: string }
+  | { type: "cut"; targetId?: string }
+  | { type: "paste"; targetId?: string };
 
 export interface LatticePoint {
   x: number;

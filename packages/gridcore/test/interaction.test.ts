@@ -32,6 +32,20 @@ describe("GridCore semantic interaction", () => {
     });
   });
 
+  it("maps history, clipboard, erase and zoom chords to semantic actions", () => {
+    expect(actionFromKey({ key: "z", ctrlKey: true })?.action).toEqual({ type: "undo" });
+    expect(actionFromKey({ key: "Z", ctrlKey: true, shiftKey: true })?.action).toEqual({ type: "redo" });
+    expect(actionFromKey({ key: "y", ctrlKey: true })?.action).toEqual({ type: "redo" });
+    expect(actionFromKey({ key: "c", metaKey: true })?.action).toEqual({ type: "copy" });
+    expect(actionFromKey({ key: "x", ctrlKey: true })?.action).toEqual({ type: "cut" });
+    expect(actionFromKey({ key: "v", ctrlKey: true })?.action).toEqual({ type: "paste" });
+    // A modified chord is never a text-input action.
+    expect(actionFromKey({ key: "a", ctrlKey: true })).toBeNull();
+    expect(actionFromKey({ key: "Delete" })?.action).toEqual({ type: "erase" });
+    expect(actionFromKey({ key: "+" })?.action).toEqual({ type: "zoom", delta: 0.25 });
+    expect(actionFromKey({ key: "-" })?.action).toEqual({ type: "zoom", delta: -0.25 });
+  });
+
   it("hit-tests pointer and expanded touch targets in lattice space", () => {
     expect(hitTestGridRegions(regions, { x: 2, y: 3 })?.id).toBe("news");
     expect(hitTestGridRegions(regions, { x: 1.5, y: 3 })).toBeNull();

@@ -1,5 +1,6 @@
 import { gridAction, type GridActionEvent, type GridInputSource } from "./actions";
 import { hitTestGridRegions, type GridRegion } from "./regions";
+import { segmentGraphemes } from "../characters/grapheme";
 
 export interface GridKeyInput {
   key: string;
@@ -25,15 +26,36 @@ export function actionFromKey(
       "keydown",
     );
   }
+  // History / clipboard chords (Ctrl or Cmd) precede plain-key handling so
+  // e.g. Ctrl+C never degrades into an "input" action.
+  const modified = Boolean(input.ctrlKey || input.metaKey);
+  if (modified) {
+    const key = input.key.toLowerCase();
+    if (key === "z" && input.shiftKey) return gridAction({ type: "redo" }, source, "keydown");
+    if (key === "z") return gridAction({ type: "undo" }, source, "keydown");
+    if (key === "y") return gridAction({ type: "redo" }, source, "keydown");
+    if (key === "c") return gridAction({ type: "copy" }, source, "keydown");
+    if (key === "x") return gridAction({ type: "cut" }, source, "keydown");
+    if (key === "v") return gridAction({ type: "paste" }, source, "keydown");
+    return null;
+  }
   if (input.key === "Enter" || input.key === " ")
     return gridAction({ type: "activate" }, source, "keydown");
   if (input.key === "Escape" || input.key === "Backspace")
     return gridAction({ type: "back" }, source, "keydown");
+  if (input.key === "Delete")
+    return gridAction({ type: "erase" }, source, "keydown");
   if (input.key === "PageUp")
     return gridAction({ type: "page", delta: -1 }, source, "keydown");
   if (input.key === "PageDown")
     return gridAction({ type: "page", delta: 1 }, source, "keydown");
-  if (input.key.length === 1 && !input.ctrlKey && !input.metaKey)
+  if (input.key === "+" || input.key === "=")
+    return gridAction({ type: "zoom", delta: 0.25 }, source, "keydown");
+  if (input.key === "-" || input.key === "_")
+    return gridAction({ type: "zoom", delta: -0.25 }, source, "keydown");
+  // A single grapheme cluster (one ASCII letter, or a whole ZWJ/modifier
+  // sequence delivered as one key) is typed input; named keys are not.
+  if (!input.ctrlKey && !input.metaKey && segmentGraphemes(input.key).length === 1)
     return gridAction({ type: "input", text: input.key }, source, "keydown");
   return null;
 }

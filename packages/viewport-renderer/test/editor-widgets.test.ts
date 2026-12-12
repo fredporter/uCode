@@ -26,12 +26,18 @@ class FakeElement {
   appendChild(child: FakeElement) { this.children.push(child); return child }
   remove() {}
   addEventListener(type: string, fn: Function) { (this.listeners[type] ??= []).push(fn) }
+  removeEventListener(type: string, fn: Function) {
+    const list = this.listeners[type]
+    if (list) this.listeners[type] = list.filter(handler => handler !== fn)
+  }
+  setAttribute(_name: string, _value: string) {}
+  tabIndex = -1
   set innerHTML(_value: string) { this.children = [] }
   getBoundingClientRect(): FakeRect { return { left: 0, top: 0, width: this.width || 600, height: this.height || 400 } }
   setPointerCapture(_id: number) {}
   click() { (this.listeners.click ?? []).forEach(fn => fn({})) }
   dispatch(type: string, event: Record<string, unknown> = {}) {
-    (this.listeners[type] ?? []).forEach(fn => fn({ clientX: 0, clientY: 0, pointerId: 1, deltaY: -100, preventDefault: () => {}, ...event }))
+    (this.listeners[type] ?? []).forEach(fn => fn({ clientX: 0, clientY: 0, pointerId: 1, deltaY: -100, preventDefault: () => {}, stopPropagation: () => {}, ...event }))
   }
   findAll(predicate: (el: FakeElement) => boolean): FakeElement[] {
     const found: FakeElement[] = []
@@ -182,6 +188,85 @@ describe('editor widgets over one shared store', () => {
     expect(store.layerComposer.dirty).toBe(false)
     asFake(widget.getElement()).findByText('Redo')?.click()
     expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe('X')
+    widget.destroy()
+  })
+
+  it('edits the pixel canvas from the keyboard and honours Ctrl+Z', () => {
+    const store = new SurfaceStore()
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowDown' })
+    canvas.dispatch('keydown', { key: 'Enter' })
+    expect(widget.getCursor()).toEqual({ x: 1, y: 1 })
+    expect(store.pixelEditor.buffer[1 * 24 + 1]).toBe(store.pixelEditor.getColor())
+    canvas.dispatch('keydown', { key: 'z', ctrlKey: true })
+    expect(store.pixelEditor.buffer[1 * 24 + 1]).toBe(0)
+    canvas.dispatch('keydown', { key: 'y', ctrlKey: true })
+    expect(store.pixelEditor.buffer[1 * 24 + 1]).toBe(store.pixelEditor.getColor())
+    // Cursor clamps at the buffer edge.
+    for (let i = 0; i < 30; i++) canvas.dispatch('keydown', { key: 'ArrowRight' })
+    expect(widget.getCursor().x).toBe(23)
+    // destroy() removes the keydown listener entirely.
+    widget.destroy()
+    const before = store.pixelEditor.buffer[24 + 1]
+    canvas.dispatch('keydown', { key: 'Delete' })
+    expect(store.pixelEditor.buffer[24 + 1]).toBe(before)
+  })
+
+  it('places grapheme-safe characters from the keyboard in Grid', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const widget = new GridWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: '👩‍💻' })
+    expect(store.gridEditor.buffer[0][1].char).toBe('👩‍💻')
+    expect(widget.getCursor()).toEqual({ x: 1, y: 0 })
+    canvas.dispatch('keydown', { key: 'Delete' })
+    expect(store.gridEditor.buffer[0][1].char).toBe(' ')
+    canvas.dispatch('keydown', { key: 'z', ctrlKey: true })
+    expect(store.gridEditor.buffer[0][1].char).toBe('👩‍💻')
+    canvas.dispatch('keydown', { key: 'z', ctrlKey: true })
+    expect(store.gridEditor.buffer[0][1].char).toBe(' ')
+    widget.destroy()
+  })
+
+  it('ignores canvas keys while typing in the grid text input', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const widget = new GridWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    const input = asFake(widget.getElement()).findAll(el => el.tagName === 'input')[0]
+    expect(input).toBeTruthy()
+    // A keydown whose target is the text input must not reach the canvas editor.
+    canvas.dispatch('keydown', { key: 'ArrowRight', target: input })
+    expect(widget.getCursor()).toEqual({ x: 0, y: 0 })
+    // Enter in the input places text at the cursor (0,0 here), not at a fixed corner.
+    input.value = 'Hi'
+    input.dispatch('keydown', { key: 'Enter' })
+    expect(store.gridEditor.buffer[0][0].char).toBe('H')
+    expect(store.gridEditor.buffer[0][1].char).toBe('i')
+    widget.destroy()
+  })
+
+  it('paints the selected layer from the keyboard', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(4, 2) })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: 'X' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowDown' })
+    canvas.dispatch('keydown', { key: 'Enter' })
+    expect(widget.getCursor()).toEqual({ x: 1, y: 1 })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][1].char).toBe('X')
+    canvas.dispatch('keydown', { key: 'Delete' })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][1].char).toBe(' ')
+    canvas.dispatch('keydown', { key: 'z', ctrlKey: true })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][1].char).toBe('X')
+    // Locked layers refuse keyboard paint too.
+    store.layerComposer.lockLayer(first.id)
+    canvas.dispatch('keydown', { key: 'Enter' })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[1][1].char).toBe('X')
     widget.destroy()
   })
 
