@@ -221,7 +221,10 @@ reviewed asset packs (F4) remain separate follow-ups.
 - Grid: rectangular/free selection, clipboard, stamp/fill/line/shape tools,
   gridline controls and reading/square register preview.
 - Layer: real create/delete/duplicate/reorder, visibility, lock, opacity, blend,
-  merge and per-layer hit testing.
+  merge (up and down) and per-layer hit testing. Completed in the Sprint 6
+  Layer round: `renameLayer`, `mergeLayerWith`, `floodFillLayer` on the
+  composer; Fill tool, name input, foreground swatches and grapheme-safe
+  pointer brush in `LayerWidget`, each with a fake-DOM/store-effect test.
 - Align toolbars, sidebars, spacing, focus, empty states, labels and responsive
   behavior across all three editors.
 

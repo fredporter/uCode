@@ -69,6 +69,18 @@ region into `entities` → save → reload → keyboard edits → re-save) passe
 `project.test.ts`; every toolbar control in the three widgets has a fake-DOM
 click test with an observable store effect.
 
+**Sprint 6 Layer round (2026-12-12, over `df92437`):** the Layer editor now
+completes the historical Sprint 6 acceptance (full layer CRUD + composition
+renders top-down) against the canonical composer. `LayerComposer` gains
+`renameLayer` (trimmed; blank/locked/missing refused with no history),
+`mergeLayerWith` (neighbour merge up/down, stack ends and locked neighbours
+refused), and `floodFillLayer` (full-cell equality, one undo step, mirroring
+`GridEditor.floodFill`); `LayerWidget` gains the Fill tool (pointer and
+keyboard cursor), a layer-name input, MODE7 foreground swatches, a Merge up
+button beside Merge down, and a grapheme-safe pointer brush. The composition
+preview is `compose()` rendered top-down (highest zIndex last) into the
+canvas. The uCore eight-tab Vue host remains the parity gap (Sprint 7).
+
 - Move shared project/document, selection, history, clipboard and dirty-state
   behavior into tested GridCore modules.
 - Finish Pixel draw/erase/fill/pick, zoom/pan, selection transforms, animation,
