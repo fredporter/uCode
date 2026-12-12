@@ -336,6 +336,151 @@ export function drawTeletextPanel(
   }
 }
 
+/**
+ * Midpoint ellipse in dot space. `radiusX`/`radiusY` of 0 degenerates to a
+ * cross/point rather than throwing — drawing tools feed pointer drags
+ * directly into this, and a zero-size drag is a click, not an error.
+ */
+export function drawMosaicEllipse(
+  buffer: ReaderBuffer,
+  centre: MosaicPoint,
+  radiusX: number,
+  radiusY: number,
+  options: MosaicPaintOptions,
+  filled = false,
+): void {
+  const rx = Math.max(0, Math.round(radiusX))
+  const ry = Math.max(0, Math.round(radiusY))
+  if (rx === 0 && ry === 0) {
+    paintMosaicDot(buffer, centre.x, centre.y, options)
+    return
+  }
+  if (filled) {
+    for (let y = -ry; y <= ry; y++) {
+      const t = ry === 0 ? 0 : y / ry
+      const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)))
+      drawMosaicLine(buffer, { x: centre.x - half, y: centre.y + y }, { x: centre.x + half, y: centre.y + y }, options)
+    }
+    return
+  }
+  let x = 0
+  let y = ry
+  const rx2 = rx * rx
+  const ry2 = ry * ry
+  let dx = 2 * ry2 * x
+  let dy = 2 * rx2 * y
+  const plot = (px: number, py: number): void => {
+    paintMosaicDot(buffer, centre.x + px, centre.y + py, options)
+    paintMosaicDot(buffer, centre.x - px, centre.y + py, options)
+    paintMosaicDot(buffer, centre.x + px, centre.y - py, options)
+    paintMosaicDot(buffer, centre.x - px, centre.y - py, options)
+  }
+  let d1 = ry2 - rx2 * ry + 0.25 * rx2
+  while (dx < dy) {
+    plot(x, y)
+    if (d1 < 0) {
+      x++
+      dx += 2 * ry2
+      d1 += dx + ry2
+    } else {
+      x++
+      y--
+      dx += 2 * ry2
+      dy -= 2 * rx2
+      d1 += dx - dy + ry2
+    }
+  }
+  let d2 = ry2 * (x + 0.5) * (x + 0.5) + rx2 * (y - 1) * (y - 1) - rx2 * ry2
+  while (y >= 0) {
+    plot(x, y)
+    if (d2 > 0) {
+      y--
+      dy -= 2 * rx2
+      d2 += rx2 - dy
+    } else {
+      y--
+      x++
+      dx += 2 * ry2
+      dy -= 2 * rx2
+      d2 += dx - dy + rx2
+    }
+  }
+}
+
+/** Circle as the equal-radii ellipse. */
+export function drawMosaicCircle(
+  buffer: ReaderBuffer,
+  centre: MosaicPoint,
+  radius: number,
+  options: MosaicPaintOptions,
+  filled = false,
+): void {
+  drawMosaicEllipse(buffer, centre, radius, radius, options, filled)
+}
+
+export interface TeletextMastheadOptions {
+  /** Page number shown in the P-number slot (for example 102). */
+  page: number
+  /** Headline slot text. */
+  title: string
+  /** Clock slot text (Ceefax-style `Mon 01 Jan 12:00/00`). */
+  clock?: string
+  colour?: number
+  background?: number
+}
+
+/**
+ * Write the reusable Ceefax-style masthead row: `P102 uCode`, the boxed
+ * double-height title rules below it, and the clock slot at the right edge.
+ *
+ * This is the write half of the After Hours masthead slots
+ * (`after-hours.ts` reads them back): every editorial page starts from the
+ * same slots, so a golden page is a masthead plus content, not a bespoke
+ * header painted inline.
+ */
+export function drawTeletextMasthead(
+  buffer: ReaderBuffer,
+  y: number,
+  options: TeletextMastheadOptions,
+): void {
+  const cols = buffer[0]?.length ?? 0
+  if (cols === 0 || y < 0 || y >= buffer.length) return
+  const fg = options.colour ?? 7
+  const bg = options.background ?? 4
+  for (let x = 0; x < cols; x++) {
+    buffer[y][x] = { ...buffer[y][x], char: ' ', fg, bg }
+  }
+  const write = (x: number, text: string): void => {
+    for (let i = 0; i < text.length && x + i < cols; i++) {
+      if (x + i >= 0) buffer[y][x + i] = { ...buffer[y][x + i], char: text[i], fg, bg }
+    }
+  }
+  write(1, `P${options.page} uCode`)
+  write(13, options.title.toUpperCase())
+  if (options.clock) write(Math.max(0, cols - options.clock.length - 1), options.clock)
+}
+
+/** A reusable page skeleton: masthead, separated rule, boxed title slot. */
+export interface TeletextPageTemplate {
+  title: string
+  colour: number
+  composition?: 'data' | 'map' | 'graphics'
+}
+
+export const TELETEXT_PAGE_TEMPLATES: readonly TeletextPageTemplate[] = [
+  { title: 'INDEX', colour: 6 },
+  { title: 'DATA', colour: 3, composition: 'data' },
+  { title: 'MAP', colour: 6, composition: 'map' },
+  { title: 'GRAPHICS', colour: 2, composition: 'graphics' },
+  { title: 'HELP', colour: 4 },
+]
+
+export function findTeletextPageTemplate(title: string): TeletextPageTemplate | undefined {
+  return TELETEXT_PAGE_TEMPLATES.find(
+    (template) => template.title === title.toUpperCase(),
+  )
+}
+
 export function drawTeletextBarChart(
   buffer: ReaderBuffer,
   x: number,

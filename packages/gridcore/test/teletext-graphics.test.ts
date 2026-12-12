@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { createBuffer } from '../src/buffer'
 import {
+  drawMosaicCircle,
+  drawMosaicEllipse,
   drawMosaicLine,
   drawMosaicRectangle,
+  drawTeletextMasthead,
+  findTeletextPageTemplate,
   drawTeletextBarChart,
   fillMosaicRegion,
   imageToMosaicStamp,
@@ -76,6 +80,38 @@ describe('teletext graphics tools', () => {
     expect(mosaicDotIsSet(buffer, 2, 2)).toBe(false)
     stampMosaic(buffer, { x: 5, y: 4 }, stamp, { colour: 3 })
     expect(mosaicDotIsSet(buffer, 6, 5)).toBe(true)
+  })
+
+  it('draws outlined and filled ellipses and circles in dot space', () => {
+    const buffer = createBuffer(20, 15)
+    drawMosaicEllipse(buffer, { x: 19, y: 22 }, 8, 5, { colour: 6 })
+    expect(mosaicDotIsSet(buffer, 19, 17)).toBe(true)
+    expect(mosaicDotIsSet(buffer, 11, 22)).toBe(true)
+    expect(mosaicDotIsSet(buffer, 19, 22)).toBe(false)
+
+    const filled = createBuffer(20, 15)
+    drawMosaicEllipse(filled, { x: 19, y: 22 }, 8, 5, { colour: 2 }, true)
+    expect(mosaicDotIsSet(filled, 19, 22)).toBe(true)
+
+    drawMosaicCircle(filled, { x: 4, y: 4 }, 0, { colour: 3 })
+    expect(mosaicDotIsSet(filled, 4, 4)).toBe(true)
+  })
+
+  it('writes the reusable masthead slots and finds page templates', () => {
+    const buffer = createBuffer(74, 25)
+    drawTeletextMasthead(buffer, 0, {
+      page: 102,
+      title: 'Data',
+      clock: 'Mon 01 Jan 12:00/00',
+    })
+    const row = buffer[0].map((cell) => cell.char).join('')
+    expect(row.slice(0, 13)).toContain('P102 uCode')
+    expect(row).toContain('DATA')
+    expect(row).toContain('Mon 01 Jan 12:00/00')
+    expect(buffer[0][73].bg).toBe(4)
+
+    expect(findTeletextPageTemplate('map')?.composition).toBe('map')
+    expect(findTeletextPageTemplate('missing')).toBeUndefined()
   })
 
   it('provides searchable built-in and immutable custom stamp metadata', () => {
