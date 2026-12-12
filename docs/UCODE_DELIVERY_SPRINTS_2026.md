@@ -225,6 +225,40 @@ is made for those here.
   assets, provenance, and geography.
 - Freeze version 2 only after fixtures pass.
 
+**Implementation checkpoint (2026-12-12, S4-1–S4-6):** the in-repo lattice
+contract is complete —
+
+- **S4-1 promotion:** `packages/gridcore/src/lattice/` names the lattice
+  types: `LatticeRegister` bridges cell-layer `'tall'` and catalogue
+  `'reading'` spellings (same 3×5-dot register), `latticeRegisterDots`
+  derives from the register objects, and `freeRectFromDotRect` /
+  `dotRectFromLatticeRect` convert the two free-rectangle spellings.
+- **S4-2 schema + exporter:** `uvox/2` manifests state their lattice block
+  (derived from `coordinates/dot` + `layers/layer-grid`), keep source-map
+  identity per layer, carry grid-composer layers with registers, sprite/
+  BOB definitions with live placements, teletext pages with profile,
+  interaction regions, behavior/state refs, asset refs and elevation
+  metadata. Export is deterministic (pinnable id/timestamp, computed
+  SHA-256 provenance) and refuses duplicate layer ids inside one map.
+- **S4-3 validator + importer:** the freeze gate never throws and reports
+  path-addressed problems (lattice agreement, in-grid/range/duplicate
+  cells, unique ids, BOB frames/budgets, reference resolution); the
+  importer refuses invalid manifests and rebuilds layer maps, composer
+  layers, BOB blitters, pages and regions.
+- **S4-4 migration:** `uvox/1.0` → `uvox/2` is explicit, deterministic and
+  lossless for what v1 holds (layer-derived ids, shared sextant table,
+  `migratedFrom` provenance); migrated manifests pass the same gate.
+- **S4-5 fixtures:** mixed square/reading maps (same layer id in two
+  maps), sprite, live BOB placement, FASTEXT region, catalogue asset,
+  elevation `z`, behavior/state refs and `placeRef` round-trip
+  field-identically; 11 tamper cases are refused.
+- **S4-6 freeze:** `docs/UVOX_V2_SPEC.md` records the frozen contract
+  (spec version 1). The uCode 2 importer (Sprint 11) consumes it as-is.
+
+Remaining for Sprint 4 close (consumer side, tracked outside this repo /
+later sprints): the uCode 2 importer itself (Sprint 11) and semantic
+state expansion (Sprint 10). No Sprint 4 claim is made for those here.
+
 ## Sprint 5 — Pixel, Grid, Layer, glyphs, and emoji
 
 **Goal:** Finish the creation workflow over one shared project state.
