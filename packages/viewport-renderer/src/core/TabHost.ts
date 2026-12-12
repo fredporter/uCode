@@ -31,6 +31,11 @@ export interface TabHostOptions {
   /** Connectivity probe seam, passed through to the Teletext widget. */
   teletextIsOnline?: () => boolean
   /**
+   * Subpage auto-rotation interval (ms) for the Teletext widget (Sprint E
+   * close-out). Defaults to 4000; `0` disables rotation.
+   */
+  teletextSubpageRotationMs?: number
+  /**
    * Remote PTY WebSocket URL for the Terminal tab (Sprint 2 T4/T5). When set,
    * the Terminal widget drives the unified shell-first PTY; when absent the
    * Terminal runs in local (mock-dispatcher) mode.
@@ -146,6 +151,7 @@ export class TabHost {
       afterHoursPage: options.afterHoursPage,
       builderContext: options.teletextBuilderContext,
       isOnline: options.teletextIsOnline,
+      subpageRotationMs: options.teletextSubpageRotationMs,
     })
     this.pixel = new PixelWidget({ store: this.store, width, height })
     this.grid = new GridWidget({ store: this.store, width, height })

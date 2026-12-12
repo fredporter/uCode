@@ -485,3 +485,157 @@ describe('TeletextWidget F1: one fixture, four input channels', () => {
     widget.destroy()
   })
 })
+
+/**
+ * Sprint E close-out (S2): subpage auto-rotation + HOLD + PageDown routing.
+ * Fixture: a three-screen article at P250 (27 lines = 2 full screens of 13
+ * + 1), driven by fake timers. The mocked CanvasViewport has no
+ * `isReducedMotion`, so the widget reads it as motion-allowed unless the
+ * test overrides the seam on the instance.
+ */
+describe('TeletextWidget Sprint E: subpage rotation / hold / PageDown', () => {
+  const body = Array.from({ length: 27 }, (_, i) => `Line ${i + 1} of the article`).join('\n')
+  const doc = { path: 'docs/long.md', filename: 'long-article.md', binder: null, tags: [], preview: 'fallback', extension: 'md' }
+  const library = { id: 'documentation', label: 'Documentation', source: 'public', tag: 'docs', page: 200, colour: 2, docs: [doc] }
+  const ctx = {
+    vaultLibraries: [library], vaultLoaded: true, vaultError: null,
+    vaultDocCache: new Map([[doc.path, body]]),
+  }
+  const key = (k: string) => ({ key: k, preventDefault: () => {} })
+  const textOf = (w: TeletextWidget) => w.getReaderBuffer()!.map((r) => r.map((c) => c.char).join('')).join('\n')
+
+  function pagedWidget(extra: Record<string, unknown> = {}) {
+    const widget = new TeletextWidget({ ...BASE, builderContext: ctx, subpageRotationMs: 1000, ...extra })
+    const container = document.createElement('div')
+    widget.attachStatus(container)
+    return widget
+  }
+
+  it('auto-rotates a paged page and wraps at the interval', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      await widget.navigateToPage(250)
+      expect(widget.getReaderState().subpage).toBe(0)
+      expect(textOf(widget)).toContain('Line 1 of the article')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(1)
+      expect(textOf(widget)).toContain('Line 14 of the article')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(2)
+      expect(textOf(widget)).toContain('Line 27 of the article')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(0)
+      expect(textOf(widget)).toContain('Line 1 of the article')
+      expect(widget.getStatusText()).toContain('Subpage 1/3')
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('H freezes rotation on the current screen; H resumes from it', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      await widget.navigateToPage(250)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(1)
+      expect(widget.handleKeyEvent(key('H'))).toBe(true)
+      expect(widget.isSubpageHeld()).toBe(true)
+      expect(widget.getStatusText()).toContain('Held.')
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(widget.getReaderState().subpage).toBe(1)
+      expect(textOf(widget)).toContain('Line 14 of the article')
+      expect(widget.handleKeyEvent(key('h'))).toBe(true)
+      expect(widget.isSubpageHeld()).toBe(false)
+      expect(widget.getStatusText()).not.toContain('Held.')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(2)
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('PageDown steps subpages on a paged page; on a single page it still pages', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      await widget.navigateToPage(100)
+      const navigated = vi.spyOn(widget, 'navigateToPage')
+      expect(widget.handleKeyEvent(key('PageDown'))).toBe(true)
+      expect(navigated).toHaveBeenCalledWith(101)
+      await vi.runAllTimersAsync()
+      await widget.navigateToPage(250)
+      navigated.mockClear()
+      expect(widget.handleKeyEvent(key('PageDown'))).toBe(true)
+      expect(widget.getReaderState().subpage).toBe(1)
+      expect(widget.getReaderState().page).toBe(250)
+      expect(navigated).not.toHaveBeenCalled()
+      expect(widget.handleKeyEvent(key('PageUp'))).toBe(true)
+      expect(widget.getReaderState().subpage).toBe(0)
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('reduced motion disables rotation; a manual step resets the timer', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      const vp = (widget as unknown as { viewport: { isReducedMotion?: () => boolean } }).viewport
+      vp.isReducedMotion = () => true
+      await widget.navigateToPage(250)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(widget.getReaderState().subpage).toBe(0)
+      vp.isReducedMotion = () => false
+      widget.refreshReaderPage()
+      await vi.advanceTimersByTimeAsync(600)
+      expect(widget.handleKeyEvent(key('PageDown'))).toBe(true)
+      expect(widget.getReaderState().subpage).toBe(1)
+      await vi.advanceTimersByTimeAsync(600)
+      expect(widget.getReaderState().subpage).toBe(1)
+      await vi.advanceTimersByTimeAsync(400)
+      expect(widget.getReaderState().subpage).toBe(2)
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('navigating clears hold and cancels rotation; destroy clears the timer', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      await widget.navigateToPage(250)
+      expect(widget.handleKeyEvent(key('H'))).toBe(true)
+      expect(widget.isSubpageHeld()).toBe(true)
+      await widget.navigateToPage(100)
+      expect(widget.isSubpageHeld()).toBe(false)
+      await widget.navigateToPage(250)
+      widget.destroy()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(widget.getReaderState().subpage).toBe(0)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('graphics entry cancels rotation; leaving graphics re-arms it', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget()
+      await widget.navigateToPage(250)
+      widget.enterGraphicsMode()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(widget.getReaderState().subpage).toBe(0)
+      widget.exitGraphicsMode()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(widget.getReaderState().subpage).toBe(1)
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('subpageRotationMs 0 disables rotation entirely', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = pagedWidget({ subpageRotationMs: 0 })
+      await widget.navigateToPage(250)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(widget.getReaderState().subpage).toBe(0)
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+})

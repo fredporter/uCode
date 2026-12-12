@@ -53,6 +53,8 @@ import {
   createTeletextReaderState,
   enterTeletextDigit,
   isTeletextPage,
+  isTeletextSubpageHeld,
+  toggleTeletextSubpageHold,
   liveStatusAttributes,
   navigateTeletext,
   retryTeletext,
@@ -102,6 +104,13 @@ export interface TeletextWidgetOptions extends CanvasViewportOptions {
    * the offline state without a real network stack.
    */
   isOnline?: () => boolean
+  /**
+   * Subpage auto-rotation interval in ms (Sprint E close-out). Defaults to
+   * 4000; `0` disables rotation entirely. Rotation only runs in canonical
+   * reader mode on a paged page (`subpages > 1`), never while held, in
+   * graphics mode, or under reduced motion.
+   */
+  subpageRotationMs?: number
 }
 
 interface AttachedNavigation {
@@ -168,6 +177,14 @@ export class TeletextWidget extends ViewportWidget {
   private pressedRegionId: string | null = null
   private pressedTimer: ReturnType<typeof setTimeout> | null = null
   /**
+   * Subpage auto-rotation timer (Sprint E close-out), same widget-owned
+   * pattern as `numberBufferTimer`/`pressedTimer`. Scheduled after a
+   * successful reader-mode render of a paged page; manual steps reset it,
+   * hold/navigation/graphics/destroy cancel it.
+   */
+  private subpageTimer: ReturnType<typeof setTimeout> | null = null
+  private subpageRotationMs: number
+  /**
    * Graphics authoring mode (F2 S4, decision D6): widget-owned collapsible
    * panel (Tool/Ink/Edit/Stamps) per Macro B — never a TabHost toolbar.
    * The snapshot transaction stack lives here for pass 1.
@@ -215,6 +232,7 @@ export class TeletextWidget extends ViewportWidget {
     this.onNavigateBack = options.onNavigateBack
     this.builderContextSource = options.builderContext ?? null
     this.isOnlineProbe = options.isOnline ?? null
+    this.subpageRotationMs = options.subpageRotationMs ?? 4000
     this.readerState = createTeletextReaderState(
       // An explicit surface may already sit on a page; otherwise P100.
       options.surface?.getCurrentPageNumber() || undefined,
@@ -362,6 +380,57 @@ export class TeletextWidget extends ViewportWidget {
     this.syncFocusOverlay()
   }
 
+  // ── Subpage auto-rotation (Sprint E close-out) ─────────────────────
+  // Reader-mode only: surface-mode pages carry a subpage count but no
+  // subpage bodies to re-render, so there is nothing to rotate through.
+  // Every gate is re-checked at fire time (hold/mode/page may have moved).
+
+  private cancelSubpageTimer(): void {
+    if (this.subpageTimer) {
+      clearTimeout(this.subpageTimer)
+      this.subpageTimer = null
+    }
+  }
+
+  /** (Re)arm rotation for the page just rendered; a no-op when gated off. */
+  private scheduleSubpageRotation(): void {
+    this.cancelSubpageTimer()
+    if (!this.readerMode() || this.mode === 'graphics') return
+    if (!(this.subpageRotationMs > 0)) return
+    if (this.currentSubpageTotal() <= 1) return
+    if (isTeletextSubpageHeld(this.readerState)) return
+    if (this.isReducedMotion()) return
+    const page = this.readerState.page
+    this.subpageTimer = setTimeout(() => {
+      this.subpageTimer = null
+      if (!this.readerMode() || this.mode === 'graphics') return
+      if (this.readerState.page !== page) return
+      if (isTeletextSubpageHeld(this.readerState)) return
+      if (this.isReducedMotion()) return
+      if (this.currentSubpageTotal() <= 1) return
+      this.readerState = {
+        ...this.readerState,
+        subpage: (this.readerState.subpage + 1) % this.currentSubpageTotal(),
+      }
+      this.announceSubpage()
+      if (this.readerState.status === 'ready') this.scheduleSubpageRotation()
+    }, this.subpageRotationMs)
+  }
+
+  /** HOLD toggle (`H`): freeze/resume rotation from the current screen. */
+  toggleSubpageHold(): boolean {
+    this.readerState = toggleTeletextSubpageHold(this.readerState)
+    if (isTeletextSubpageHeld(this.readerState)) this.cancelSubpageTimer()
+    else this.scheduleSubpageRotation()
+    this.syncStatus()
+    return true
+  }
+
+  /** Current hold state (canonical reader state). */
+  isSubpageHeld(): boolean {
+    return isTeletextSubpageHeld(this.readerState)
+  }
+
   private currentSubpageTotal(): number {
     if (this.readerMode()) return this.readerPage?.subpages ?? 1
     const page = this.surface.getCurrentPage()
@@ -410,6 +479,7 @@ export class TeletextWidget extends ViewportWidget {
       this.readerPage = page
       this.readerBuffer = buffer
       this.renderReaderBuffer(buffer)
+      this.scheduleSubpageRotation()
       return true
     } catch (err) {
       this.readerPage = null
@@ -484,6 +554,7 @@ export class TeletextWidget extends ViewportWidget {
   /** Navigate to a specific page number (single history owner: readerState). */
   async navigateToPage(pageNumber: number): Promise<void> {
     this.cancelEntryTimer()
+    this.cancelSubpageTimer()
     this.readerState = navigateTeletext(this.readerState, pageNumber)
     await this.loadCurrentPage()
   }
@@ -518,6 +589,7 @@ export class TeletextWidget extends ViewportWidget {
   /** Navigate back one step in the canonical reader history. */
   async goBack(): Promise<boolean> {
     this.cancelEntryTimer()
+    this.cancelSubpageTimer()
     const before = this.readerState
     this.readerState = backTeletext(this.readerState)
     if (this.readerState === before || this.readerState.page === before.page) {
@@ -608,6 +680,20 @@ export class TeletextWidget extends ViewportWidget {
         return true
       }
       return false
+    }
+    // HOLD (Sprint E close-out): `H`/`h` toggles subpage hold, like the
+    // `B`/`R` precedents above — no new GridAction type. Only intercepted
+    // on a paged page, so letter input elsewhere stays untouched.
+    if ((event.key === 'h' || event.key === 'H') && !event.ctrlKey && !event.metaKey && this.currentSubpageTotal() > 1) {
+      pd()
+      this.toggleSubpageHold()
+      return true
+    }
+    // PageDown/PageUp on a paged page step subpages here (widget-local
+    // routing); the global bindings keep page deltas for Grid/Pixel/Layer.
+    if ((event.key === 'PageDown' || event.key === 'PageUp') && !event.ctrlKey && !event.metaKey && this.currentSubpageTotal() > 1) {
+      pd()
+      return this.stepSubpage(event.key === 'PageDown' ? 1 : -1)
     }
     const action = actionFromKey({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, 'keypad')
     if (!action) return false
@@ -714,11 +800,14 @@ export class TeletextWidget extends ViewportWidget {
       return true
     }
     // Same page: a subpage step or a no-op target — still handled, so the
-    // key must not fall through to host defaults. Subpage rendering is
-    // wired in S3; the state already advanced above.
+    // key must not fall through to host defaults. A manual subpage step
+    // re-renders (announceSubpage) and resets the rotation timer via
+    // renderReaderPage -> scheduleSubpageRotation.
     if (event.action.type === 'subpage') {
       this.syncStatus()
       this.announceSubpage()
+      // Surface mode has nothing to re-render; reset/cancel explicitly.
+      if (!this.readerMode()) this.cancelSubpageTimer()
     }
     return event.action.type === 'subpage' || event.action.type === 'page' || event.action.type === 'fasttext'
   }
@@ -736,6 +825,11 @@ export class TeletextWidget extends ViewportWidget {
       }
     }
     this.syncStatus()
+  }
+
+  /** Manual subpage step through the canonical action (timer reset inside). */
+  stepSubpage(delta: number): boolean {
+    return this.applyGridAction(gridAction({ type: 'subpage', delta }, 'keyboard', 'keydown'))
   }
 
   /** Regions for the page currently shown (canonical reader or surface). */
@@ -920,6 +1014,7 @@ export class TeletextWidget extends ViewportWidget {
     if (this.mode === 'graphics') return
     const source = this.currentGraphicsSource()
     if (!source) return
+    this.cancelSubpageTimer()
     this.mode = 'graphics'
     this.graphicsBuffer = source
     this.graphicsUndo = []
@@ -944,6 +1039,7 @@ export class TeletextWidget extends ViewportWidget {
     if (this.readerMode()) this.refreshReaderPage()
     else this.viewport.render(this.surface.getGrid())
     this.syncStatus()
+    // refreshReaderPage re-arms rotation (schedule inside renderReaderPage).
   }
 
   setGraphicsMode(graphics: boolean): void {
@@ -1275,6 +1371,7 @@ export class TeletextWidget extends ViewportWidget {
 
   destroy(): void {
     this.cancelEntryTimer()
+    this.cancelSubpageTimer()
     if (this.pressedTimer) { clearTimeout(this.pressedTimer); this.pressedTimer = null }
     for (const { container, keydown, pointerdown, pointerup, pointermove } of this.attached) {
       container.removeEventListener('keydown', keydown)
