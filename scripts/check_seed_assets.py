@@ -25,6 +25,7 @@ EXPECTED_FORMATS = {
     "grid-seed": "ucode-grid-seed-v1",
     "glyph-atlas": "ucode-glyph-atlas-v1",
     "emoji-atlas": "ucode-emoji-atlas-v1",
+    "icon-atlas": "ucode-icon-atlas-v1",
     "sextant": "ucode-sextant-v1",
 }
 
@@ -116,7 +117,7 @@ def main() -> int:
             problems += check_layer_map(path, data)
         elif kind == "grid-seed":
             problems += check_grid_seed(path, data)
-        elif kind in ("glyph-atlas", "emoji-atlas"):
+        elif kind in ("glyph-atlas", "emoji-atlas", "icon-atlas"):
             problems += check_glyph_atlas(path, data)
         elif kind == "sextant":
             problems += check_sextant(path, data)

@@ -14,7 +14,7 @@ describe('character catalogue', () => {
     expect(CHARACTER_CATALOGUE.some(item => item.kind === 'icon')).toBe(true)
     expect(CHARACTER_CATALOGUE.some(item => item.kind === 'bob')).toBe(true)
     expect(CHARACTER_CATALOGUE.filter(item => item.kind === 'sprite').every(item => item.bitmap?.pixels.some(Boolean))).toBe(true)
-    expect(CHARACTER_CATALOGUE.filter(item => item.kind === 'bob').every(item => item.frames?.length === 2)).toBe(true)
+    expect(CHARACTER_CATALOGUE.filter(item => item.kind === 'bob').every(item => (item.frames?.length ?? 0) >= 2)).toBe(true)
   })
 
   it('searches labels, tags, grapheme ids, category and register', () => {
@@ -66,7 +66,7 @@ describe('character catalogue', () => {
   it('distinguishes baked core artwork from platform emoji fallbacks', () => {
     const baked = CHARACTER_CATALOGUE.filter(item => item.rendering === 'deterministic-bitmap')
     expect(baked.length).toBeGreaterThanOrEqual(17)
-    expect(baked.every(item => item.bitmapId?.startsWith('U+'))).toBe(true)
+    expect(baked.every(item => item.bitmapId?.startsWith('U+') || item.bitmap !== undefined)).toBe(true)
     expect(CHARACTER_CATALOGUE.find(item => item.preview === '😀')?.rendering)
       .toBe('deterministic-bitmap')
     expect(CHARACTER_CATALOGUE.find(item => item.preview === '🧑‍🚀')?.rendering)
@@ -110,5 +110,47 @@ describe('classification truth (CP1)', () => {
   it('searches by uCode id', () => {
     const hits = searchCharacterCatalogue(CHARACTER_CATALOGUE, { text: 'emoji:U+2764' })
     expect(hits.some(item => item.preview === '\u2764\ufe0f')).toBe(true)
+  })
+})
+
+describe('curated packs (CP3)', () => {
+  it('every icon/sprite/bob is curated deterministic with non-blank distinct art', async () => {
+    const { characterToPixels } = await import('../src/characters/catalogue')
+    for (const kind of ['icon', 'sprite', 'bob'] as const) {
+      const pack = CHARACTER_CATALOGUE.filter(item => item.kind === kind)
+      expect(pack.length).toBeGreaterThan(0)
+      for (const item of pack) {
+        expect(item.rendering, item.id).toBe('deterministic-bitmap')
+        expect(item.curated, item.id).toBe(true)
+        const px = characterToPixels(item)
+        expect(px, item.id).not.toBeNull()
+        expect((px!.pixels as unknown[]).some(Boolean), item.id).toBe(true)
+      }
+    }
+    const sprites = CHARACTER_CATALOGUE.filter(item => item.kind === 'sprite')
+    const signatures = sprites.map(item => item.bitmap!.pixels.join(''))
+    expect(new Set(signatures).size).toBe(signatures.length)
+    const bobs = CHARACTER_CATALOGUE.filter(item => item.kind === 'bob')
+    for (const bob of bobs) {
+      expect(bob.frames!.length).toBeGreaterThanOrEqual(2)
+      expect(bob.frameDurationMs!.length).toBe(bob.frames!.length)
+      const distinct = new Set(bob.frames!.map(f => f.pixels.join('')))
+      expect(distinct.size, bob.id).toBeGreaterThan(1)
+    }
+    const spriteIds = new Set(sprites.map(i => i.id))
+    expect(bobs.every(b => !spriteIds.has(b.id))).toBe(true)
+  })
+
+  it('rejects duplicate ids, grapheme mismatch and unknown bitmapId (CP3 hardening)', async () => {
+    const { serializeCharacterCatalogue: ser, deserializeCharacterCatalogue: de } = await import('../src/characters/catalogue')
+    const one = CHARACTER_CATALOGUE.slice(0, 1)
+    const dup = ser([one[0], one[0]])
+    expect(() => de(dup)).toThrow('Invalid character catalogue entry 1')
+    const bad = ser(one)
+    ;(bad.entries[0] as unknown as { grapheme: { id: string } }).grapheme.id = 'U+FFFF'
+    expect(() => de(bad)).toThrow('Invalid character catalogue entry 0')
+    const unknown = ser(one)
+    unknown.entries[0].bitmapId = 'U+10FFFD'
+    expect(() => de(unknown)).toThrow('Invalid character catalogue entry 0')
   })
 })

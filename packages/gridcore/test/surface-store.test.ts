@@ -145,3 +145,29 @@ describe('SurfaceStore', () => {
     expect(s.getSelectedLayerId()).toBe(a.id)
   })
 })
+
+describe('SurfaceStore F4 handoff (appended)', () => {
+  it('centres deterministic glyphs on Pixel and stamps sprite bitmaps into Grid losslessly', () => {
+    const catalogue = buildCharacterCatalogue()
+    const s = new SurfaceStore({ cols: 12, rows: 12 })
+    const a = catalogue.find(entry => entry.preview === 'A' && entry.kind === 'glyph')!
+    expect(s.sendCharacterToPixel(a)).toBe(true)
+    const buf = s.pixelEditor.buffer
+    const ink = [...buf].map((v, i) => (v !== 0 ? i : -1)).filter(i => i >= 0)
+    expect(ink.length).toBeGreaterThan(0)
+    const xs = ink.map(i => i % 24), ys = ink.map(i => Math.floor(i / 24))
+    expect(Math.min(...xs)).toBeGreaterThan(0)
+    expect(Math.min(...ys)).toBeGreaterThan(0)
+    const sprite = catalogue.find(entry => entry.kind === 'sprite')!
+    const g = new SurfaceStore({ cols: 12, rows: 12 })
+    expect(g.stampCharacterToGrid(sprite, 0, 0)).toBe(true)
+    const filled = g.gridEditor.buffer.flat().filter(c => c.fg !== 0).length
+    expect(filled).toBeGreaterThan(1)
+    const bob = catalogue.find(entry => entry.kind === 'bob')!
+    const layerId = g.createLayerFromCharacter(bob, 'bob-layer')
+    expect(layerId).toBeTruthy()
+    expect(g.pixelAnimation.length).toBeGreaterThanOrEqual(2)
+    const frames = g.pixelAnimation.list()
+    expect(frames[0].pixels.some(p => p !== 0)).toBe(true)
+  })
+})

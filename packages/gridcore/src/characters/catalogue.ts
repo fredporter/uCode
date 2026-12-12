@@ -2,7 +2,8 @@ import { patternToChar } from '../seeds'
 import { BEDSTEAD_PIXELS } from '../seeds/bedstead-pixels'
 import { TERMINAL_PIXELS } from '../seeds/terminal-pixels'
 import { EMOJI_ATLAS } from '../seeds/emoji-atlas'
-import { BUILTIN_MOSAIC_STAMPS } from '../teletext/graphics'
+import { ICON_ATLAS } from '../seeds/icon-atlas'
+import { CURATED_BOBS, CURATED_SPRITES, curatedBobFrames, curatedSpriteBitmap } from '../seeds/curated-packs'
 import { toGrapheme } from './grapheme'
 import type { CharacterAssetKind, GlyphRef } from './types'
 
@@ -110,9 +111,10 @@ function entry(
   // mono), then Terminal/Press Start (8x8 mono). `procedural` callers
   // (mosaic/sprite/BOB stamps) keep their procedural classification.
   const inEmoji = Boolean(bitmapId && bitmapId in EMOJI_ATLAS.glyphs)
+  const inIcon = Boolean(bitmapId && bitmapId in ICON_ATLAS.glyphs)
   const inBedstead = Boolean(bitmapId && bitmapId in BEDSTEAD_PIXELS.glyphs)
   const inTerminal = Boolean(bitmapId && bitmapId in TERMINAL_PIXELS.glyphs)
-  const hasDeterministicBitmap = inEmoji || inBedstead || inTerminal
+  const hasDeterministicBitmap = inEmoji || inIcon || inBedstead || inTerminal
   const deterministic = hasDeterministicBitmap && rendering !== 'procedural'
   return {
     id: `${kind}:${grapheme.id}`, kind, version: 1, label, preview, grapheme, family,
@@ -121,15 +123,17 @@ function entry(
     rendering: deterministic ? 'deterministic-bitmap' : rendering,
     provenance: inEmoji
       ? 'uCode Pixel Emoji atlas'
+      : inIcon
+        ? 'uCode Curated Icons atlas'
       : inBedstead
         ? 'Bedstead font atlas (seeds/gridcore/glyph-atlas.bedstead.json)'
         : provenance,
-    license: inEmoji
+    license: inEmoji || inIcon
       ? 'uCode project license'
       : inBedstead && license === 'Unicode Data Files and Software License'
         ? 'Bedstead font license'
         : license,
-    ...(inEmoji ? { curated: true } : {}),
+    ...(inEmoji || inIcon ? { curated: true } : {}),
     bitmapId: deterministic ? bitmapId : undefined,
   }
 }
@@ -161,28 +165,19 @@ export function buildCharacterCatalogue(): CharacterCatalogueEntry[] {
       mosaic: { bits, separated }, curated: true,
     })
   }
-  for (const stamp of BUILTIN_MOSAIC_STAMPS) entries.push({
-    ...entry('▣', 'sprite', stamp.label, ['sprite', 'stamp', stamp.category], undefined, 'procedural', 'GridCore built-in mosaic stamps', 'uCode project license'),
-    id: `sprite:${stamp.id}`,
-    bitmap: { width: stamp.width, height: stamp.height, pixels: [...stamp.pixels] },
+  for (const pack of CURATED_SPRITES) entries.push({
+    ...entry(pack.preview, 'sprite', pack.label, ['sprite', 'stamp', pack.category], undefined, 'deterministic-bitmap', 'uCode curated sprite pack (seeds/curated-packs)', 'uCode project license'),
+    id: `sprite:${pack.id}`, curated: true,
+    bitmap: curatedSpriteBitmap(pack),
   })
-  for (const stamp of BUILTIN_MOSAIC_STAMPS) entries.push({
-    ...entry('⬚', 'bob', `${stamp.label} BOB`, ['bob', 'sprite', 'animated', stamp.category], undefined, 'procedural', 'GridCore built-in mosaic stamps', 'uCode project license'),
-    id: `bob:${stamp.id}`,
-    bitmap: { width: stamp.width, height: stamp.height, pixels: [...stamp.pixels] },
-    frames: [
-      { width: stamp.width, height: stamp.height, pixels: [...stamp.pixels] },
-      {
-        width: stamp.width,
-        height: stamp.height,
-        pixels: Array.from({ length: stamp.pixels.length }, (_, index) => {
-          const y = Math.floor(index / stamp.width)
-          const x = index % stamp.width
-          return Boolean(stamp.pixels[y * stamp.width + (stamp.width - 1 - x)])
-        }),
-      },
-    ],
-  })
+  for (const pack of CURATED_BOBS) {
+    const { bitmap, frames } = curatedBobFrames(pack)
+    entries.push({
+      ...entry(pack.preview, 'bob', `${pack.label} BOB`, ['bob', 'sprite', 'animated', pack.category], undefined, 'deterministic-bitmap', 'uCode curated BOB pack (seeds/curated-packs)', 'uCode project license'),
+      id: `bob:${pack.id}`, curated: true, bitmap, frames,
+      frameDurationMs: [...pack.frameDurationMs],
+    })
+  }
   return entries
 }
 
@@ -245,6 +240,10 @@ export function characterToPixels(entry: CharacterCatalogueEntry): CharacterPixe
   if (bitmapId && bitmapId in EMOJI_ATLAS.glyphs) {
     const glyph = EMOJI_ATLAS.glyphs[bitmapId as keyof typeof EMOJI_ATLAS.glyphs]
     return { width: EMOJI_ATLAS.cellW, height: EMOJI_ATLAS.cellH, color: true, pixels: [...glyph], source: 'emoji' }
+  }
+  if (bitmapId && bitmapId in ICON_ATLAS.glyphs) {
+    const glyph = ICON_ATLAS.glyphs[bitmapId as keyof typeof ICON_ATLAS.glyphs]
+    return { width: ICON_ATLAS.cellW, height: ICON_ATLAS.cellH, color: false, pixels: Array.from(glyph, (v) => v !== 0), source: 'bitmap' }
   }
   if (bitmapId && bitmapId in BEDSTEAD_PIXELS.glyphs) {
     const rows = BEDSTEAD_PIXELS.glyphs[bitmapId as keyof typeof BEDSTEAD_PIXELS.glyphs]
@@ -331,7 +330,7 @@ export function deserializeCharacterCatalogue(value: unknown): CharacterCatalogu
           entry.grapheme.codePoints.some((cp, i) => cp !== expected.codePoints[i])) fail()
     }
     if (entry.bitmapId !== undefined) {
-      const known = entry.bitmapId in EMOJI_ATLAS.glyphs || entry.bitmapId in BEDSTEAD_PIXELS.glyphs || entry.bitmapId in TERMINAL_PIXELS.glyphs
+      const known = entry.bitmapId in EMOJI_ATLAS.glyphs || entry.bitmapId in ICON_ATLAS.glyphs || entry.bitmapId in BEDSTEAD_PIXELS.glyphs || entry.bitmapId in TERMINAL_PIXELS.glyphs
       if (!known && !entry.bitmap) fail()
     }
     if (entry.rendering === 'deterministic-bitmap' && !entry.bitmap && !entry.bitmapId) fail()
