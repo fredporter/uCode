@@ -154,6 +154,23 @@ unchanged (`session:"shell"` still declines). Remaining Sprint 2 scope is
 the deferred list in the plan (Playwright matrix, SDL frame bridge, full
 VDU semantics, uCore host mounting) — all outside this snapshot.
 
+**Completion checkpoint (2026-12-12, T7):** the in-repo remainder closed
+with regression evidence — bash parity for `basic()`/`bbcbasic()` (was
+zsh-only; interactive bash now gets the minimal rcfile via `--rcfile` and
+`BASH_ENV`), an in-repo `register_terminal_routes` registrar mounting
+`/api/terminal/runtime/ws` (the uCore host adapter keeps resolving
+`handle_terminal_runtime_ws` directly), real-WS integration tests
+(shell→`basic`→`QUIT`→shell against a fake engine, oversized-frame cap,
+120k-char backlog slice), stream-aware `clear()` (the legacy `clear()`
+left stream scrollback intact, so cleared output resurrected on the next
+feed), extended-colour SGR consumption (`38;5;n`/`48;5;n`/`38;2;r;g;b` no
+longer misread trailing params as blink/foreground 0), Ctrl-D/Z/H keys,
+and the `restart` terminal event in the runtime-info inventory. Sprint 2
+is **complete in this repository**; the deferred list stands (Playwright
+pixel matrix → F5/uCore harness, SDL frame bridge, full VDU semantics,
+uCore host mounting/TS parity) — each needs its own out-of-repo or
+engine-bound round, so no Sprint 2 claim is made for them here.
+
 
 ## Sprint 3 — Modern Teletext reader and graphics
 
