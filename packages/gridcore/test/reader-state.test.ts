@@ -5,12 +5,15 @@ import {
   createTeletextReaderState,
   dispatchTeletextAction,
   enterTeletextDigit,
+  isTeletextSubpageHeld,
   navigateTeletext,
   retryTeletext,
   setTeletextStatus,
+  setTeletextSubpageHold,
   stepTeletextSubpage,
   teletextEntryLabel,
   teletextStatusText,
+  toggleTeletextSubpageHold,
 } from '../src/teletext/reader-state'
 import { gridAction } from '../src/interaction/actions'
 
@@ -78,5 +81,42 @@ describe('teletext reader state', () => {
     const state = { ...createTeletextReaderState(), subpage: 2 }
     expect(stepTeletextSubpage(state, 1, 3).subpage).toBe(0)
     expect(stepTeletextSubpage(state, -1, 3).subpage).toBe(1)
+  })
+
+  it('subpage hold toggles purely and defaults off (legacy states read unheld)', () => {
+    const fresh = createTeletextReaderState(250)
+    expect(fresh.subpageHold).toBe(false)
+    expect(isTeletextSubpageHeld(fresh)).toBe(false)
+    const held = setTeletextSubpageHold(fresh, true)
+    expect(isTeletextSubpageHeld(held)).toBe(true)
+    expect(held.subpageHold).toBe(true)
+    // Idempotent set returns the same state (no spurious change).
+    expect(setTeletextSubpageHold(held, true)).toBe(held)
+    expect(isTeletextSubpageHeld(toggleTeletextSubpageHold(held))).toBe(false)
+    // A pre-hold state literal without the field reads as not held.
+    const legacy = { page: 250, subpage: 1, history: [], entry: '', status: 'ready' as const, message: null }
+    expect(isTeletextSubpageHeld(legacy)).toBe(false)
+    expect(isTeletextSubpageHeld(toggleTeletextSubpageHold(legacy))).toBe(true)
+  })
+
+  it('navigating to a new page clears hold; staying put keeps it', () => {
+    const held = setTeletextSubpageHold(createTeletextReaderState(250), true)
+    expect(isTeletextSubpageHeld(navigateTeletext(held, 300))).toBe(false)
+    // Same-page navigate is a no-op path (entry clear only): hold survives.
+    expect(isTeletextSubpageHeld(navigateTeletext(held, 250))).toBe(true)
+    const withHistory = navigateTeletext(held, 300)
+    const heldAgain = setTeletextSubpageHold(withHistory, true)
+    expect(isTeletextSubpageHeld(backTeletext(heldAgain))).toBe(false)
+    // A manual subpage step does NOT clear hold (the held screen still steps).
+    expect(isTeletextSubpageHeld(stepTeletextSubpage(held, 1, 3))).toBe(true)
+  })
+
+  it('status text announces held only on a paged page', () => {
+    const paged = setTeletextSubpageHold({ ...createTeletextReaderState(250), subpage: 1 }, true)
+    const ready = setTeletextStatus(paged, 'ready')
+    expect(teletextStatusText(ready, 3)).toBe('Teletext page 250, ready. Subpage 2/3. Held.')
+    expect(teletextStatusText(setTeletextStatus(paged, 'ready'), 1)).toBe('Teletext page 250, ready.')
+    const unheld = setTeletextStatus({ ...paged, subpageHold: false }, 'ready')
+    expect(teletextStatusText(unheld, 3)).toBe('Teletext page 250, ready. Subpage 2/3.')
   })
 })
