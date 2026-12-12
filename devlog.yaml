@@ -22,6 +22,11 @@ changes_2026_12_11_sprint0_closeout:
   - "Sprint 0 closeout (subtask 5): Delivery Sprint 0 exit checkpoint recorded (architecture v1.0 + spec v0.2, R1-R6, CI runs 48334177792 fail -> b35e0a1 lockfile fix -> 48562890332 green, historical list, deferred list). Subtask 0 lockfile fix itself landed earlier in b35e0a1"
   - "Verification: check_docs_drift.py OK; test_docs_drift.py 5 passed; connector/software-library/capsule python suites green; npm test green (gridcore 359, viewport-renderer 15, gridsmith 76, uCode2 14). Docs/CI only — no packages/ source or seed changes"
 
+changes_2026_12_12_rollup_lockfile_guard:
+  - "CI closure: run 48304609968 on f3de710 failed at Build gridcore (missing @rollup/rollup-linux-x64-gnu from a mac-pruned lockfile, npm/cli#4828), not in the Bedstead tests, which never ran. Fix b35e0a1 was already ancestral at pinned 17eba0f (25 @rollup keys; f3de710 lock had 1, 24 missing incl. linux-x64-gnu); CI 48979198229 green on 17eba0f"
+  - "Guard 5f62a06: ucode-ci.yml asserts every rollup optionalDependency (min. rollup-linux-x64-gnu) is present in package-lock.json after npm ci; passes on HEAD lock, fails on the f3de710 lock (negative control)"
+  - "Verification: check_docs_drift OK; test_docs_drift 5 passed; tsc clean; gridcore vitest 415 passed incl. bedstead-atlas (3) + character-catalogue (7); npm test exit 0 (547 total). Gate A remains Open; characterToPixels Bedstead handoff deferred to F4/Workstream 2"
+
 changes_2026_12_09_sprint0_drift_guard:
   - "Sprint 0 drift guard: scripts/check_docs_drift.py (six non-regression rules) and tests/test_docs_drift.py with negative controls"
   - "Docs aligned to one meaning for uCode 1 / uCode 2: manual, mapping spec and superseded drafts fixed; documentation index completed"

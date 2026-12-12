@@ -443,6 +443,46 @@ source, no format and no package.
   `pytest`, no `check_seed_assets.py` and no `check_home_path_policy.py`, so the
   Python baseline above is local evidence, not gated evidence.
 
+### 2026-12-12 — `f3de710` CI failure closed (verification + lockfile guard)
+
+Milestone closure of the failed CI run 48304609968 on `f3de710` ("Gate A: bake
+Latin-1 into the Bedstead atlas"). This records evidence only; it does not tick
+Gate A, which remains Open above.
+
+- **Diagnosed, not a Bedstead failure.** Run 48304609968 failed on both matrix
+  legs (Node 20/22) at "Build gridcore" before any test ran:
+  `Cannot find module @rollup/rollup-linux-x64-gnu` (npm/cli#4828). At `f3de710`
+  the lockfile held exactly one `@rollup/*` key (`rollup-darwin-arm64`) — a
+  macOS-generated lock that pruned Linux optional deps — so `npm ci` succeeded
+  but Rollup's native binary was absent at build time. The new Bedstead and
+  catalogue tests were therefore skipped, not failed, in that run.
+- **Fix already ancestral, verified here.** `b35e0a1` "fix(ci): complete
+  cross-platform optional deps in package-lock.json" restored all 25 `@rollup/*`
+  keys (rollup 4.62.2). At the pinned revision `17eba0f` this was re-proven:
+  HEAD lock has 0 missing rollup optionals; the `f3de710` lock has 24 missing,
+  including `rollup-linux-x64-gnu` (negative control). CI run 48979198229 on
+  `17eba0f` is fully green (build-and-test 20/22, connector-tests, docs-drift,
+  terminal-tests); the earlier fix run 48562890332 was also green.
+- **Regression guard added (`5f62a06`).** `ucode-ci.yml` now asserts, after
+  `npm ci`, that every rollup `optionalDependencies` entry (and at minimum
+  `@rollup/rollup-linux-x64-gnu`) is present in `package-lock.json`, failing in
+  seconds with the missing list instead of a late native-module build error.
+  Verified: passes on the HEAD lock, fails (24 missing) on the `f3de710` lock.
+- **The checks that never ran now pass locally** (AGENTS.md "Verify before
+  pushing"): `check_docs_drift.py` OK; `tests/test_docs_drift.py` 5 passed;
+  `tsc --noEmit` clean; gridcore vitest 47 files / 415 tests passed, including
+  `bedstead-atlas.test.ts` (3, full Latin-1 range and TS↔JSON key parity) and
+  `character-catalogue.test.ts` (7); root `npm test` exit 0 (gridcore 415,
+  viewport-renderer 42, gridsmith 76, uCode2 14; 547 total). This is the first
+  local execution evidence for those `f3de710` tests; pushed CI on this guard
+  commit is the remaining authority for the Node 20 leg.
+- **Deferred, unchanged:** `characterToPixels()` still resolves Bedstead
+  Latin-1 entries to `null` (classification without pixel handoff — F4 /
+  Workstream 2 lossless handoff, not this CI fix); bake script's cross-repo
+  BDF path reproducibility; Node 20 / `actions/checkout@v4` deprecation
+  hygiene. No lockfile regeneration was performed — a macOS regeneration
+  risks re-pruning the Linux optionals this guard now checks.
+
 ### Next execution order
 
 1. Close the remaining Runtime gate only with pinned, reviewable per-host BBC
