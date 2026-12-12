@@ -1,6 +1,6 @@
 # Teletext Catalogue Integration Sprint
 
-**Status:** Active
+**Status:** Active — uCode closeout complete; uCore/uFlow residual open (see Status split)
 **Started:** 2026-08-30
 **Owners:** uCode runtime/GridCore, uCore host/UI, uFlow delivery state
 **Scope:** Complete and integrate the Teletext import recovery work without
@@ -25,16 +25,44 @@ offline/error states, and desktop/narrow acceptance evidence.
 Mutable sprint tasks live under `$UDOS_HOME/flow/tasks/sprints`, never in a
 repository-local `.tasker` directory.
 
+## Status split
+
+### Done in uCode (this repository)
+
+- GridCore reader model, state, interaction, and renderer in
+  `packages/gridcore/src/teletext/`; the sanctioned default geometry is the
+  74×25 `reading` profile (`wide` 80×25 and `classic` 40×25 MODE 7 are
+  profiles, never the default — see `page.ts`).
+- `TeletextPageProvider` is labelled static/demo-only in code; live
+  catalogue data enters only via constructor injection at the host boundary.
+- Recovery branch reviewed and rejected (see Recovery decision).
+- Focused validation matrix below (including `reader-golden` and
+  `library-pages`).
+
+### Residual in uCore / uFlow (outside this repository)
+
+- uCore catalogue adapter (`GET /api/library/search`) verification,
+  CeefaxStore sharing proof, and Playwright/PNG golden re-runs.
+- Host adoption of the Vue shell and the F5/Macro C screenshot matrix.
+- Recording branch decisions and test results in the matching uFlow task
+  (completion criterion 5).
+
+The uCore-reported counts in the evidence sections below (31 canonical
+reader tests, 5 adapter/route tests, 14 Playwright tests) are historical
+host-side evidence recorded at those checkpoints; they are not re-runnable
+from this checkout and are superseded for uCode by the focused matrix below.
+
 ## Delivery phases
 
 ### 1. Recovery inventory
 
-- Rebase `recovery/2026-08-18-teletext-extraction` on current `main` in an isolated
-  worktree.
-- Record its SHA, unique commits, changed paths, runtime owner, and focused test
-  results before copying any change.
-- Split commits by owner: GridCore reader logic in uCode; surface/fetch logic in
-  uCore; no shared commit may mix both ownership boundaries.
+- [x] Recovery inventory reviewed and rejected as superseded (see Recovery
+  decision): SHA `c154669`, one WIP commit touching only
+  `packages/gridcore/src/teletext/index.ts` and `reader-model.ts`, conflicting
+  with the current extracted reader.
+- [x] Ownership split recorded: GridCore reader logic belongs in uCode;
+  fetch lifecycle and Vue reactive state belong to the uCore host. No shared
+  commit mixes both boundaries, and no commit was cherry-picked.
 
 ### 2. Catalogue contract
 
@@ -46,7 +74,9 @@ repository-local `.tasker` directory.
 
 ### 3. Runtime and host integration
 
-- [x] Keep reader math, 40x25 layout, navigation state, and page rendering in
+- [x] Keep reader math, 74×25 `reading` layout (the sanctioned default;
+  `wide` 80×25 and `classic` 40×25 MODE 7 are profiles in `page.ts`, never
+  the default), navigation state, and page rendering in
   `uCode/packages/gridcore`.
 - [x] Keep library fetch lifecycle, source/tag filtering, page-range allocation, and
   user-visible loading/error state in the uCore UCode surface.
@@ -85,7 +115,8 @@ consolidation review and focused tests outside this sprint.
 ```bash
 # uCode
 npm run -w @udos/gridcore build
-npm run -w @udos/gridcore test -- --run test/page-provider.test.ts test/reader-model.test.ts test/reader-interaction.test.ts test/reader-state.test.ts test/reader-renderer.test.ts
+npm run -w @udos/gridcore test -- --run test/page-provider.test.ts test/reader-model.test.ts test/reader-interaction.test.ts test/reader-state.test.ts test/reader-renderer.test.ts test/reader-golden.test.ts test/library-pages.test.ts
+npm run -w @udos/viewport-renderer test -- --run test/teletext-widget.test.ts test/accessibility-widgets.test.ts
 
 # uCore frontend
 pnpm type-check
@@ -134,13 +165,17 @@ page ranges plus malformed-success and unavailable-response failures.
 
 The uCore adapter test proves Ceefax and BBCSDL registration receives the same
 runtime-owned `CeefaxStore`, so BBCSDL-published pages are visible to the reader.
-The canonical uCode reader suite passes 31 tests, and the uCore adapter plus
-route smoke suite passes 5 tests. Browser acceptance remains a separate open
-phase.
+The canonical uCode reader suite passed 31 tests at that checkpoint, and the
+uCore adapter plus route smoke suite passed 5 tests. Browser acceptance was
+still a separate open phase at that checkpoint; it is reported complete in
+the Browser acceptance evidence below, subject to the residual uCore
+re-verification in the Status split.
 
 ## Browser acceptance evidence
 
-The uCore Playwright suite passes 14 tests. Teletext coverage now drives the
+The uCore Playwright suite passed 14 tests (reported at that checkpoint;
+re-running it is residual uCore evidence — see Status split). Teletext
+coverage now drives the
 live surface through a fixture-backed loaded Documentation shelf, a two-screen
 document using `N` subpage navigation, an empty shelf, malformed catalogue
 failure, and the existing narrow keypad flow.
