@@ -2,6 +2,15 @@ version: "1.0.7"
 updated: "2026-08-18T13:30:00Z"
 round: "sprint-2026-08-16-glyph-atlas-through-ceefax-closed"
 
+changes_2026_12_12_f2_teletext_reconciliation:
+  - "F2 S1 (CP1): TeletextWidget readerState is the single history owner — digits via enterTeletextDigit with visible P2·· pending label (live region + status-row overlay), load outcomes drive loading/ready/error/offline (R retry, guarded onLine probe + connectivity listeners); TeletextSurface.loadPage/navigateTo/goBack now resolve boolean and expose getLoadError(); GridCore retryTeletext/teletextStatusText helpers"
+  - "F2 S2 (CP2): canonical reader mode behind injected BuilderContext seam (teletextContent -> renderReaderTeletextPage -> bufferToGrid, regions at linkStartRow 6); TabHost passes teletextBuilderContext through and attaches navigation+status+connectivity on teletext mount; live /api/library/search fetching stays in uCore ([00afe]); default surface/provider/After Hours path untouched"
+  - "F2 S3 (CP2): CanvasViewport focus/pressed overlay rects in lattice dots; reader subpages re-render with n/total announcement; pending-entry status-row overlay on a cloned buffer"
+  - "F2 S4 (CP3): widget-owned collapsible Graphics panel (Tool/Ink/Edit/Stamps) per Macro B; paint/erase/line/rectangle/fill/stamp/select over a GridBuffer copy with live drag previews committing on pointer-up as single undoable transactions (+redo), dot-space selection clipboard (copy/cut/paste-as-stamp), named built-in + custom stamps, setImageStamp RGBA downsample seam (file-picker UX deferred)"
+  - "F2 S5+S6 (CP4): real HOLD_GRAPHICS interpreter semantics (last mosaic held across alpha cells, RELEASE clears; conceal deferred — needs Cell contract extension); full-buffer text goldens at 74x25 (P100 loading/error/loaded, P101-104, P199, P200 empty, P250 article, P888) + P102 classic 40x25 replace marker-only asserts"
+  - "Docs truth-up: F2 status distinguishes uCore-host claims from in-repo evidence (PNG screenshot matrix remains the F5 gate); Macro B golden wording corrected; SPRINT_E_PLAN E1/E2 checked as landed in-repo (fetch + Vue duplicate deletion remain host follow-ups)"
+  - "Verification: focused suites green per checkpoint; final gate = check_docs_drift + test_docs_drift + gridcore tsc/vitest + root npm test (see F2 CP4 commit); no seeds/ucode_runtime/runtimes touched, no new dependencies"
+
 changes_2026_12_10_sprint5_creation_workflow:
   - "Sprint 5 spine (GridCore): ucode-project-v1 unified document (grid + pixel animation + ucode-layer-project-v2 layers, lossless dh/blink/bold/width, v1 still readable), SurfaceStore owns PixelAnimation with live sync, emits on mutation, unified dirty/markAllSaved"
   - "GridCore editors: grapheme-safe placeCharacter (ZWJ/modifier intact), clamped selection, placeText/drawLine; LayerComposer revision/dirty, deterministic ids, locked-layer enforcement, deterministic mixed-size compose"

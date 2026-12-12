@@ -27,12 +27,19 @@ separated-graphics bars, fastext and subpage rotation — driven by
 
 ### 1. Unification (from `TELETEXT_ARCHITECTURE.md`)
 
-- [ ] **E1** — Extract the Vue teletext page model + helpers from
+- [x] **E1** — Extract the Vue teletext page model + helpers from
       `UCodeSurface.vue` into `frontend-vue/src/grid-core/teletext/` with
       identical behaviour (`TeletextPage`, `TeletextBuilder`, control-code
       writers). Verify: golden + vue-tsc + manual page 250.
-- [ ] **E2** — Re-point those types/helpers at the canonical
+      *(Landed in GridCore as `reader-model.ts`/`reader-renderer.ts`; the
+      in-repo viewport consumer arrived with F2 S2, 2026-12-12.)*
+- [x] **E2** — Re-point those types/helpers at the canonical
       `@udos/gridcore` teletext package; delete the local duplicates.
+      *(In-repo half landed F2 S2: `TeletextWidget` renders via
+      `teletextContent` + `renderReaderTeletextPage` behind an injected
+      `BuilderContext`; live `/api/library/search` fetching remains in the
+      uCore host per `[00afe]`, so the Vue-side duplicate deletion is a host
+      follow-up, not this repo's.)*
 - [ ] **E3** — Adopt the shared page JSON schema (rows × cols cells with
       char/fg/bg/doubleHeight/mosaic) in Python `/api/ceefax/*`.
 - [ ] **E4** — Add a vault-doc `TeletextPageProvider` in gridcore and feed the

@@ -105,25 +105,61 @@ touch and a synthetic controller; grapheme and mosaic round trips pass.
 **Goal:** make the Ceefax interpretation a polished vault reader, not a static
 demo screen.
 
-**Status (2026-08-27):** Complete. Reader page, subpage, history, partial
-three-digit entry and loading/ready/offline/error state now use a tested
-GridCore state model. The uCore surface renders pages through the canonical
-GridCore page builder, displays pending page entry and connection state in the
-screen status row, retries with `R`, and responds to browser connectivity
-changes. Semantic page links, FASTEXT, spatial focus, pointer/touch activation
-and swipe navigation are already integrated. GridCore now also supplies tested
-2x3-dot mosaic paint/erase, line, rectangle, flood-fill and stamp operations,
-plus reusable panel and bar-chart primitives. The Teletext tab exposes a first
-Reader/Graphics authoring mode with colour selection, clear, pointer/touch/pen
-drawing and keyboard tool shortcuts. Graphics strokes and shapes are now
-single undoable transactions with redo support, and RGBA images can be
-downsampled into full-screen mosaic stamps. Dot-space drag selection, visible
-selection feedback, copy, cut and paste-as-stamp are wired for mouse, touch,
-pen and standard keyboard shortcuts; line and rectangle tools have live drag
-previews. Named built-in and custom stamps, refined empty/error guidance,
-canonical composed data/map/graphics pages and deterministic golden-renderer
-coverage complete the sprint. Further visual tuning belongs to the shared F5
-cross-surface polish gate rather than extending this feature sprint.
+**Status (2026-08-27, as claimed):** Complete. Reader page, subpage, history,
+partial three-digit entry and loading/ready/offline/error state now use a
+tested GridCore state model. The uCore surface renders pages through the
+canonical GridCore page builder, displays pending page entry and connection
+state in the screen status row, retries with `R`, and responds to browser
+connectivity changes. Semantic page links, FASTEXT, spatial focus,
+pointer/touch activation and swipe navigation are already integrated. GridCore
+now also supplies tested 2x3-dot mosaic paint/erase, line, rectangle,
+flood-fill and stamp operations, plus reusable panel and bar-chart primitives.
+The Teletext tab exposes a first Reader/Graphics authoring mode with colour
+selection, clear, pointer/touch/pen drawing and keyboard tool shortcuts.
+Graphics strokes and shapes are now single undoable transactions with redo
+support, and RGBA images can be downsampled into full-screen mosaic stamps.
+Dot-space drag selection, visible selection feedback, copy, cut and
+paste-as-stamp are wired for mouse, touch, pen and standard keyboard shortcuts;
+line and rectangle tools have live drag previews. Named built-in and custom
+stamps, refined empty/error guidance, canonical composed data/map/graphics
+pages and deterministic golden-renderer coverage complete the sprint. Further
+visual tuning belongs to the shared F5 cross-surface polish gate rather than
+extending this feature sprint.
+
+**Status (2026-12-12, in-repo reconciliation CP1–CP4):** the claim above was
+audited against this repository alone (README boundary rule: installable,
+buildable and testable from this repo alone). The pure GridCore modules and
+the uCore Vue host evidence held; the in-repo runnable surface did not — the
+viewport `TeletextWidget` drove only the control-code `TeletextSurface` plus
+the static demo `TeletextPageProvider`, while the canonical reader path and
+graphics primitives had no consumer, `TabHost` never attached navigation, and
+the widget kept split history/status state. The bounded wiring pass landed:
+S1 — `readerState` is the single history owner (all channels via
+`dispatchTeletextAction`/`navigateTeletext`), digits run through
+`enterTeletextDigit` with a visible `P2··` pending label (live region + status
+row), load outcomes drive `loading → ready | error | offline` (`R` retries;
+guarded `navigator.onLine`/injected probe; `TeletextSurface.loadPage` now
+reports failure observably via `getLoadError`). S2 — opt-in canonical reader
+mode when a `BuilderContext` is supplied (injected seam; live
+`/api/library/search` fetching stays in uCore per `[00afe]`):
+`teletextContent` → `renderReaderTeletextPage` → `bufferToGrid`, regions at
+`linkStartRow 6`; `TabHost` passes the seam through and attaches navigation +
+status + connectivity on teletext mount. S3 — visible focus/pressed outlines
+(`CanvasViewport` overlay rects in lattice dots) and working reader subpages
+(re-render + `n/total` announcement). S4 — minimal Reader/Graphics mode: a
+widget-owned collapsible panel (Tool/Ink/Edit/Stamps per Macro B) over a
+`GridBuffer` copy, paint/erase/line/rectangle/fill/stamp/select with live drag
+previews committing on pointer-up as single undoable transactions, clipboard
+(extract/copy/cut/paste-as-stamp), named built-in + custom stamps, and an
+`ImageData` downsample seam (`setImageStamp`; file-picker UX deferred). S5 —
+real `HOLD_GRAPHICS` interpreter semantics (last mosaic held across alpha
+cells; `RELEASE` clears); conceal/reveal deliberately deferred (needs a Cell
+contract extension). S6 — full-buffer text goldens (74×25
+P100 loading/error/loaded, P101–104, P199, P200 empty shelf, P250 article,
+P888, plus P102 classic 40×25) replace marker-only asserts. **Exit wording:**
+the desktop/touch PNG screenshot matrix remains the F5 gate below — F2's
+in-repo exit is the full-text goldens plus all four input channels; no browser
+harness runs in this checkout.
 
 - Extract page state, rendering, navigation and vault loading from the large
   Vue surface into tested GridCore modules.

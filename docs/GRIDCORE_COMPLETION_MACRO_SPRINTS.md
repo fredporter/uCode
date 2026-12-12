@@ -140,10 +140,15 @@ as locked by `GRID_WORLD_STACK_SPEC.md` and tested by the world-stack suite.
 Teletext pages pass desktop/touch goldens and all input paths; core catalogue
 assets have reviewed rendering, provenance and licensing metadata.
 
-Current visual coverage includes deterministic 40×25 goldens for the data,
-map and graphics showcase compositions plus a narrow-viewport keypad
-navigation/dismissal test. Vault article content remains model-tested rather
-than golden-bound so published document changes do not invalidate screenshots.
+Current visual coverage (F2 reconciliation, 2026-12-12) includes
+deterministic full-buffer text goldens at 74×25 (loading/error/loaded index,
+doc list, article, data/map/graphics compositions, index, help, empty shelf)
+plus P102 at the classic 40×25 profile, and a narrow-viewport keypad
+navigation/dismissal test. These are text goldens, not PNG screenshots: the
+desktop/touch breakpoint screenshot matrix remains the Macro C / F5 exit-gate
+work. Vault article content is golden-bound only through the fixed fixture
+library in `reader-golden.test.ts`, so published document changes do not
+invalidate screenshots.
 
 ## Macro C — Interface consolidation and visual polish
 
