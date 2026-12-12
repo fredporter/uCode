@@ -126,7 +126,8 @@ export class TerminalWidget extends ViewportWidget {
 
   stopTerminal(): void { this.transport?.stop(); this.updateControls() }
   restartTerminal(): void { this.transport?.restart(); this.updateControls() }
-  clearTerminal(): void { this.surface.clear(); this.surface.feedStream('\x1b[2J\x1b[H') }
+  /** Clear is local-view only (decision D5); never writes to the PTY. */
+  clearTerminal(): void { this.surface.clear() }
 
   getTransport(): TerminalTransport | null { return this.transport }
   getConnectionState(): TerminalConnectionState | 'local' {
@@ -187,7 +188,9 @@ export class TerminalWidget extends ViewportWidget {
       const send = (data: string) => { pd(); transport.input(data); return true }
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const k = e.key.toLowerCase()
-        const ctrl: Record<string, string> = { c: '\x03', l: '\x0c', a: '\x01', e: '\x05', k: '\x0b', u: '\x15', w: '\x17' }
+        // Sprint 2 T7: Ctrl-D (EOF), Ctrl-Z (suspend), Ctrl-H (backspace
+        // alias) join the classic readline set.
+        const ctrl: Record<string, string> = { c: '\x03', l: '\x0c', a: '\x01', e: '\x05', k: '\x0b', u: '\x15', w: '\x17', d: '\x04', z: '\x1a', h: '\x08' }
         if (ctrl[k]) return send(ctrl[k])
       }
       switch (e.key) {

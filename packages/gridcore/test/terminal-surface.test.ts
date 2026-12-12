@@ -80,6 +80,18 @@ describe('TerminalSurface', () => {
     expect(term.getInput()).toBe('')
   })
 
+  it('clear() empties the stream viewport and scrollback (no resurrection)', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('HELLO STREAM\r\nWORLD\r\n')
+    expect(term.renderText()).toContain('HELLO STREAM')
+    term.clear()
+    expect(term.renderText()).not.toContain('HELLO')
+    expect(term.scrollbackCount()).toBe(1)
+    term.feedStream('next\r\n')
+    expect(term.renderText()).toContain('next')
+    expect(term.renderText()).not.toContain('HELLO')
+  })
+
   it('resets fully', () => {
     const term = new TerminalSurface({ cols: 40, rows: 5 })
     term.writeLine('Output', 'output')

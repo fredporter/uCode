@@ -148,10 +148,24 @@ export class TerminalSurface {
     for (const l of lines) this.writeLine(l.text, l.role);
   }
 
-  /** Clear all output */
+  /**
+   * Clear the local view (decision D5: local view only, never the PTY).
+   * Sprint 2 T7: the stream model clears with the legacy rows — previously
+   * clear() left streamLines intact, so the next stream feed resurrected
+   * the old output ("HELLO STREAM" reappearing after Clear).
+   */
   clear(): void {
     this.outputRows = [];
+    this.streamLines = [];
+    this.cursorRow = 0;
+    this.cursorCol = 0;
+    this.viewportOffset = 0;
+    this.pendingStream = "";
+    this.vduPending = false;
+    this.ensureStreamLine(0);
     this.redraw();
+    this.redrawStream();
+    this.onChange?.();
   }
 
   /** Handle a typed character */

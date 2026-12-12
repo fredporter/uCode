@@ -40,6 +40,18 @@ describe("ansi parsing", () => {
     expect(applySgr({ fg: 3, bold: true }, [0])).toEqual({});
   });
 
+  it("extended colours consume params instead of misreading them (T7)", () => {
+    // 38;5;196 must not read 5 as blink or 196 as a standalone code.
+    expect(applySgr({}, [38, 5, 196])).toEqual({ fg: 4 });
+    expect(applySgr({}, [48, 5, 21])).toEqual({ bg: 5 });
+    // Truecolour quantised to the 8-colour palette by high bits.
+    expect(applySgr({}, [38, 2, 255, 0, 0])).toEqual({ fg: 1 });
+    expect(applySgr({}, [38, 2, 0, 200, 0])).toEqual({ fg: 2 });
+    expect(applySgr({}, [38, 2, 10, 20, 30])).toEqual({ fg: 0 });
+    // Following codes still apply after an extended colour.
+    expect(applySgr({}, [38, 5, 9, 1])).toEqual({ fg: 1, bold: true });
+  });
+
   it("stripAnsi removes colour and control sequences", () => {
     expect(stripAnsi("\x1b[31mred\x1b[0m")).toBe("red");
     expect(stripAnsi("A\x1b[2J\x1b[H B")).toBe("A B");

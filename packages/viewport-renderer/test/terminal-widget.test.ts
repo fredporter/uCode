@@ -105,6 +105,26 @@ describe('TerminalWidget (remote raw-stream)', () => {
     widget.destroy()
   })
 
+  it('sends Ctrl-D/Z/H control bytes (Sprint 2 T7)', () => {
+    const { widget, sent } = remoteWidget()
+    for (const k of ['d', 'z', 'h']) widget.handleKeyDown({ key: k, ctrlKey: true, preventDefault: () => {} })
+    expect(sent).toEqual(['\x04', '\x1a', '\x08'])
+    widget.destroy()
+  })
+
+  it('Clear empties the local stream view without writing to the PTY (T7/D5)', () => {
+    const { widget, sent, surface } = remoteWidget()
+    surface.feedStream('HELLO STREAM\r\n')
+    expect(surface.renderText()).toContain('HELLO STREAM')
+    widget.clearTerminal()
+    expect(surface.renderText()).not.toContain('HELLO')
+    expect(sent).toEqual([])
+    surface.feedStream('after clear\r\n')
+    expect(surface.renderText()).toContain('after clear')
+    expect(surface.renderText()).not.toContain('HELLO')
+    widget.destroy()
+  })
+
   it('PageUp/PageDown scroll the surface viewport without sending bytes', () => {
     const { widget, sent, surface } = remoteWidget()
     // Small viewport so 10 lines exceed the visible rows (27-row default would not scroll).

@@ -14,12 +14,37 @@ export interface AnsiSpan {
   style: AnsiStyle;
 }
 
-/** Apply a list of SGR parameter values to a style, returning the next style. */
+/**
+ * Apply a list of SGR parameter values to a style, returning the next style.
+ *
+ * Extended colours (38/48) consume their following parameters (``5;n`` or
+ * ``2;r;g;b``) so the palette index is never misread as a standalone SGR
+ * code (Sprint 2 T7: 196 was previously read as blink). The 8-colour grid
+ * keeps ``n % 8`` for 256-colour mode and the high bit of the first RGB
+ * component for truecolour — a bounded, honest quantisation, not a full
+ * colour model.
+ */
 export function applySgr(style: AnsiStyle, params: number[]): AnsiStyle {
   let next: AnsiStyle = { ...style };
   if (params.length === 0) params = [0];
 
-  for (const p of params) {
+  for (let i = 0; i < params.length; i++) {
+    const p = params[i];
+    if (p === 38 || p === 48) {
+      const target = p === 38 ? "fg" : "bg";
+      const mode = params[i + 1];
+      if (mode === 5 && typeof params[i + 2] === "number") {
+        next = { ...next, [target]: ((params[i + 2] % 8) + 8) % 8 };
+        i += 2;
+      } else if (mode === 2) {
+        const rgb = params.slice(i + 2, i + 5);
+        if (rgb.length === 3) {
+          next = { ...next, [target]: (rgb[0] >= 128 ? 1 : 0) + (rgb[1] >= 128 ? 2 : 0) + (rgb[2] >= 128 ? 4 : 0) };
+        }
+        i += 1 + rgb.length;
+      }
+      continue;
+    }
     if (p === 0) {
       next = {};
       continue;
