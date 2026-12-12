@@ -262,6 +262,116 @@ describe('LayerComposer', () => {
     expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe(' ')
   })
 
+  it('renames layers with trimming, and refuses blank/locked/missing renames', () => {
+    const c = new LayerComposer()
+    const layer = c.createLayer({ name: 'terrain', buffer: createBuffer(2, 1) })
+    c.markSaved()
+    expect(c.renameLayer(layer.id, '  ground  ')).toBe(true)
+    expect(c.getLayer(layer.id)?.name).toBe('ground')
+    expect(c.dirty).toBe(true)
+    // Unchanged and blank names are no-ops: no history, no revision bump.
+    const canUndo = c.canUndo
+    expect(c.renameLayer(layer.id, 'ground')).toBe(false)
+    expect(c.renameLayer(layer.id, '   ')).toBe(false)
+    expect(c.renameLayer('missing', 'x')).toBe(false)
+    expect(c.canUndo).toBe(canUndo)
+    c.undo()
+    expect(c.getLayer(layer.id)?.name).toBe('terrain')
+    // Locked layers keep their name (visibility stays toggleable, rename does not).
+    c.lockLayer(layer.id)
+    expect(c.renameLayer(layer.id, 'nope')).toBe(false)
+    expect(c.getLayer(layer.id)?.name).toBe('terrain')
+    c.unlockLayer(layer.id)
+    expect(c.renameLayer(layer.id, 'ground')).toBe(true)
+  })
+
+  it('renamed layers round-trip through the project document', () => {
+    const c = new LayerComposer()
+    const layer = c.createLayer({ name: 'terrain', buffer: createBuffer(2, 1) })
+    c.renameLayer(layer.id, 'ground plan')
+    const restored = deserializeLayerProject(JSON.parse(JSON.stringify(serializeLayerProject(c))))
+    expect(restored.composer.list()[0].name).toBe('ground plan')
+  })
+
+  it('merges a layer with its neighbour above and below, refusing stack ends', () => {
+    const c = new LayerComposer()
+    const a = c.createLayer({ name: 'a', buffer: withChar(createBuffer(3, 1), 0, 0, 'A') })
+    const b = c.createLayer({ name: 'b', buffer: withChar(createBuffer(3, 1), 1, 0, 'B') })
+    const top = c.createLayer({ name: 'top', buffer: withChar(createBuffer(3, 1), 2, 0, 'C') })
+    // Bottom layer has nothing below; top layer nothing above.
+    expect(c.mergeLayerWith(a.id, 'down')).toBeNull()
+    expect(c.mergeLayerWith(top.id, 'up')).toBeNull()
+    expect(c.mergeLayerWith('missing', 'up')).toBeNull()
+    expect(c.list()).toHaveLength(3)
+    // Merge up: b absorbs into the layer above, keeping the higher zIndex.
+    const mergedUp = c.mergeLayerWith(b.id, 'up')!
+    expect(mergedUp.name).toBe('b + top')
+    expect(mergedUp.zIndex).toBe(2)
+    expect(mergedUp.buffer[0][1].char).toBe('B')
+    expect(mergedUp.buffer[0][2].char).toBe('C')
+    expect(c.list().map(l => l.name)).toEqual(['a', 'b + top'])
+    // Merge down from the merged layer folds it into 'a'.
+    const mergedDown = c.mergeLayerWith(mergedUp.id, 'down')!
+    expect(mergedDown.name).toBe('a + b + top')
+    expect(mergedDown.buffer[0][0].char).toBe('A')
+    expect(c.list()).toHaveLength(1)
+    // Both merges undo as single document transactions.
+    c.undo()
+    expect(c.list().map(l => l.name)).toEqual(['a', 'b + top'])
+    c.undo()
+    expect(c.list().map(l => l.id)).toEqual([a.id, b.id, top.id])
+  })
+
+  it('refuses neighbour merges involving locked layers without history', () => {
+    const c = new LayerComposer()
+    const a = c.createLayer({ name: 'a', buffer: createBuffer(2, 1) })
+    const b = c.createLayer({ name: 'b', buffer: createBuffer(2, 1) })
+    c.lockLayer(b.id)
+    const canUndo = c.canUndo
+    const dirty = c.dirty
+    expect(c.mergeLayerWith(a.id, 'up')).toBeNull()
+    expect(c.mergeLayerWith(b.id, 'down')).toBeNull()
+    expect(c.list()).toHaveLength(2)
+    expect(c.canUndo).toBe(canUndo)
+    expect(c.dirty).toBe(dirty)
+  })
+
+  it('flood-fills one layer region like GridEditor.floodFill, as one undo step', () => {
+    const c = new LayerComposer()
+    const buffer = createBuffer(4, 2)
+    buffer[0][1] = createBufferCell('X')
+    const layer = c.createLayer({ name: 'terrain', buffer })
+    c.markSaved()
+    expect(c.floodFillLayer(layer.id, 0, 0, { char: '#', fg: 2 })).toBe(true)
+    const after = c.getLayer(layer.id)!.buffer
+    expect(after[0][0]).toMatchObject({ char: '#', fg: 2 })
+    expect(after[0][2].char).toBe('#')
+    expect(after[1][3].char).toBe('#')
+    // The 'X' barrier cell is not part of the seed region.
+    expect(after[0][1].char).toBe('X')
+    // A no-op fill (patch equals the seed) pushes no history.
+    const canUndo = c.canUndo
+    expect(c.floodFillLayer(layer.id, 0, 0, { char: '#', fg: 2 })).toBe(false)
+    expect(c.canUndo).toBe(canUndo)
+    c.undo()
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe(' ')
+    expect(c.getLayer(layer.id)?.buffer[0][1].char).toBe('X')
+    c.redo()
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe('#')
+  })
+
+  it('flood fill refuses locked, missing and out-of-bounds targets without history', () => {
+    const c = new LayerComposer()
+    const layer = c.createLayer({ name: 'locked', buffer: createBuffer(2, 1) })
+    c.lockLayer(layer.id)
+    const canUndo = c.canUndo
+    expect(c.floodFillLayer(layer.id, 0, 0, { char: 'Z' })).toBe(false)
+    expect(c.floodFillLayer('missing', 0, 0, { char: 'Z' })).toBe(false)
+    expect(c.floodFillLayer(layer.id, 99, 0, { char: 'Z' })).toBe(false)
+    expect(c.canUndo).toBe(canUndo)
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe(' ')
+  })
+
   it('restores with empty history', () => {
     const c = new LayerComposer()
     c.createLayer({ name: 'terrain', buffer: createBuffer(2, 1) })

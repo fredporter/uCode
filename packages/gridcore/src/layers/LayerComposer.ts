@@ -333,6 +333,23 @@ export class LayerComposer {
     this.notifyListeners()
   }
 
+  /**
+   * Rename one layer (the "update" half of layer CRUD). The name is trimmed;
+   * blank or unchanged names are a no-op with no history entry. Renaming a
+   * locked layer is refused — lock first protects name and buffer alike,
+   * matching the other content mutators (visibility stays toggleable).
+   * Returns true when the rename was applied.
+   */
+  renameLayer(layerId: string, name: string): boolean {
+    const target = this.layers.find(layer => layer.id === layerId)
+    const trimmed = name.trim()
+    if (!target || target.locked || !trimmed || trimmed === target.name) return false
+    this.commit()
+    this.layers = this.layers.map(layer => (layer.id === layerId ? { ...layer, name: trimmed } : layer))
+    this.notifyListeners()
+    return true
+  }
+
   setLayerOpacity(layerId: string, opacity: number): void {
     const target = this.layers.find(layer => layer.id === layerId)
     if (!target || target.locked) return
@@ -410,6 +427,24 @@ export class LayerComposer {
     return { ...merged, buffer: cloneBuffer(merged.buffer) }
   }
 
+  /**
+   * Merge one layer with its neighbour: `direction: 'down'` merges with the
+   * layer below (zIndex −1), `'up'` with the layer above (zIndex +1). The
+   * merged layer keeps the explicit mergeLayers argument order (lower first)
+   * and the higher zIndex. At either end of the stack — or when the layer is
+   * missing/locked, or its neighbour is locked — this is a no-op returning
+   * null with no history entry.
+   */
+  mergeLayerWith(layerId: string, direction: 'down' | 'up'): ComposedLayer | null {
+    const index = this.layers.findIndex(layer => layer.id === layerId)
+    if (index === -1) return null
+    const neighbour = this.layers[index + (direction === 'up' ? 1 : -1)]
+    if (!neighbour) return null
+    const lower = direction === 'down' ? neighbour : this.layers[index]
+    const upper = direction === 'down' ? this.layers[index] : neighbour
+    return this.mergeLayers(lower.id, upper.id)
+  }
+
   lockLayer(layerId: string): void {
     if (!this.layers.some(layer => layer.id === layerId)) return
     this.commit()
@@ -462,6 +497,41 @@ export class LayerComposer {
     this.commit()
     const { grapheme, ...cellPatch } = patch
     layer.buffer[y][x] = { ...layer.buffer[y][x], ...cellPatch, ...(grapheme !== undefined ? { char: grapheme } : {}) }
+    this.notifyListeners()
+    return true
+  }
+
+  /**
+   * Flood-fill the connected region of cells equal to the seed cell on one
+   * unlocked layer with a patch (mirrors GridEditor.floodFill). Equality is
+   * on the full cell (char + fg + bg + flags), so a solid region fills as one
+   * undo step. Out-of-bounds seeds, locked/missing layers and no-op fills
+   * (patch already matches the seed) return false with no history entry.
+   */
+  floodFillLayer(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]>): boolean {
+    const layer = this.layers.find(entry => entry.id === layerId)
+    if (!layer || layer.locked || y < 0 || y >= layer.buffer.length || x < 0 || x >= (layer.buffer[y]?.length ?? 0)) {
+      return false
+    }
+    const seed = { ...layer.buffer[y][x] }
+    const same = (cell: GridBuffer[number][number]) =>
+      cell.char === seed.char && cell.fg === seed.fg && cell.bg === seed.bg &&
+      cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
+      cell.mosaic === seed.mosaic && cell.width === seed.width
+    if (same({ ...seed, ...patch })) return false
+    this.commit()
+    const stack: [number, number][] = [[x, y]]
+    const visited = new Set<string>()
+    while (stack.length > 0) {
+      const [cx, cy] = stack.pop()!
+      const key = `${cx},${cy}`
+      if (visited.has(key)) continue
+      visited.add(key)
+      if (cy < 0 || cy >= layer.buffer.length || cx < 0 || cx >= (layer.buffer[cy]?.length ?? 0)) continue
+      if (!same(layer.buffer[cy][cx])) continue
+      layer.buffer[cy][cx] = { ...layer.buffer[cy][cx], ...patch }
+      stack.push([cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1])
+    }
     this.notifyListeners()
     return true
   }
