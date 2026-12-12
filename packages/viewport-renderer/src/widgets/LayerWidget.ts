@@ -63,7 +63,11 @@ export class LayerWidget {
     makeButton('Paint', () => { this.tool = 'paint' })
     makeButton('Erase', () => { this.tool = 'erase' })
     makeButton('＋ Layer', () => {
-      const layer = store.layerComposer.createLayer({ name: `Layer ${store.layerComposer.list().length + 1}` })
+      const layer = store.layerComposer.createLayer({
+        name: `Layer ${store.layerComposer.list().length + 1}`,
+        cols: store.cols,
+        rows: store.rows,
+      })
       store.setSelectedLayerId(layer.id)
       this.refresh(store)
     })

@@ -93,6 +93,17 @@ describe("PixelEditor", () => {
     expect(e.buffer[0]).toBe(2);
   });
 
+  it("picks colours from the canvas without mutating", () => {
+    const e = new PixelEditor(createPixelBuffer(0, 4, 2), 4, 2);
+    e.paint(2, 1, 9);
+    expect(e.pick(2, 1)).toBe(9);
+    expect(e.pick(0, 0)).toBe(0);
+    expect(e.pick(-1, 0)).toBeNull();
+    expect(e.pick(4, 0)).toBeNull();
+    expect(e.pick(0, 2)).toBeNull();
+    expect(e.buffer[1 * 4 + 2]).toBe(9);
+  });
+
   it("clamps colour to the 32-colour palette", () => {
     const e = new PixelEditor();
     e.setColor(99);

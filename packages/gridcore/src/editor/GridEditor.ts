@@ -4,7 +4,7 @@ import {
   type BufferCell,
   type GridBuffer,
 } from '../buffer/cell'
-import { cropBuffer, overlayBuffer } from '../buffer/transform'
+import { cropBuffer, overlayBuffer, resizeBuffer } from '../buffer/transform'
 import { segmentGraphemes } from '../characters/grapheme'
 
 /** First grapheme cluster of a string ('' when empty) — ZWJ/modifier sequences stay intact. */
@@ -191,6 +191,57 @@ export class GridEditor {
   stamp(buffer: GridBuffer, x: number, y: number): void {
     this.commit()
     this.state = overlayBuffer(this.state, buffer, x, y)
+    this.notify()
+  }
+
+  /**
+   * Flood-fill the connected region of cells equal to the seed cell with a
+   * patch (mirrors PixelEditor.floodFill). Equality is on the full cell
+   * (char + fg + bg + flags), so a solid region fills as one transaction.
+   */
+  floodFill(x: number, y: number, patch: Partial<BufferCell>): void {
+    if (!this.inBounds(x, y)) return
+    const seed = { ...this.state[y][x] }
+    const same = (cell: BufferCell) =>
+      cell.char === seed.char && cell.fg === seed.fg && cell.bg === seed.bg &&
+      cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
+      cell.mosaic === seed.mosaic && cell.width === seed.width
+    if (same({ ...seed, ...patch })) return
+    this.commit()
+    const stack: [number, number][] = [[x, y]]
+    const visited = new Set<string>()
+    while (stack.length > 0) {
+      const [cx, cy] = stack.pop()!
+      const key = `${cx},${cy}`
+      if (visited.has(key)) continue
+      visited.add(key)
+      if (!this.inBounds(cx, cy)) continue
+      if (!same(this.state[cy][cx])) continue
+      this.state[cy][cx] = { ...this.state[cy][cx], ...patch }
+      stack.push([cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1])
+    }
+    this.notify()
+  }
+
+  /**
+   * Resize the document (one undoable transaction), preserving the
+   * overlapping region via resizeBuffer. Selection is clamped.
+   */
+  resize(cols: number, rows: number): void {
+    if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1) {
+      throw new Error('Grid dimensions must be positive integers')
+    }
+    if (cols === this.cols && rows === this.rows) return
+    this.commit()
+    this.state = resizeBuffer(this.state, cols, rows)
+    if (this.selection) {
+      this.selection = {
+        x: Math.min(this.selection.x, cols - 1),
+        y: Math.min(this.selection.y, rows - 1),
+        w: Math.max(1, Math.min(this.selection.w, cols - this.selection.x)),
+        h: Math.max(1, Math.min(this.selection.h, rows - this.selection.y)),
+      }
+    }
     this.notify()
   }
 

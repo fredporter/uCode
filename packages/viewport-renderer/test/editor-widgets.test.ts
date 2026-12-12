@@ -271,6 +271,60 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('picks colours with the Pixel pick tool', () => {
+    const store = new SurfaceStore()
+    store.pixelEditor.paint(2, 1, 9)
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    asFake(widget.getElement()).findByText('Pick')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 2, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 2, 1))
+    expect(store.pixelEditor.getColor()).toBe(9)
+    expect(store.pixelEditor.buffer[1 * 24 + 2]).toBe(9)
+    widget.destroy()
+  })
+
+  it('flood-fills a region with the Grid Fill tool', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    store.gridEditor.placeCharacter(1, 0, 'X')
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    asFake(widget.getElement()).findByText('Fill')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 0, 0))
+    expect(store.gridEditor.buffer[0][0].char).toBe('#')
+    expect(store.gridEditor.buffer[0][2].char).toBe('#')
+    expect(store.gridEditor.buffer[1][3].char).toBe('#')
+    expect(store.gridEditor.buffer[0][1].char).toBe('X')
+    widget.destroy()
+  })
+
+  it('pastes at the keyboard cursor, not the bottom-right corner', () => {
+    const store = new SurfaceStore({ cols: 5, rows: 3 })
+    store.gridEditor.placeCharacter(0, 0, 'A')
+    store.gridEditor.select(0, 0, 1, 1)
+    store.gridEditor.copy()
+    const widget = new GridWidget({ store, width: 600, height: 400 })
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowDown' })
+    asFake(widget.getElement()).findByText('Paste')?.click()
+    expect(store.gridEditor.buffer[1][2].char).toBe('A')
+    expect(store.gridEditor.buffer[2][4].char).toBe(' ')
+    widget.destroy()
+  })
+
+  it('creates new layers at the store dimensions', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2 })
+    const widget = new LayerWidget({ store, width: 600, height: 400 })
+    asFake(widget.getElement()).findByText('＋ Layer')?.click()
+    const layer = store.layerComposer.list()[0]
+    expect(layer.buffer.length).toBe(2)
+    expect(layer.buffer[0].length).toBe(4)
+    widget.destroy()
+  })
+
   it('saves and loads a project through TabHost without a working-file error', async () => {
     const source = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
     source.gridEditor.placeCharacter(1, 0, 'Z')

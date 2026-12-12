@@ -18,7 +18,7 @@ export class PixelWidget {
   private root: HTMLDivElement
   private viewport: CanvasViewport
   private frameLabel: HTMLSpanElement
-  private tool: 'paint' | 'erase' | 'fill' = 'paint'
+  private tool: 'paint' | 'erase' | 'fill' | 'pick' = 'paint'
   private dragging = false
   private playing = false
   private playTimer: ReturnType<typeof setInterval> | null = null
@@ -50,6 +50,7 @@ export class PixelWidget {
     makeButton('Paint', () => { this.tool = 'paint' })
     makeButton('Erase', () => { this.tool = 'erase' })
     makeButton('Fill', () => { this.tool = 'fill' })
+    makeButton('Pick', () => { this.tool = 'pick' })
     makeButton('Undo', () => store.pixelEditor.undo())
     makeButton('Redo', () => store.pixelEditor.redo())
     makeButton('Clear', () => store.pixelEditor.clear())
@@ -149,7 +150,10 @@ export class PixelWidget {
     const { x, y } = this.cursor
     if (this.tool === 'fill') store.pixelEditor.floodFill(x, y)
     else if (this.tool === 'erase') store.pixelEditor.erase(x, y)
-    else store.pixelEditor.paint(x, y)
+    else if (this.tool === 'pick') {
+      const picked = store.pixelEditor.pick(x, y)
+      if (picked !== null) store.pixelEditor.setColor(picked)
+    } else store.pixelEditor.paint(x, y)
   }
 
   /** Current keyboard cursor (clamped to the pixel buffer). */
@@ -164,14 +168,17 @@ export class PixelWidget {
       if (!cell) return
       if (this.tool === 'fill') store.pixelEditor.floodFill(cell.x, cell.y)
       else if (this.tool === 'erase') store.pixelEditor.erase(cell.x, cell.y)
-      else store.pixelEditor.paint(cell.x, cell.y)
+      else if (this.tool === 'pick') {
+        const picked = store.pixelEditor.pick(cell.x, cell.y)
+        if (picked !== null) store.pixelEditor.setColor(picked)
+      } else store.pixelEditor.paint(cell.x, cell.y)
     }
     canvas.addEventListener('pointerdown', (event) => {
       this.dragging = true
       store.pixelEditor.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       handle(event)
-      if (this.tool !== 'fill') {
+      if (this.tool !== 'fill' && this.tool !== 'pick') {
         // Keep the stroke open so the drag coalesces into one undo step;
         // it closes on pointerup/pointercancel below.
       } else {

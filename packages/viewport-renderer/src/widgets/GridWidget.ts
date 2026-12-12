@@ -61,7 +61,7 @@ export class GridWidget {
     makeButton('Select', () => { this.tool = 'select' })
     makeButton('Copy', () => store.gridEditor.copy())
     makeButton('Cut', () => store.gridEditor.cut())
-    makeButton('Paste', () => store.gridEditor.paste(store.gridEditor.cols - 1, store.gridEditor.rows - 1))
+    makeButton('Paste', () => store.gridEditor.paste(this.cursor.x, this.cursor.y))
     makeButton('Undo', () => store.gridEditor.undo())
     makeButton('Redo', () => store.gridEditor.redo())
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
@@ -162,7 +162,7 @@ export class GridWidget {
     const { x, y } = this.cursor
     const editor = store.gridEditor
     if (this.tool === 'erase') editor.clearCell(x, y)
-    else if (this.tool === 'fill') editor.fillRegion(x, y, 1, 1, { char: this.brush, fg: this.fg, bg: this.bg })
+    else if (this.tool === 'fill') editor.floodFill(x, y, { char: this.brush, fg: this.fg, bg: this.bg })
     else if (this.tool === 'select') editor.select(x, y, 1, 1)
     else if (this.tool === 'line') {
       if (this.lineStart) {
@@ -198,7 +198,7 @@ export class GridWidget {
       } else if (this.tool === 'erase') {
         store.gridEditor.clearCell(cell.x, cell.y)
       } else if (this.tool === 'fill') {
-        store.gridEditor.fillRegion(cell.x, cell.y, 1, 1, { char: this.brush, fg: this.fg, bg: this.bg })
+        store.gridEditor.floodFill(cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
       } else {
         store.gridEditor.placeCharacter(cell.x, cell.y, this.brush)
       }

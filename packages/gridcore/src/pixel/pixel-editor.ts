@@ -204,6 +204,12 @@ export class PixelEditor {
     this.notify();
   }
 
+  /** Read the colour at a pixel (pick tool); null outside the canvas. */
+  pick(x: number, y: number): PixelColor | null {
+    if (x < 0 || y < 0 || x >= this._width || y >= this._height) return null;
+    return this.data[y * this._width + x];
+  }
+
   erase(x: number, y: number): void {
     this.commit();
     setPixel(this.data, x, y, 0, this._width, this._height);
