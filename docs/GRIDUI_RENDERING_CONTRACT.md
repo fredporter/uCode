@@ -99,6 +99,7 @@ interface GridCell {
   blink?: boolean; // flash (teletext)
   mosaic?: boolean; // 2×3 mosaic block graphic
   dh?: "top" | "bottom"; // double-height half
+  width?: number; // per-cell render width in CSS px (variable char width)
 }
 type GridBuffer = GridCell[][];
 ```

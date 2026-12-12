@@ -15,6 +15,12 @@ changes_2026_12_10_display_sprint_crosswalk:
   - "Docs: README index row for GRIDCORE_DISPLAY_SPRINTS.md names the successor sequences"
   - "Docs-only round: no code change (packages/gridcore untouched); canonical attribute names blink/dh remain unchanged"
 
+changes_2026_12_12_display_sprint0_hardening:
+  - "Sprint 0 (Display, historical) verification: baseline audit clean at 9d412ea (convert 4/4 green before edits); GridCell/Cell JSDoc now pins the one attribute contract (char/fg/bg/bold/blink/dh/mosaic/width; canonical blink/dh, no doubleWidth field, lossy spatial fields coord/qrGrid/storage/pixels dropped/synthesized, Cell optionality normalized in cellToBuffer)"
+  - "Round-trip matrix (convert.test.ts 4->10): every shared attribute both directions incl. width/blink/dh top+bottom, non-zero layer, unset-attr normalization, sparse-grid default fill, empty 0x0; bufferToGrid now pads ragged rows to the longest row instead of truncating at row 0"
+  - "Docs: width added to the canonical GridCell snippet in GRIDUI_RENDERING_CONTRACT.md; GRIDCORE_DISPLAY_SPRINTS.md crosswalk row confirmed accurate, unchanged. Operators D1-D4 resolved per plan recommendation (canonical blink/dh/width, keep Cell optional, display-attr-only round-trip equality, Cell<->GridCell scope only); D5 board disposition is external to this repo"
+  - "Verification: convert.test.ts 10/10; gridcore 453 passed + tsc clean; root npm test exit 0 (453 gridcore + 47 viewport-renderer + 76 gridsmith + 14 uCode2 = 590); check_docs_drift OK; test_docs_drift 5 passed"
+
 changes_2026_12_11_sprint0_closeout:
   - "Sprint 0 closeout (subtask 1): pre-lattice spatial/gridcore docs bannered SUPERSEDED (2026-12-11) and added to the drift-guard HISTORICAL set; spatial event model confirmed active-as-candidate; docs/README.md labels/index completed (TERMINAL_BACKEND_UNIFICATION_PLAN was unindexed)"
   - "Sprint 0 closeout (subtasks 2-3): manual aligned — MODE 7 40x25 qualified as authentic compatibility view (modern reader 74x25 reading register), chapter 4 lattice/dot/register framing, chapter 5 capsule.yaml illustrative with canonical SOFTWARE_LIBRARY_CAPSULE_SPEC.md pointer; monolith pointer banner + targeted qualifiers; README + Delivery Sprint 11 wording: Minecraft datapacks are a Sprint 11 target fed by frozen uvox/2, in-repo uCode2/ is prototype/reference until Sprint 11. No LOCKED architecture body change, no code moves"
