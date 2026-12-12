@@ -13,7 +13,7 @@ export function createDisplayView() {
     <div class="view__panel">
       <div class="view__host" id="display-host"></div>
       <p class="view__keys">Terminal: one unified PTY — type shell commands, or <kbd>basic</kbd> / <kbd>bbcbasic</kbd> for BBC BASIC (<kbd>QUIT</kbd> returns). Local mode: <kbd>HELP</kbd>, <kbd>CEEFAX</kbd>,
-      <kbd>GRID SET 10 10 X</kbd>. Teletext: number keys 0-9, <kbd>ESC</kbd> back.</p>
+      <kbd>GRID SET 10 10 X</kbd>. Teletext: number keys 0-9, <kbd>ESC</kbd> back. Pixel/Grid/Layer canvases are keyboard-editable when focused: arrows move the cursor, <kbd>Enter</kbd> applies the tool, typing places a grapheme (Grid), <kbd>Delete</kbd> erases, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> undo/redo, <kbd>+</kbd>/<kbd>-</kbd> zoom. Save downloads <code>ucode-project.json</code>; Load opens a project file.</p>
     </div>`;
 
   const host = wrap.querySelector("#display-host");

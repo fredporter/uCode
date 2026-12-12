@@ -16,7 +16,7 @@ Read it first; it wins where this file is silent.
 
 - `packages/gridcore/` is the grid authority: the layer lattice (`src/layers/`), the
   dot/teletext primitives and the character catalogue. `layers/layer-grid.ts` owns the
-  pinned 80 × 75 sub-cell grid — do not redefine those numbers locally.
+  pinned 80 × 96 sub-cell grid — do not redefine those numbers locally.
 - `seeds/gridcore/` is the single home for seed assets; run
   `python3 scripts/check_seed_assets.py` if you add or move one.
 - Teletext art and the Rust engine live in `uCodePlus`, not here.

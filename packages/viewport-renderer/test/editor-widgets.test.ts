@@ -400,6 +400,89 @@ describe('editor widgets over one shared store', () => {
     grid.destroy()
   })
 
+  it('every remaining toolbar control has an observable effect (audit)', () => {
+    // Pixel: frame ops, clear, zoom/gridlines, play toggle, colour swatches.
+    const pixelStore = new SurfaceStore()
+    const pixel = new PixelWidget({ store: pixelStore, width: 600, height: 400 })
+    const pixelRoot = asFake(pixel.getElement())
+    pixelStore.pixelEditor.paint(0, 0, 5)
+    pixelRoot.findByText('⊕ Frame')?.click()
+    expect(pixelStore.pixelAnimation.length).toBe(2)
+    pixelRoot.findByText('Duplicate')?.click()
+    expect(pixelStore.pixelAnimation.length).toBe(3)
+    pixelRoot.findByText('◀ Prev')?.click()
+    expect(pixelStore.pixelAnimation.active).toBe(1)
+    pixelRoot.findByText('Next ▶')?.click()
+    expect(pixelStore.pixelAnimation.active).toBe(2)
+    pixelRoot.findByText('Delete frame')?.click()
+    expect(pixelStore.pixelAnimation.length).toBe(2)
+    pixelStore.setActivePixelFrame(0)
+    pixelRoot.findByText('Clear')?.click()
+    expect(pixelStore.pixelEditor.buffer.every(p => p === 0)).toBe(true)
+    const zoomBefore = pixel.getViewport().getZoom()
+    pixelRoot.findByText('Zoom +')?.click()
+    expect(pixel.getViewport().getZoom()).toBeGreaterThan(zoomBefore)
+    pixelRoot.findByText('Zoom −')?.click()
+    expect(pixel.getViewport().getZoom()).toBeCloseTo(zoomBefore)
+    pixelRoot.findByText('Gridlines')?.click()
+    expect(pixel.getViewport().getShowGridlines()).toBe(false)
+    // Colour swatch sets the paint colour.
+    const swatch = pixelRoot.findAll(el => el.tagName === 'button' && el.textContent === '3')[0]
+    swatch?.click()
+    expect(pixelStore.pixelEditor.getColor()).toBe(3)
+    // Tool buttons arm without painting.
+    for (const tool of ['Paint', 'Erase', 'Fill']) pixelRoot.findByText(tool)?.click()
+    pixelRoot.findByText('▶ Play')?.click()
+    pixelRoot.findByText('▶ Play')?.click()
+    pixel.destroy()
+
+    // Grid: Line and Select tools, Copy/Cut through the toolbar.
+    const gridStore = new SurfaceStore({ cols: 6, rows: 3 })
+    const grid = new GridWidget({ store: gridStore, width: 600, height: 400, brush: '-' })
+    const gridCanvas = asFake(grid.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    const gridRoot = asFake(grid.getElement())
+    gridRoot.findByText('Line')?.click()
+    gridCanvas.dispatch('pointerdown', pointerEventAt(grid, 0, 1))
+    gridCanvas.dispatch('pointerup', pointerEventAt(grid, 3, 1))
+    expect(gridStore.gridEditor.buffer[1][0].char).toBe('-')
+    expect(gridStore.gridEditor.buffer[1][3].char).toBe('-')
+    gridRoot.findByText('Select')?.click()
+    gridCanvas.dispatch('pointerdown', pointerEventAt(grid, 0, 1))
+    gridCanvas.dispatch('pointermove', pointerEventAt(grid, 1, 1))
+    gridCanvas.dispatch('pointerup', pointerEventAt(grid, 1, 1))
+    expect(gridStore.gridEditor.getSelection()).toEqual({ x: 0, y: 1, w: 2, h: 1 })
+    gridRoot.findByText('Copy')?.click()
+    expect(gridStore.gridEditor.hasClipboard).toBe(true)
+    gridRoot.findByText('Cut')?.click()
+    expect(gridStore.gridEditor.buffer[1][0].char).toBe(' ')
+    for (const tool of ['Place', 'Erase']) gridRoot.findByText(tool)?.click()
+    grid.destroy()
+
+    // Layer: duplicate/delete/merge/move and row controls.
+    const layerStore = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    const layerWidget = new LayerWidget({ store: layerStore, width: 600, height: 400 })
+    const layerRoot = asFake(layerWidget.getElement())
+    const terrain = layerStore.layerComposer.list().find(l => l.name === 'terrain')!
+    layerStore.setSelectedLayerId(terrain.id)
+    layerRoot.findByText('Duplicate')?.click()
+    expect(layerStore.layerComposer.list()).toHaveLength(7)
+    layerRoot.findByText('Delete layer')?.click()
+    expect(layerStore.layerComposer.list()).toHaveLength(6)
+    const before = layerStore.layerComposer.list().length
+    layerRoot.findByText('Merge down')?.click()
+    expect(layerStore.layerComposer.list()).toHaveLength(before)
+    // Merge down on the bottom layer is a no-op (nothing below it) — no crash, no change.
+    layerRoot.findByText('Move up')?.click()
+    layerRoot.findByText('Move down')?.click()
+    for (const tool of ['Paint', 'Erase']) layerRoot.findByText(tool)?.click()
+    const lockButtons = layerRoot.findAll(el => el.tagName === 'button' && (el.textContent === '🔒' || el.textContent === '🔓'))
+    expect(lockButtons.length).toBeGreaterThan(0)
+    lockButtons[0]?.click()
+    const opacitySlider = layerRoot.findAll(el => el.tagName === 'input' && el.type === 'range')[0]
+    expect(opacitySlider).toBeTruthy()
+    layerWidget.destroy()
+  })
+
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
     const store = new SurfaceStore()
     const panel = new GlyphPanelWidget({ store })

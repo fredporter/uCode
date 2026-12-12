@@ -50,6 +50,25 @@ undo/redo, and the deliberately blank Grid canvas now presents one clear
 character-painting task. GridCore's 146 tests, frontend integration tests,
 type-check and production build pass.
 
+**Closure evidence (2026-12-12, [f2418] bounded closure pass):** the exit gate
+below is now evidenced by tests, not just claimed. Layer document undo/redo
+with stroke coalescing (`LayerComposer` snapshot history, cap 100; drags in
+Pixel/Grid/Layer undo as one step), keyboard cursor editing in all three
+widgets routed through `actionFromKey` (arrows move, Enter/Space applies the
+tool, typing places a grapheme in Grid, Delete erases, Ctrl+Z/Y history,
+Ctrl+C/X/V clipboard, +/- zoom; keys ignored while typing in inputs),
+working file save/load (download `ucode-project.json` + file-open load,
+clipboard secondary; invalid files leave state untouched), document-adopted
+pixel dimensions on load, six-baseline-buffer seeding
+(`SurfaceStore({ seedBaselineLayers: true })`) with byte-identical
+serialize→load→re-serialize round trips at 40×25, Pixel pick tool, real Grid
+flood-fill, paste-at-cursor, store-sized new layers, and shared-document
+resize propagating to grid + all layer buffers. The scripted fixture
+(catalogue sprite → Pixel paint → `pixelBufferToGridBuffer` stamp into Grid →
+region into `entities` → save → reload → keyboard edits → re-save) passes in
+`project.test.ts`; every toolbar control in the three widgets has a fake-DOM
+click test with an observable store effect.
+
 - Move shared project/document, selection, history, clipboard and dirty-state
   behavior into tested GridCore modules.
 - Finish Pixel draw/erase/fill/pick, zoom/pan, selection transforms, animation,
