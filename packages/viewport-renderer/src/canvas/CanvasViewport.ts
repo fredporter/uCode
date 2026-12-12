@@ -3,6 +3,8 @@ import {
   calculateViewportLayout,
   charToPattern,
   clampViewportZoom,
+  mediaPrefersReducedMotion,
+  resolveMotionPolicy,
   getViewportCells,
   viewportPointToCell,
   zoomPanAtAnchor,
@@ -139,7 +141,24 @@ export class CanvasViewport extends ViewportWidget {
     this.canvas.remove()
   }
 
+  /** Resolved motion policy for this viewport (F5 safe-flash contract). */
+  motionPolicy() {
+    const media = typeof globalThis !== 'undefined'
+      ? (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia?.('(prefers-reduced-motion: reduce)')
+      : undefined
+    return resolveMotionPolicy(this.options.motionPreference ?? 'auto', mediaPrefersReducedMotion(() => media ?? null))
+  }
+
+  isReducedMotion(): boolean {
+    return this.motionPolicy().reducedMotion
+  }
+
   private ensureBlink(grid: Grid): void {
+    if (!this.motionPolicy().allowBlinkTimer) {
+      if (this.blinkTimer) { clearInterval(this.blinkTimer); this.blinkTimer = null }
+      this.blinkOn = true
+      return
+    }
     const hasFlash = Array.from(grid.cells.values()).some(cell => cell.blink)
     if (hasFlash && !this.blinkTimer) {
       this.blinkTimer = setInterval(() => {

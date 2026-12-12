@@ -1,7 +1,9 @@
 import {
   actionFromKey,
   bufferToGrid,
+  cursorAccessibleText,
   firstGrapheme,
+  liveStatusAttributes,
   type BlendMode,
   type SurfaceStore,
 } from '@udos/gridcore'
@@ -14,6 +16,7 @@ export interface LayerWidgetOptions {
   brush?: string
   fg?: number
   bg?: number
+  motionPreference?: 'auto' | 'reduced' | 'no-preference'
 }
 
 const BLEND_MODES: BlendMode[] = ['normal', 'multiply', 'screen', 'overlay']
@@ -113,6 +116,7 @@ export class LayerWidget {
     })
     toolbar.appendChild(sizeInput)
     this.statusEl = document.createElement('span')
+    const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     toolbar.appendChild(this.statusEl)
     this.listEl = document.createElement('div')
     this.listEl.style.display = 'flex'
@@ -122,6 +126,7 @@ export class LayerWidget {
     this.viewport = new CanvasViewport({
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
+      motionPreference: options.motionPreference,
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
@@ -157,7 +162,8 @@ export class LayerWidget {
         else if (action.action.direction === 'left') this.cursor.x -= amount
         else this.cursor.x += amount
         clampCursor()
-        canvas.setAttribute('aria-label', `Layer editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        canvas.setAttribute('aria-label', cursorAccessibleText('Layer', this.cursor.x, this.cursor.y))
+        this.statusEl.textContent = cursorAccessibleText('Layer', this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'activate') {
         this.applyToolAtCursor(store)
@@ -276,6 +282,12 @@ export class LayerWidget {
     row.appendChild(blend)
     return row
   }
+
+  /** True when this widget's viewport resolves reduced motion (F5). */
+  isReducedMotion(): boolean { return this.viewport.isReducedMotion() }
+
+  /** Current live-status text (F5). */
+  getStatusText(): string { return this.statusEl.textContent }
 
   refresh(store: SurfaceStore): void {
     const layers = store.layerComposer.list()

@@ -1,4 +1,4 @@
-import { actionFromKey, bufferToGrid, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
+import { actionFromKey, bufferToGrid, cursorAccessibleText, liveStatusAttributes, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
 
 export interface PixelWidgetOptions {
@@ -6,6 +6,7 @@ export interface PixelWidgetOptions {
   width: number
   height: number
   colour?: number
+  motionPreference?: 'auto' | 'reduced' | 'no-preference'
 }
 
 /**
@@ -18,6 +19,7 @@ export class PixelWidget {
   private root: HTMLDivElement
   private viewport: CanvasViewport
   private frameLabel: HTMLSpanElement
+  private statusEl: HTMLSpanElement
   private tool: 'paint' | 'erase' | 'fill' | 'pick' = 'paint'
   private dragging = false
   private playing = false
@@ -62,6 +64,9 @@ export class PixelWidget {
     makeButton('Delete frame', () => { store.pixelAnimation.delete(); this.refresh(store) })
     this.frameLabel = document.createElement('span')
     toolbar.appendChild(this.frameLabel)
+    this.statusEl = document.createElement('span')
+    const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
+    toolbar.appendChild(this.statusEl)
     makeButton('◀ Prev', () => { store.setActivePixelFrame(store.pixelAnimation.active - 1); this.refresh(store) })
     makeButton('Next ▶', () => { store.setActivePixelFrame(store.pixelAnimation.active + 1); this.refresh(store) })
     makeButton('▶ Play', () => this.togglePlay(store))
@@ -81,6 +86,7 @@ export class PixelWidget {
     this.viewport = new CanvasViewport({
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
+      motionPreference: options.motionPreference,
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
@@ -115,7 +121,8 @@ export class PixelWidget {
         else if (action.action.direction === 'left') this.cursor.x -= amount
         else this.cursor.x += amount
         clampCursor()
-        canvas.setAttribute('aria-label', `Pixel editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        canvas.setAttribute('aria-label', cursorAccessibleText('Pixel', this.cursor.x, this.cursor.y))
+        this.statusEl.textContent = cursorAccessibleText('Pixel', this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'activate') {
         this.applyToolAtCursor(store)
@@ -198,7 +205,15 @@ export class PixelWidget {
     }, { passive: false })
   }
 
+  /** True when this widget's viewport resolves reduced motion (F5). */
+  isReducedMotion(): boolean { return this.viewport.isReducedMotion() }
+
+  /** Current live-status text (F5). */
+  getStatusText(): string { return this.statusEl.textContent }
+
   private togglePlay(store: SurfaceStore): void {
+    // Reduced motion: playback is a no-op (safe-flash / still-frame policy).
+    if (this.viewport.isReducedMotion()) { this.statusEl.textContent = 'Pixel playback paused (reduced motion).'; return }
     if (this.playing) {
       this.playing = false
       if (this.playTimer) clearInterval(this.playTimer)

@@ -1,4 +1,4 @@
-import { actionFromKey, bufferToGrid, firstGrapheme, segmentGraphemes, type SurfaceStore } from '@udos/gridcore'
+import { actionFromKey, bufferToGrid, cursorAccessibleText, firstGrapheme, liveStatusAttributes, segmentGraphemes, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
 
 export interface GridWidgetOptions {
@@ -9,6 +9,7 @@ export interface GridWidgetOptions {
   brush?: string
   fg?: number
   bg?: number
+  motionPreference?: 'auto' | 'reduced' | 'no-preference'
 }
 
 /**
@@ -31,6 +32,7 @@ export class GridWidget {
   private cursor = { x: 0, y: 0 }
   private canvasEl: HTMLCanvasElement | null = null
   private keydownHandler: ((event: KeyboardEvent) => void) | null = null
+  private statusEl: HTMLSpanElement
   private textInputRef: HTMLInputElement | null = null
   private sizeInputRef: HTMLInputElement | null = null
 
@@ -90,9 +92,13 @@ export class GridWidget {
     })
     this.textInputRef = textInput
     toolbar.appendChild(textInput)
+    this.statusEl = document.createElement('span')
+    const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
+    toolbar.appendChild(this.statusEl)
     this.viewport = new CanvasViewport({
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
+      motionPreference: options.motionPreference,
     })
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
@@ -128,7 +134,8 @@ export class GridWidget {
         else if (action.action.direction === 'left') this.cursor.x -= amount
         else this.cursor.x += amount
         clampCursor()
-        canvas.setAttribute('aria-label', `Grid editor canvas. Cursor at ${this.cursor.x},${this.cursor.y}.`)
+        canvas.setAttribute('aria-label', cursorAccessibleText('Grid', this.cursor.x, this.cursor.y))
+        this.statusEl.textContent = cursorAccessibleText('Grid', this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'activate') {
         this.applyToolAtCursor(store)
@@ -256,6 +263,12 @@ export class GridWidget {
       )
     }, { passive: false })
   }
+
+  /** True when this widget's viewport resolves reduced motion (F5). */
+  isReducedMotion(): boolean { return this.viewport.isReducedMotion() }
+
+  /** Current live-status text (F5). */
+  getStatusText(): string { return this.statusEl.textContent }
 
   refresh(store: SurfaceStore): void {
     this.viewport.render(bufferToGrid(store.gridEditor.buffer))

@@ -1,6 +1,7 @@
 import {
   buildCharacterCatalogue,
   glyphCollection,
+  liveStatusAttributes,
   searchCharacterCatalogue,
   type CharacterCatalogueCategory,
   type CharacterCatalogueEntry,
@@ -55,6 +56,7 @@ export class GlyphPanelWidget {
     })
     header.appendChild(search)
     this.statusEl = document.createElement('span')
+    const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     header.appendChild(this.statusEl)
     this.root.appendChild(header)
     const chips = document.createElement('div')

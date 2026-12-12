@@ -10,7 +10,9 @@ import {
   type AfterHoursEdition,
   createTeletextReaderState,
   isTeletextPage,
+  liveStatusAttributes,
   resolveTeletextEntry,
+  teletextPageStatusText,
   type TeletextPage,
   type TeletextProfile,
   type TeletextReaderState,
@@ -49,6 +51,7 @@ export class TeletextWidget extends ViewportWidget {
   /** Shared reader state: the validity/min/max rules for keypad entry. */
   private readerState: TeletextReaderState = createTeletextReaderState()
   private onNavigateBack?: () => void
+  private statusEl: HTMLSpanElement | null = null
 
   constructor(options: TeletextWidgetOptions) {
     super({
@@ -109,10 +112,28 @@ export class TeletextWidget extends ViewportWidget {
     })
   }
 
+  /** Attach a polite live status region for page-navigation outcomes (F5). */
+  attachStatus(container: HTMLElement): HTMLSpanElement {
+    if (!this.statusEl) {
+      this.statusEl = document.createElement('span')
+      const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
+      container.appendChild(this.statusEl)
+    }
+    return this.statusEl
+  }
+
+  getStatusText(): string { return this.statusEl?.textContent ?? '' }
+
+  isReducedMotion(): boolean {
+    const v = this.viewport as unknown as { isReducedMotion?: () => boolean }
+    return v.isReducedMotion?.() ?? false
+  }
+
   /** Navigate to a specific page number */
   async navigateToPage(pageNumber: number): Promise<void> {
     this.numberBuffer = ''
     await this.surface.navigateTo(pageNumber)
+    if (this.statusEl) this.statusEl.textContent = teletextPageStatusText(pageNumber, 'ready')
   }
 
   /**

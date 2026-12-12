@@ -1,5 +1,6 @@
 import type { Cell, Grid } from '@udos/gridcore'
 import {
+  liveStatusAttributes,
   TerminalSurface,
   RuntimeBridge,
   TerminalTransport,
@@ -139,7 +140,7 @@ export class TerminalWidget extends ViewportWidget {
     const remote = this.isRemote()
     if (this.statusEl) {
       this.statusEl.textContent = remote ? `Terminal: ${state}` : 'Terminal: local'
-      this.statusEl.setAttribute('aria-live', 'polite')
+      const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     }
     const setDisabled = (name: string, disabled: boolean) => {
       const btn = this.buttons.get(name)
@@ -158,7 +159,7 @@ export class TerminalWidget extends ViewportWidget {
     const bar = document.createElement('div')
     this.statusEl = document.createElement('span')
     this.statusEl.textContent = 'Terminal: local'
-    this.statusEl.setAttribute('aria-live', 'polite')
+    const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     bar.appendChild(this.statusEl)
     const mk = (label: string, action: () => void) => {
       const btn = document.createElement('button')

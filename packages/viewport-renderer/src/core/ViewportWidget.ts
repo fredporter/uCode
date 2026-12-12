@@ -9,6 +9,12 @@ export interface CanvasViewportOptions {
   palette: 'usx' | 'c64' | 'teletext' | 'nes'
   font: 'petme64' | 'teletext50' | 'press-start-2p' | 'custom'
   flashInterval?: number
+  /**
+   * Motion preference (F5): `reduced` stills blink/flash timers and animation
+   * playback; `no-preference` always allows them. Default `auto` follows the
+   * host `prefers-reduced-motion` media query when one is available.
+   */
+  motionPreference?: 'auto' | 'reduced' | 'no-preference'
   /** Show cell gridlines (editor surfaces; rendering-only, buffer untouched). */
   showGridlines?: boolean
   crtEffects?: {
