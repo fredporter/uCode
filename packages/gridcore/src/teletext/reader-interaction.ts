@@ -29,6 +29,12 @@ export interface TeletextReaderRegionOptions {
    * not page links (a header that names a page must not navigate away).
    */
   linkStartLine?: number;
+  /**
+   * The first page-row the content renders on (default 6: the reader
+   * renderer's title/masthead block). Hosts whose surface renders content
+   * from a different row pass theirs so a region covers the row it labels.
+   */
+  linkStartRow?: number;
   /** Extra semantic controls below the body (subpage, back, retry…). */
   controls?: readonly { id: string; label: string; action: GridRegion["action"] }[];
 }
@@ -55,7 +61,7 @@ export function teletextReaderRegions(
     const page = Number(match[1]);
     regions.push({
       id: `teletext-page-${page}-${index}`,
-      bounds: readingCellRect(0, 6 + index, cols),
+      bounds: readingCellRect(0, (options.linkStartRow ?? 6) + index, cols),
       action: { type: "page", page },
       label: line.trim(),
       role: "link",
@@ -76,15 +82,25 @@ export function teletextReaderRegions(
     });
   });
 
-  (options.controls ?? []).forEach((control, index) => {
-    regions.push({
-      id: `teletext-control-${control.id}`,
-      bounds: readingCellRect(0, Math.max(0, rows - 3), cols),
-      action: control.action,
-      label: control.label,
-      role: "button",
-      focusOrder: 200 + index,
+  // Controls sit on the row above FASTEXT (rows-3), tiled across the page
+  // width with the same remainder-aware segments as FASTEXT so each control
+  // owns a distinct rect a pointer can actually hit. (Previously every
+  // control shared the identical full-width bounds, so hit-testing could
+  // only ever return the first.)
+  const controls = options.controls ?? [];
+  if (controls.length > 0) {
+    const segments = fasttextSegments(cols, controls.length);
+    controls.forEach((control, index) => {
+      const segment = segments[index];
+      regions.push({
+        id: `teletext-control-${control.id}`,
+        bounds: readingCellRect(segment.start, Math.max(0, rows - 3), segment.width),
+        action: control.action,
+        label: control.label,
+        role: "button",
+        focusOrder: 200 + index,
+      });
     });
-  });
+  }
   return regions;
 }

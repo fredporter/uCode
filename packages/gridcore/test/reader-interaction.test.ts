@@ -97,6 +97,33 @@ describe("modern Teletext semantic regions", () => {
     expect(resolveTeletextEntry(state, null)).toBe(state);
   });
 
+  it("F1: extra controls get distinct, individually hittable rects", () => {
+    const regions = teletextReaderRegions([], 74, 25, [], {
+      controls: [
+        { id: "subpage", label: "Next subpage", action: { type: "subpage", delta: 1 } },
+        { id: "retry", label: "Retry", action: { type: "tool", tool: "retry" } },
+      ],
+    });
+    expect(regions.map((region) => region.bounds)).toEqual([
+      readingCellRect(0, 22, 37),
+      readingCellRect(37, 22, 37),
+    ]);
+    // A point in the second half resolves to the second control, not the first.
+    expect(
+      actionFromPoint(regions, regions[1].bounds.x + 1, regions[1].bounds.y + 1, "pointer")?.action,
+    ).toEqual({ type: "tool", tool: "retry" });
+    expect(
+      actionFromPoint(regions, regions[0].bounds.x + 1, regions[0].bounds.y + 1, "pointer")?.action,
+    ).toEqual({ type: "subpage", delta: 1 });
+  });
+
+  it("F1: linkStartRow places page links on the host's content rows", () => {
+    const regions = teletextReaderRegions(["NEWS ........ 101"], 40, 25, [], {
+      linkStartRow: 2,
+    });
+    expect(regions[0].bounds).toEqual(readingCellRect(0, 2, 40));
+  });
+
   it("activates the same page action from a touch hit", () => {
     const regions = teletextReaderRegions(
       ["  200  Documentation"],
