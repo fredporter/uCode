@@ -184,6 +184,37 @@ engine-bound round, so no Sprint 2 claim is made for them here.
 - Maintain authentic 40x25 MODE 7 as a runtime compatibility view.
 - Add editorial-quality golden pages.
 
+**Implementation checkpoint (2026-12-12, S3-1–S3-5):** the in-repo reader core
+is complete at the 74x25 reading register —
+
+- **S3-1 geometry default:** `reading` (74×25) is the sanctioned default
+  profile; `wide` (80×25, After Hours) and `classic` (40×25 MODE 7) remain
+  runtime views. `DEFAULT_TELETEXT_COLS` now derives from the reading
+  profile. The one pinned geometry that must not move — the layer lattice's
+  classic page measure (`PAGE_CELLS`, 40×25) — now derives from
+  `teletextGeometry('classic')` instead of the default constant, so the
+  reader default never redefines the 80×96 canvas.
+- **S3-2 actions:** one `dispatchTeletextAction` machine resolves page,
+  FASTEXT, subpage, back, and keypad-input actions from mouse, touch, pen,
+  keyboard, and keypad alike; FASTEXT lattice regions share the renderer's
+  remainder-aware tiling (74 cols = 19/19/18/18), and the viewport widget's
+  timed entry resolves through the same validity rules instead of a local
+  copy.
+- **S3-3 graphics:** reusable masthead slots (the write half of the After
+  Hours slots), page templates, and midpoint ellipse/circle drawing join
+  the existing paint/line/rectangle/fill/stamp/image-to-mosaic tools.
+- **S3-4 host:** `TeletextWidget` defaults to the reading profile (explicit
+  `profile: 'classic'` keeps the MODE 7 view; an After Hours edition still
+  opens at 80 columns).
+- **S3-5 goldens:** pages 101/102/103/104/199/888 render deterministically
+  at 74×25 with full-width FASTEXT tiling, verified by
+  `test/reader-golden.test.ts`; the classic view stays golden at 40×25.
+
+Remaining for Sprint 3 close (uCore host side, tracked outside this repo):
+the Vue surface adopting the extracted builders/state, the on-canvas
+keypad, and browser goldens at desktop/touch breakpoints. No Sprint 3 claim
+is made for those here.
+
 ## Sprint 4 — Lattice-first GridCore and `uvox/2`
 
 **Goal:** Make all render and interchange models derive from the lattice.
