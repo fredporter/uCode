@@ -5,7 +5,7 @@ import { EMOJI_ATLAS } from '../seeds/emoji-atlas'
 import { ICON_ATLAS } from '../seeds/icon-atlas'
 import { CURATED_BOBS, CURATED_SPRITES, curatedBobFrames, curatedSpriteBitmap } from '../seeds/curated-packs'
 import { toGrapheme } from './grapheme'
-import type { CharacterAssetKind, GlyphRef } from './types'
+import type { CharacterAssetKind, GlyphRef, MosaicPattern } from './types'
 
 export type CharacterCatalogueCategory = CharacterAssetKind | 'all'
 export type CharacterRegister = 'square' | 'reading'
@@ -22,7 +22,7 @@ export interface CharacterCatalogueEntry extends GlyphRef {
   /** Additive v1 field: reviewed deterministic artwork (badge 'curated'), not a platform reference. */
   curated?: boolean
   /** Additive v1 field: Teletext mosaic pattern (0-63) + separated flag; preserved through handoff. */
-  mosaic?: { bits: number; separated: boolean }
+  mosaic?: MosaicPattern
   /** Additive v1 field: per-frame durations for BOB entries (ms), parallel to `frames`. */
   frameDurationMs?: number[]
   bitmap?: {
@@ -257,7 +257,7 @@ export function characterToPixels(entry: CharacterCatalogueEntry): CharacterPixe
 }
 
 /** Teletext mosaic pattern for an entry, when it carries one (bits + separated flag). */
-export function characterToMosaic(entry: CharacterCatalogueEntry): { bits: number; separated: boolean } | null {
+export function characterToMosaic(entry: CharacterCatalogueEntry): MosaicPattern | null {
   if (entry.mosaic) return { bits: entry.mosaic.bits, separated: entry.mosaic.separated }
   return entry.kind === 'teletext-mosaic' ? { bits: 0, separated: false } : null
 }

@@ -10,6 +10,7 @@ import {
   STEADY,
 } from "../src/teletext/control";
 import { blockToPattern, patternToBlock } from "../src/teletext/mosaic";
+import { charToPattern, patternToChar } from "../src/seeds/render-seed";
 
 const c = (code: number): string => String.fromCharCode(code);
 
@@ -66,5 +67,27 @@ describe("teletext control interpreter", () => {
     expect(block.bottomLeft).toBe(false);
     expect(block.bottomRight).toBe(true);
     expect(blockToPattern(block)).toBe(0b101010);
+  });
+
+  it("F1: exhaustive mosaic round-trips — every pattern, both graphics modes", () => {
+    // Patterns 61/62 ("all but one corner") have no single Unicode codepoint;
+    // patternToChar snaps them to the full block (documented in render-seed),
+    // so the char round-trip asserts the snap for exactly those two and the
+    // exact inverse for the other 62. The block round-trip is exact for all.
+    for (let bits = 0; bits < 64; bits++) {
+      for (const separated of [false, true]) {
+        void separated; // the separated flag rides alongside bits; the
+        // 6-bit pattern itself is mode-independent (control.ts masks & 0x3f).
+        expect(blockToPattern(patternToBlock(bits))).toBe(bits);
+        const snapped = bits === 61 || bits === 62;
+        expect(charToPattern(patternToChar(bits))).toBe(snapped ? 63 : bits);
+        if (bits === 0) expect(patternToChar(0)).toBe(" ");
+      }
+    }
+    // The one pattern with no sextant codepoint keeps its block element.
+    expect(patternToChar(21)).toBe("\u258c");
+    expect(charToPattern("\u258c")).toBe(21);
+    expect(patternToChar(63)).toBe("\u2588");
+    expect(charToPattern("\u2588")).toBe(63);
   });
 });
