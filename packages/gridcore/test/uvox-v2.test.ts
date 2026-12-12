@@ -75,7 +75,7 @@ describe('uvox/1.0 → uvox/2 migration', () => {
     expect(v2.layerMaps).toHaveLength(2) // Two layers in v1
 
     // Layer 0 cells
-    const layer0 = v2.layerMaps.find(lm => lm.id === 'terrain') ?? v2.layerMaps[0]
+    const layer0 = v2.layerMaps.find(lm => lm.id === 'layer-0') ?? v2.layerMaps[0]
     expect(layer0.cells).toHaveLength(2)
     expect(layer0.cells[0].col).toBe(0)
     expect(layer0.cells[0].row).toBe(0)

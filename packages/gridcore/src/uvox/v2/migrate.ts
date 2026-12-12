@@ -1,7 +1,12 @@
 /**
- * uvox/1.0 → uvox/2 Migration.
+ * uvox/1.0 → uvox/2 migration (Sprint 4, S4-4).
  *
- * Converts the simple cell export (uvox/1.0) to the full uvox/2 manifest.
+ * `uvox/1.0` is a compatibility format (architecture non-regression: it is
+ * not a frozen lossless handoff). The migration is explicit and lossless for
+ * what v1 holds: cells keep their layer-derived id (`${prefix}-${layer}`),
+ * char, fg/bg, and their sextant pattern via the shared `charToPattern`
+ * table; the gridId becomes the source-map identity. Nothing is invented
+ * beyond the derived ids, which are recorded in the provenance.
  */
 
 import type {
@@ -9,17 +14,16 @@ import type {
   UvoxGeography,
   UvoxProvenance,
   UvoxLayerMap,
-  UvoxLayerMapCell,
+  UvoxSourceMap,
   UvoxTeletextPage,
-  UvoxFastTextLink,
-  UvoxInteractionRegion,
-  UvoxGridAction,
-  UvoxBehaviorRef,
 } from './types'
+import { UVOX_V2_FORMAT, UVOX_V2_SPEC_VERSION } from './types'
+import { uvoxLattice } from './exporter'
 import { LAYER_GRID } from '../../layers/layer-grid'
 import { WORLD_LEVEL_STEP, FIRST_SURFACE_LEVEL } from '../../world/levels'
+import { charToPattern } from '../../seeds/render-seed'
 
-// uvox/1.0 types (from agents/gridsmith/src/tools/uvox.ts)
+// uvox/1.0 types (compatibility reader; see spec §8).
 export interface UvoxV1Manifest {
   format: 'uvox/1.0'
   gridId: string
@@ -40,91 +44,85 @@ export interface UvoxV1Cell {
 }
 
 export interface UvoxV1ToV2Options {
-  /** Source uCode 1 version. */
   sourceVersion: string
-  /** uCode 1 commit hash. */
   ucode1Commit?: string
-  /** GridCore version. */
   gridcoreVersion?: string
-  /** Layer map ID to assign cells to. */
-  layerMapId?: string
-  /** Layer map name. */
-  layerMapName?: string
-  /** Default palette colour for the layer. */
+  /** Prefix for derived layer ids; layer `n` becomes `${prefix}-${n}`. */
+  layerIdPrefix?: string
   layerColour?: number
-  /** Projection (from layer map). */
   projection?: string
-  /** Geographic bounds. */
   bounds?: { latMin: number; latMax: number; lonMin: number; lonMax: number }
-  /** Source checksums. */
   sourceChecksums?: Record<string, string>
-}
-
-/** Default options for migration. */
-const DEFAULT_OPTIONS: Partial<UvoxV1ToV2Options> = {
-  layerMapId: 'terrain',
-  layerMapName: 'Terrain',
-  layerColour: 2,
-  projection: 'equirectangular',
-  bounds: { latMin: -90, latMax: 90, lonMin: -180, lonMax: 180 },
+  /** Pin the export id/timestamp (tests, reproducible migrations). */
+  exportId?: string
+  createdAt?: string
 }
 
 /**
- * Migrate uvox/1.0 manifest to uvox/2.
+ * Migrate a `uvox/1.0` manifest to `uvox/2`. Deterministic: identical input
+ * and options yield identical fields apart from `exportId`/`createdAt`.
  */
 export function migrateUvoxV1ToV2(
   v1Manifest: UvoxV1Manifest,
-  options: UvoxV1ToV2Options
+  options: UvoxV1ToV2Options,
 ): UvoxV2Manifest {
-  const opts = { ...DEFAULT_OPTIONS, ...options }
+  const layerIdPrefix = options.layerIdPrefix ?? 'layer'
+  const layerColour = options.layerColour ?? 2
+  const projection = options.projection ?? 'equirectangular'
+  const bounds = options.bounds ?? { latMin: -90, latMax: 90, lonMin: -180, lonMax: 180 }
 
   const geography: UvoxGeography = {
-    projection: opts.projection!,
-    bounds: opts.bounds!,
+    projection,
+    bounds: { ...bounds },
     layerGrid: { cols: LAYER_GRID.cols, rows: LAYER_GRID.rows },
     worldLevelStep: WORLD_LEVEL_STEP,
     firstSurfaceLevel: FIRST_SURFACE_LEVEL,
   }
 
-  const provenance: UvoxProvenance = {
-    exportedBy: '@udos/gridcore (migrated from uvox/1.0)',
-    ucode1Commit: options.ucode1Commit,
-    gridcoreVersion: options.gridcoreVersion,
-    sourceChecksums: options.sourceChecksums,
-  }
-
-  // Group v1 cells by layer
+  // Group v1 cells by layer, preserving first-seen order.
   const cellsByLayer = new Map<number, UvoxV1Cell[]>()
   for (const cell of v1Manifest.cells) {
-    const layerCells = cellsByLayer.get(cell.layer) ?? []
-    layerCells.push(cell)
-    cellsByLayer.set(cell.layer, layerCells)
+    const bucket = cellsByLayer.get(cell.layer) ?? []
+    bucket.push(cell)
+    cellsByLayer.set(cell.layer, bucket)
   }
 
-  // Convert to uvox/2 layer maps (one per layer)
   const layerMaps: UvoxLayerMap[] = []
   for (const [layerIndex, cells] of cellsByLayer) {
-    const layerId = opts.layerMapId ?? `layer-${layerIndex}`
-    const layerMap: UvoxLayerMap = {
-      id: layerId,
-      name: opts.layerMapName ?? `Layer ${layerIndex}`,
-      colour: opts.layerColour ?? 2,
+    layerMaps.push({
+      sourceMapId: v1Manifest.gridId,
+      id: `${layerIdPrefix}-${layerIndex}`,
+      name: `${layerIdPrefix} ${layerIndex}`,
+      colour: layerColour,
+      register: 'reading',
       visible: true,
       opacity: 1,
       blendMode: 'normal',
-      cells: cells.map(cell => ({
-        col: cell.x,
-        row: cell.y,
-        pattern: charToPattern(cell.char),
-        char: cell.char !== ' ' ? cell.char : undefined,
-        fg: cell.fg,
-        bg: cell.bg,
-      })),
-    }
-    layerMaps.push(layerMap)
+      // Sort by (row, col) so the output order is input-order independent.
+      cells: cells
+        .map(cell => ({
+          col: cell.x,
+          row: cell.y,
+          pattern: charToPattern(cell.char),
+          ...(cell.char !== ' ' ? { char: cell.char } : {}),
+          fg: cell.fg,
+          bg: cell.bg,
+        }))
+        .sort((a, b) => a.row - b.row || a.col - b.col),
+    })
   }
 
-  // Create a default Teletext page from metadata (stub)
+  const sourceMap: UvoxSourceMap = {
+    id: v1Manifest.gridId,
+    name: v1Manifest.gridId,
+    format: 'uvox/1.0 (migrated)',
+    projection,
+    bounds: { ...bounds },
+    cols: v1Manifest.cols,
+    rows: v1Manifest.rows,
+    layers: layerMaps,
+  }
+
   const teletextPages: UvoxTeletextPage[] = [{
     page: 100,
     title: `uCode Export: ${v1Manifest.gridId}`,
@@ -132,10 +130,10 @@ export function migrateUvoxV1ToV2(
     header: `uCode Export ${v1Manifest.gridId}`,
     content: [
       `Grid: ${v1Manifest.gridId}`,
-      `Size: ${v1Manifest.cols}×${v1Manifest.rows}`,
+      `Size: ${v1Manifest.cols}x${v1Manifest.rows}`,
       `Cells: ${v1Manifest.cells.length}`,
       `Layers: ${layerMaps.length}`,
-      `Migrated from uvox/1.0`,
+      'Migrated from uvox/1.0',
     ],
     fasttext: [
       { color: 'red', label: 'Main', page: 100 },
@@ -143,35 +141,38 @@ export function migrateUvoxV1ToV2(
     ],
   }]
 
-  // No interaction regions or behavior refs in v1
-  const interactionRegions: UvoxInteractionRegion[] = []
-  const behaviorRefs: UvoxBehaviorRef[] = []
+  const provenance: UvoxProvenance = {
+    exportedBy: '@udos/gridcore (migrated from uvox/1.0)',
+    ...(options.ucode1Commit !== undefined ? { ucode1Commit: options.ucode1Commit } : {}),
+    ...(options.gridcoreVersion !== undefined ? { gridcoreVersion: options.gridcoreVersion } : {}),
+    ...(options.sourceChecksums !== undefined ? { sourceChecksums: options.sourceChecksums } : {}),
+    migratedFrom: 'uvox/1.0',
+  }
 
   return {
-    format: 'uvox/2',
-    exportId: `migrated-${v1Manifest.gridId}-${Date.now()}`,
-    createdAt: new Date().toISOString(),
+    format: UVOX_V2_FORMAT,
+    specVersion: UVOX_V2_SPEC_VERSION,
+    exportId: options.exportId ?? `migrated-${v1Manifest.gridId}`,
+    createdAt: options.createdAt ?? new Date().toISOString(),
     sourceVersion: options.sourceVersion,
+    lattice: uvoxLattice(),
     geography,
     provenance,
+    sourceMaps: [sourceMap],
     layerMaps,
+    gridLayers: [],
     sprites: [],
     bobs: [],
+    bobPlacements: [],
     teletextPages,
-    interactionRegions,
-    behaviorRefs,
+    interactionRegions: [],
+    behaviorRefs: [],
+    stateRefs: [],
+    assets: [],
   }
 }
 
-/** Convert character to 6-bit sextant pattern (simplified). */
-function charToPattern(char: string): number {
-  if (!char || char === ' ') return 0
-  // Simple mapping: non-space chars get a basic pattern
-  // Real implementation would use the actual mosaic pattern
-  return 63 // Full cell for any visible char
-}
-
-/** Validate uvox/1.0 manifest structure. */
+/** Validate `uvox/1.0` manifest structure. */
 export function isUvoxV1Manifest(value: unknown): value is UvoxV1Manifest {
   if (!value || typeof value !== 'object') return false
   const m = value as Record<string, unknown>
@@ -183,7 +184,7 @@ export function isUvoxV1Manifest(value: unknown): value is UvoxV1Manifest {
     Array.isArray(m.cells)
 }
 
-/** Parse uvox/1.0 JSON string. */
+/** Parse `uvox/1.0` JSON string, or null when it is not one. */
 export function parseUvoxV1(json: string): UvoxV1Manifest | null {
   try {
     const parsed = JSON.parse(json)
