@@ -101,6 +101,17 @@ export class LayerWidget {
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
+    const sizeInput = document.createElement('input')
+    sizeInput.placeholder = 'Cols×Rows e.g. 10x5'
+    sizeInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      event.stopPropagation()
+      const match = sizeInput.value.trim().match(/^(\d+)\s*[×x]\s*(\d+)$/)
+      if (!match) { sizeInput.value = ''; return }
+      store.resize(Number(match[1]), Number(match[2]))
+      sizeInput.value = ''
+    })
+    toolbar.appendChild(sizeInput)
     this.statusEl = document.createElement('span')
     toolbar.appendChild(this.statusEl)
     this.listEl = document.createElement('div')

@@ -32,6 +32,7 @@ export class GridWidget {
   private canvasEl: HTMLCanvasElement | null = null
   private keydownHandler: ((event: KeyboardEvent) => void) | null = null
   private textInputRef: HTMLInputElement | null = null
+  private sizeInputRef: HTMLInputElement | null = null
 
   constructor(options: GridWidgetOptions) {
     const { store, width, height } = options
@@ -67,6 +68,18 @@ export class GridWidget {
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
+    const sizeInput = document.createElement('input')
+    this.sizeInputRef = sizeInput
+    sizeInput.placeholder = 'Cols×Rows e.g. 10x5'
+    sizeInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      event.stopPropagation()
+      const match = sizeInput.value.trim().match(/^(\d+)\s*[×x]\s*(\d+)$/)
+      if (!match) { sizeInput.value = ''; return }
+      store.resize(Number(match[1]), Number(match[2]))
+      sizeInput.value = ''
+    })
+    toolbar.appendChild(sizeInput)
     const textInput = document.createElement('input')
     textInput.placeholder = 'Type text, Enter places at cursor'
     textInput.addEventListener('keydown', (event) => {
@@ -97,9 +110,9 @@ export class GridWidget {
   private wireKeyboard(store: SurfaceStore, canvas: HTMLCanvasElement): void {
     this.keydownHandler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
+      if (target === this.textInputRef || target === this.sizeInputRef) return
       const tag = target?.tagName ?? ''
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-      if (target === this.textInputRef) return
       const action = actionFromKey(event)
       if (!action) return
       const editor = store.gridEditor

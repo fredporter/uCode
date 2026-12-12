@@ -108,6 +108,34 @@ describe('SurfaceStore', () => {
     expect(s.getSelectedLayerId()).toBe(layerId)
   })
 
+  it('resizes grid and every layer buffer together, preserving overlap', () => {
+    const s = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    s.gridEditor.placeCharacter(0, 0, 'A')
+    s.gridEditor.placeCharacter(3, 1, 'B')
+    const terrain = s.layerComposer.list().find(l => l.name === 'terrain')!
+    s.layerComposer.setLayerCell(terrain.id, 2, 1, { char: 'T' })
+    s.resize(2, 1)
+    expect(s.cols).toBe(2)
+    expect(s.rows).toBe(1)
+    expect(s.gridEditor.cols).toBe(2)
+    expect(s.gridEditor.rows).toBe(1)
+    expect(s.gridEditor.buffer[0][0].char).toBe('A')
+    for (const layer of s.layerComposer.list()) {
+      expect(layer.buffer.length).toBe(1)
+      expect(layer.buffer[0].length).toBe(2)
+    }
+    // Untouched layers survive at the new size; save/reload still works.
+    const restored = new SurfaceStore()
+    restored.loadProject(JSON.parse(JSON.stringify(s.serializeProject())))
+    expect(restored.cols).toBe(2)
+    expect(restored.gridEditor.buffer[0][0].char).toBe('A')
+    s.resize(6, 3)
+    expect(s.gridEditor.cols).toBe(6)
+    expect(s.gridEditor.buffer[0][0].char).toBe('A')
+    expect(s.layerComposer.getLayer(terrain.id)?.buffer.length).toBe(3)
+    expect(() => s.resize(0, 1)).toThrow('positive integers')
+  })
+
   it('falls back to the first layer when the selected layer is deleted', () => {
     const s = new SurfaceStore()
     const a = s.layerComposer.createLayer({ name: 'a' })

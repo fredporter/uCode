@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createBuffer, createBufferCell } from '../src/buffer/cell'
+import { buildCharacterCatalogue } from '../src/characters/catalogue'
 import { BASELINE_LAYER_NAMES, LayerComposer, serializeLayerProject } from '../src/layers/LayerComposer'
+import { pixelBufferToGridBuffer } from '../src/pixel/to-grid'
 import { PixelAnimation } from '../src/pixel/pixel-animation'
 import { createPixelBuffer } from '../src/pixel/pixel-buffer'
 import { deserializeProject, serializeProject, MAX_PROJECT_CELLS } from '../src/surface/project'
@@ -132,6 +134,49 @@ describe('project document (ucode-project-v1)', () => {
     // Paint after load lands with the document's stride, not the old default.
     target.pixelEditor.paint(0, 1, 2)
     expect(target.pixelEditor.buffer[1 * 4 + 0]).toBe(2)
+  })
+
+  it('carries one fixture catalogue → Pixel → Grid → Layer → save → reload → keyboard', () => {
+    const store = new SurfaceStore({ cols: 40, rows: 25, seedBaselineLayers: true })
+    const sprite = buildCharacterCatalogue().find(entry => entry.kind === 'sprite')!
+    // 1. Catalogue sprite into Pixel (deterministic bitmap lands verbatim).
+    expect(store.sendCharacterToPixel(sprite)).toBe(true)
+    const hasInk = store.pixelAnimation.current().pixels.some(pixel => pixel !== 0)
+    expect(hasInk).toBe(true)
+    // 2. Pixel → Grid stamp.
+    store.gridEditor.stamp(pixelBufferToGridBuffer(store.pixelEditor.buffer, store.pixelEditor.width, store.pixelEditor.height), 0, 0)
+    const gridInk = store.gridEditor.buffer.flat().some(cell => cell.fg !== 0 || cell.bg !== 0)
+    expect(gridInk).toBe(true)
+    // 3. Grid region copied into the entities layer (same coords).
+    const entities = store.layerComposer.list().find(l => l.name === 'entities')!
+    const gridRegion = store.gridEditor.buffer.slice(0, 3).map(row => row.slice(0, 6))
+    store.layerComposer.setLayerBuffer(entities.id, (() => {
+      const buffer = createBuffer(40, 25)
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) buffer[y][x] = { ...gridRegion[y][x] }
+      return buffer
+    })())
+    expect(store.copyLayerRegionToLayer(entities.id, entities.id, 0, 0, 6, 3)).toBe(true)
+    // 4. Save + reload: byte-identical re-save.
+    const savedOnce = JSON.stringify(store.serializeProject())
+    const reloaded = new SurfaceStore()
+    reloaded.loadProject(JSON.parse(savedOnce))
+    const savedTwice = JSON.stringify(reloaded.serializeProject())
+    expect(savedTwice).toBe(savedOnce)
+    // 5. Keyboard-path edit after reload (programmatic editor calls mirroring
+    // the widget keydown handlers asserted in editor-widgets.test.ts).
+    reloaded.gridEditor.placeCharacter(12, 12, 'K')
+    reloaded.pixelEditor.paint(3, 3, 4)
+    const entitiesBack = reloaded.layerComposer.list().find(l => l.name === 'entities')!
+    reloaded.layerComposer.setLayerCell(entitiesBack.id, 20, 20, { char: 'E' })
+    expect(reloaded.gridEditor.buffer[12][12].char).toBe('K')
+    expect(reloaded.pixelEditor.buffer[3 * 24 + 3]).toBe(4)
+    expect(reloaded.layerComposer.getLayer(entitiesBack.id)?.buffer[20][20].char).toBe('E')
+    // 6. Re-save and reload again cleanly (entity cell survived both cycles).
+    const savedThrice = JSON.stringify(reloaded.serializeProject())
+    const again = new SurfaceStore()
+    again.loadProject(JSON.parse(savedThrice))
+    expect(again.layerComposer.list().find(l => l.name === 'entities')?.buffer[20][20].char).toBe('E')
+    expect(again.gridEditor.buffer[12][12].char).toBe('K')
   })
 
   it('serializeProject helper encodes the shared state shape', () => {

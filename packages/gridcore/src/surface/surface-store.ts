@@ -1,4 +1,5 @@
-import { createBuffer, createBufferCell } from '../buffer/cell'
+import { cloneBuffer, createBuffer, createBufferCell } from '../buffer/cell'
+import { resizeBuffer } from '../buffer/transform'
 import { firstGrapheme, GridEditor } from '../editor/GridEditor'
 import { LayerComposer, seedBaselineLayers as seedBaselineLayersInComposer } from '../layers/LayerComposer'
 import { PixelAnimation } from '../pixel/pixel-animation'
@@ -181,6 +182,26 @@ export class SurfaceStore {
     return true
   }
 
+  /** Clone one layer buffer at destination coords (fixture copy-region helper). */
+  copyLayerRegionToLayer(sourceLayerId: string, destLayerId: string, x: number, y: number, w: number, h: number): boolean {
+    const source = this.layerComposer.getLayer(sourceLayerId)
+    const dest = this.layerComposer.getLayer(destLayerId)
+    if (!source || !dest || dest.locked) return false
+    const buffer = cloneBuffer(dest.buffer)
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const sx = x + dx
+        const sy = y + dy
+        if (sy >= 0 && sy < source.buffer.length && sx >= 0 && sx < source.buffer[sy].length &&
+            sy < buffer.length && sx < buffer[sy].length) {
+          buffer[sy][sx] = { ...source.buffer[sy][sx] }
+        }
+      }
+    }
+    this.layerComposer.setLayerBuffer(destLayerId, buffer)
+    return true
+  }
+
   /** Create a new layer whose first cell carries the catalogue glyph. */
   createLayerFromCharacter(entry: CharacterCatalogueEntry, name?: string): string | null {
     const grapheme = firstGrapheme(entry.preview)
@@ -199,6 +220,27 @@ export class SurfaceStore {
     this.gridEditor.markSaved()
     this.pixelEditor.markSaved()
     this.layerComposer.markSaved()
+    this.emit()
+  }
+
+  /**
+   * Resize the shared document: the grid editor resizes as one undoable
+   * transaction and every layer buffer is resized to match (overlap
+   * preserved). Selection (store selected layer) is unaffected by size;
+   * the grid editor clamps its own region selection. Pixel surface size
+   * is independent and unchanged.
+   */
+  resize(cols: number, rows: number): void {
+    if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1) {
+      throw new Error('Project dimensions must be positive integers')
+    }
+    if (cols === this._cols && rows === this._rows) return
+    this._cols = cols
+    this._rows = rows
+    this.gridEditor.resize(cols, rows)
+    for (const layer of this.layerComposer.list()) {
+      this.layerComposer.setLayerBuffer(layer.id, resizeBuffer(layer.buffer, cols, rows))
+    }
     this.emit()
   }
 

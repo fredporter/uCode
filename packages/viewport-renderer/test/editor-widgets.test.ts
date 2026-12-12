@@ -236,7 +236,7 @@ describe('editor widgets over one shared store', () => {
     const store = new SurfaceStore({ cols: 4, rows: 2 })
     const widget = new GridWidget({ store, width: 600, height: 400 })
     const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
-    const input = asFake(widget.getElement()).findAll(el => el.tagName === 'input')[0]
+    const input = asFake(widget.getElement()).findAll(el => el.tagName === 'input' && el.placeholder.includes('Type text'))[0]
     expect(input).toBeTruthy()
     // A keydown whose target is the text input must not reach the canvas editor.
     canvas.dispatch('keydown', { key: 'ArrowRight', target: input })
@@ -376,6 +376,28 @@ describe('editor widgets over one shared store', () => {
 
     host.destroy()
     host2.destroy()
+  })
+
+  it('resizes the shared document from the size inputs', () => {
+    const store = new SurfaceStore({ cols: 4, rows: 2, seedBaselineLayers: true })
+    store.gridEditor.placeCharacter(0, 0, 'A')
+    const grid = new GridWidget({ store, width: 600, height: 400 })
+    const sizeInput = asFake(grid.getElement()).findAll(el => el.tagName === 'input' && el.placeholder.includes('Cols'))[0]
+    expect(sizeInput).toBeTruthy()
+    sizeInput.value = '2x1'
+    sizeInput.dispatch('keydown', { key: 'Enter' })
+    expect(store.cols).toBe(2)
+    expect(store.rows).toBe(1)
+    expect(store.gridEditor.buffer[0][0].char).toBe('A')
+    for (const layer of store.layerComposer.list()) {
+      expect(layer.buffer.length).toBe(1)
+      expect(layer.buffer[0].length).toBe(2)
+    }
+    // The project still reloads at the new size.
+    const reloaded = new SurfaceStore()
+    reloaded.loadProject(JSON.parse(JSON.stringify(store.serializeProject())))
+    expect(reloaded.cols).toBe(2)
+    grid.destroy()
   })
 
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
