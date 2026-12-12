@@ -214,15 +214,30 @@ entries remain explicitly labelled as uncurated compatibility references.
 
 ## Sprint F5 — Cross-surface alignment and release gate
 
-**Status (2026-08-27):** In progress. GridCore now has a shared visible-focus,
-disabled-control, coarse-pointer, reduced-motion and forced-colour contract.
-Icon-only document actions and editor regions have accessible names, catalogue
-register and brush choices expose selection state, and Grid brush input is now
-grapheme-safe. The obsolete two-font Glyph snapshots have been replaced with
-reviewed 16×12 catalogue baselines for square and reading registers. Remaining
-work is the complete desktop/touch screenshot matrix, responsive alignment
-review across every tab, screen-reader/live-state refinement and performance
-budgets.
+**Status (2026-12-12, F5 CP1–CP2):** In progress, now evidenced in-repo.
+GridCore now has a shared visible-focus, disabled-control, coarse-pointer,
+reduced-motion and forced-colour contract. A single accessibility policy
+(`interaction/accessibility.ts`: `resolveMotionPolicy`, `liveStatusAttributes`,
+`cursorAccessibleText`, `regionAccessibleName`, `teletextPageStatusText`) is
+consumed by every viewport widget: Pixel/Grid/Layer canvases announce cursor
+moves in a polite atomic live region, the Glyph panel and Terminal status use
+the same attributes, Teletext exposes `attachStatus`, and reduced motion
+stills blink/flash timers and Pixel playback (safe-flash). Deterministic
+work budgets (`interaction/performance.ts`, cell/region/entry counts rather
+than wall-clock ms) and a single persistence corruption matrix
+(`test/persistence-matrix.test.ts`: project, layer project, catalogue, world
+stack, symbol map, uvox/2 — wrong format/version, partial, oversized) close
+the input-boundary and budget items. Icon-only document actions and editor
+regions have accessible names, catalogue register and brush choices expose
+selection state, and Grid brush input is now grapheme-safe. The obsolete
+two-font Glyph snapshots have been replaced with reviewed 16×12 catalogue
+baselines for square and reading registers.
+
+**Deferred (not claimed):** the complete desktop/touch golden-screenshot
+matrix and responsive alignment review across every tab (no browser/golden
+harness runs in this checkout), screen-reader manual pass beyond the live
+region/widget tests, uCore Vue host parity, and pinned BBC BASIC Depot
+packaging. F5 does not close until the screenshot matrix exists.
 
 - Visual tokens and geometry shared across uCode and all GridCore views.
 - Responsive 16:9 behavior, minimum touch targets and keyboard focus visuals.

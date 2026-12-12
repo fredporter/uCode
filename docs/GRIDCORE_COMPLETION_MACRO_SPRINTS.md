@@ -147,6 +147,12 @@ than golden-bound so published document changes do not invalidate screenshots.
 
 ## Macro C — Interface consolidation and visual polish
 
+**Status (2026-12-12, F5 CP1–CP2):** In progress. The shared accessibility
+policy and deterministic work budgets plus the persistence corruption matrix
+landed (see the F5 status in `GRIDCORE_INTERACTION_AND_CHARACTER_SPRINTS.md`);
+the desktop/touch screenshot matrix and full-tab responsive review remain
+the Macro C exit-gate work and are not claimed.
+
 **Outcome:** all six surfaces look and behave like one finished application.
 
 - Remove duplicated secondary toolbars and duplicate side-panel controls.
