@@ -239,12 +239,16 @@ def test_wireframe_experiment_is_deterministic_and_reversible() -> None:
 
 def test_amiga_spike_is_research_only_and_not_catalogued_as_launchable() -> None:
     titles = {title["id"]: title for title in _catalogue_titles()}
-    spike = titles.get("amiga")
-    if spike is not None:
+    if "amiga" in titles:
+        spike = catalogue_title("amiga")
         assert spike["status"] == "research"
         assert spike["mediaPolicy"] == "user-supplied"
         assert spike["launchable"] is False
-        assert launch_plan("amiga")["launchable"] is False
+        assert launch_plan("amiga") == {
+            "id": "amiga",
+            "launchable": False,
+            "reason": "User-supplied media required",
+        }
 
     note = (AMIGA_DIR / "research.md").read_text(encoding="utf-8")
     for phrase in (

@@ -385,6 +385,55 @@
         "bbc-keyboard",
         "modern-gamepad"
       ]
+    },
+    {
+      "id": "amiga",
+      "title": "Amiga (spike)",
+      "summary": "Sprint 9 Amiga emulator/core research spike; no core is pinned and no media is distributed. Kickstart and disk media are user-supplied only.",
+      "year": 1985,
+      "platform": "Amiga (research spike)",
+      "status": "research",
+      "edition": "Amiga emulator/core spike (no exact core, Kickstart revision, or media edition selected)",
+      "missingCapabilities": [
+        "No Amiga emulator/core is pinned (no binary, version, or Depot digest)",
+        "No Kickstart revision is selected and no Kickstart image is fingerprinted; Kickstart media is user-supplied only",
+        "Compatibility evidence is not recorded",
+        "Input, video, and audio probes are blocked until a core is pinned and run",
+        "Media is user-supplied, so no edition can be launched from the catalogue"
+      ],
+      "nextOwner": "Fred Porter / uCode maintainer",
+      "treatment": "authentic",
+      "runtime": "amiga-emulator",
+      "entry": "",
+      "learning": [
+        "programs/amiga/research.md"
+      ],
+      "media": {
+        "edition": "Amiga Kickstart and disk media — exact revisions not selected",
+        "acceptedExtensions": [
+          ".adf",
+          ".dms",
+          ".ipf",
+          ".hdf"
+        ],
+        "checksums": [],
+        "licenceNotice": "Kickstart ROMs and Amiga media are not distributed by uCode. Users must provide lawfully held images.",
+        "nextStep": "Pin a Depot emulator/core artefact and fingerprint a user-supplied Kickstart image before any probe can run."
+      },
+      "mediaPolicy": "user-supplied",
+      "lens": {
+        "coverage": "framebuffer-only"
+      },
+      "skins": [
+        {
+          "id": "original"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "gamepad"
+      ]
     }
   ]
 }

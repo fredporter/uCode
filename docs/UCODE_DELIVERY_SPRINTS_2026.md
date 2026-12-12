@@ -378,6 +378,39 @@ slice.
 - Amiga emulator/core spike, Kickstart/media policy, input/video/audio probes.
 - Publish compatibility and performance results before scheduling production.
 
+**Implementation checkpoint (2026-12-12, S9-1–S9-4):** the bounded in-repo
+research pass is complete; no production compatibility is claimed.
+
+- **S9-1 Elite research:** `programs/elite/research/edition-selection.md`
+  records that no 6502 edition is selected, no BBC emulator is pinned, and
+  `lens/elite_lens.py` is not a memory map (its addresses were invented by the
+  scaffold). `programs/elite/research/probes.py` proves the host facts
+  mechanically: no emulator binary, no `elite.ssd`, prototype entry still
+  SHA-256-matched to its evidence. The verified `elite-basic-prototype`
+  printed-snapshot LENS proof is unchanged; the 6502 `elite` record has no
+  connector until a verified map exists.
+- **S9-2 SKIN experiment:** `programs/elite/skin/wireframe-status.skin.yaml`
+  (`enhanced-wireframe`, validated `ucode-skin/1`, targeting only
+  `elite-basic-prototype`) plus `wireframe_status.py`, a deterministic
+  renderer over the proven printed snapshot. The capsule/catalogue defaults
+  stay `teletext-classic`; the experiment is opt-in and reversible, and the
+  original presentation is always derivable from the same snapshot line.
+- **S9-3 Amiga spike:** `programs/amiga/research.md` + `probe.py` publish the
+  host verdict `blocked-no-emulator-no-media`: no core is pinned, Kickstart
+  and disk media are user-supplied only and never committed, and
+  input/video/audio probes are explicitly blocked until a Depot-pinned core
+  and fingerprinted media run. A research-only `amiga` catalogue record
+  (empty entry, `framebuffer-only`, five `missingCapabilities`) carries the
+  same facts into the Library; it does not launch.
+- **S9-4 tests:** `tests/test_elite_research.py` pins the negative proofs
+  (blocked/unselected `elite`, absent media and emulators, invented-address
+  guard, SKIN validation/determinism/reversibility, Amiga spike honesty).
+
+**Not proven by Sprint 9:** 6502 Elite emulator compatibility, performance,
+save/restore, or memory-map LENS; any Amiga core/Kickstart/media/input/
+video/audio result. Production scheduling for either engine waits for a
+Depot-pinned artefact and user-supplied, fingerprinted media.
+
 ## Sprint 10 — SKIN/LENS productisation
 
 **Goal:** Make connectors authorable, testable, and distributable.

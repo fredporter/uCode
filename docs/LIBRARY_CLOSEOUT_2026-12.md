@@ -34,14 +34,16 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | `elite-basic-prototype` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/elite/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `elite` | `1.0` (adaptation; no media edition selected) | `bbc-emulator` | `user-supplied` | **not recorded** | 4 — evidence, exact media edition, absent `elite.ssd`, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 | `nethack-upstream` | `3.6.x` console build; build and image digest **not pinned** | `container` | `catalogue-owned` | **not recorded** | 5 — digest, empty entry, evidence, no container lifecycle API, save across recreate | Fred Porter (uCore card `ac963`) | 601–609 |
+| `amiga` | Amiga emulator/core spike; no core, Kickstart revision, or media edition selected | `amiga-emulator` | `user-supplied` | **not recorded** | 5 — unpinned core, unselected/unfingerprinted Kickstart, evidence, blocked input/video/audio probes, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 
 Four titles launch from the Library today: `basic-lab`,
 `nethack-basic-prototype`, `knight-orc` and `elite-basic-prototype`. All four are
 BBC BASIC capsules with a matching `entrySha256`. Every other title reports its
-block reason rather than a launch: `elite` "User-supplied media required",
-`nethack-upstream` and `repton` "Edition is not marked launchable", and the three
-configured titles `apple-panic`, `eamon` and `uconstruct` "Compatibility
-evidence is not recorded" (four verified, three configured, three research).
+block reason rather than a launch: `elite` and `amiga` "User-supplied media
+required", `nethack-upstream` and `repton` "Edition is not marked launchable",
+and the three configured titles `apple-panic`, `eamon` and `uconstruct`
+"Compatibility evidence is not recorded" (four verified, three configured,
+four research).
 `nethack-upstream` also has an empty entry and a runtime (`container`) the
 Library cannot start, and `elite` declares `programs/elite/elite.ssd`, which is
 not in the repository; only `programs/elite/src/elite.bbc` exists.
@@ -51,7 +53,8 @@ not in the repository; only `programs/elite/src/elite.bbc` exists.
 `packages/gridcore/src/teletext/page-provider.ts` renders the software index on
 **P600** and title pages on **P601–609**, six titles per index page, in Depot
 library-snapshot order. The reservation is nine slots and the catalogue now holds
-ten titles, so the index needs a second page before one page per title can be
+eleven titles (the Sprint 9 `amiga` research record was added on 2026-12-12),
+so the index needs a second page before one page per title can be
 pinned; the mapping is assigned by snapshot order, not pinned per title in this
 round, and no pages are published yet. Publishing them is deferred (see below).
 
@@ -92,6 +95,7 @@ forbids, so the separation is recorded here instead of a new record.
 | Item | Why it cannot close here | Owner |
 | --- | --- | --- |
 | Pinned upstream NetHack build and container image digest | No digest is registered; the catalogue records the gap rather than inventing one | uCore card `ac963` |
+| Sprint 9 `amiga` production scheduling | No emulator/core is pinned, no Kickstart or media is fingerprinted, and input/video/audio probes are blocked; Sprint 9 publishes the spike blockers in `programs/amiga/research.md`, not production results | uCode media work |
 | Depot-routed offline container load, SHA-256 verification, image removal and receipt path | uCore exposes no container lifecycle API, so the Library cannot probe a container edition | uCore card `ac963` |
 | A save that survives a container recreate | Depends on the container lifecycle above; the BASIC prototype has no save at all | uCore card `ac963` |
 | Credits and notices rendered in Library edition details | The catalogue now carries edition, media policy and licence notice; the edition-details panel has no credits field | uCore card `ac963` |
