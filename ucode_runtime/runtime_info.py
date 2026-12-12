@@ -48,7 +48,7 @@ def language_reference() -> dict[str, object]:
                 "language_validation": "native-engine",
                 "registered_bridges": [],
                 "unavailable_integrations": ["vault", "workflow"],
-                "terminal_events": ["input", "resize", "stop"],
+                "terminal_events": ["input", "resize", "stop", "restart"],
                 "resize_limits": {"minimum": 1, "maximum": 512},
             },
             "boundary": "BASIC syntax runs in the language engine. Vault/workflow capabilities require registered, documented bridges; host shell commands are not uCode statements."}

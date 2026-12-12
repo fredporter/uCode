@@ -23,4 +23,5 @@ def test_language_inventory_reports_missing_bridges_without_invented_commands():
     assert inventory['language_validation'] == 'native-engine'
     assert inventory['registered_bridges'] == []
     assert inventory['unavailable_integrations'] == ['vault', 'workflow']
-    assert inventory['terminal_events'] == ['input', 'resize', 'stop']
+    # Sprint 2 T7: restart is part of the frozen terminal protocol.
+    assert inventory['terminal_events'] == ['input', 'resize', 'stop', 'restart']

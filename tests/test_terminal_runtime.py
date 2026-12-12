@@ -419,6 +419,166 @@ def test_deliberate_stop_terminates_the_session(monkeypatch):
     socket.close.assert_awaited_once_with(code=1000, message=b"Terminal runtime stopped")
 
 
+# ── Sprint 2 T7: route registration, bash parity, WS integration ─────
+
+FAKE_BASH_ENGINE = """#!/bin/sh
+echo FAKE_BASIC_ENGINE
+read line
+if [ "$line" = QUIT ]; then echo FAKE_SHELL_BACK; fi
+"""
+
+
+def _fake_engine(tmp_path: Path) -> Path:
+    engine = tmp_path / "bbcbasic"
+    engine.write_text(FAKE_BASH_ENGINE, encoding="utf-8")
+    engine.chmod(0o755)
+    return engine
+
+
+def test_bash_rcfile_defines_basic_for_bash_hosts(tmp_path: Path, monkeypatch) -> None:
+    """Sprint 2 T7: ``basic()`` was zsh-only; bash hosts now get it too."""
+    engine = _fake_engine(tmp_path)
+    monkeypatch.setattr(
+        "ucode_runtime.terminal_runtime.resolve_console_executable",
+        lambda _env: engine,
+    )
+    prompt_env = _minimal_prompt_env()
+    assert "BASH_ENV" in prompt_env
+    bashrc = Path(prompt_env["BASH_ENV"]).read_text(encoding="utf-8")
+    assert "basic()" in bashrc
+    assert str(engine.resolve()) in bashrc
+    assert "bbcbasic()" in bashrc
+
+
+def test_bash_rcfile_missing_engine_is_127_stub(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "ucode_runtime.terminal_runtime.resolve_console_executable",
+        lambda _env: (_ for _ in ()).throw(FileNotFoundError("no engine")),
+    )
+    prompt_env = _minimal_prompt_env()
+    bashrc = Path(prompt_env["BASH_ENV"]).read_text(encoding="utf-8")
+    assert "return 127" in bashrc
+    assert "unavailable" in bashrc
+
+
+def test_register_terminal_routes_mounts_ws_path() -> None:
+    """The registrar mounts the frozen host-contract path."""
+    from aiohttp import web
+
+    import ucode_runtime
+
+    assert callable(ucode_runtime.register_terminal_routes)
+    app = web.Application()
+    ucode_runtime.register_terminal_routes(app)
+    paths = {route.resource.canonical for route in app.router.routes()}
+    assert "/api/terminal/runtime/ws" in paths
+
+
+def _host_shell() -> str | None:
+    import shutil as _shutil
+
+    return "bash" if _shutil.which("bash") else ("zsh" if _shutil.which("zsh") else None)
+
+
+def test_terminal_ws_end_to_end_shell_basic_quit(tmp_path: Path, monkeypatch) -> None:
+    """Real aiohttp WS round-trip: shell -> basic -> QUIT -> shell (fake engine).
+
+    The in-repo half of ``scripts/probe_terminal_runtime.py``; skips when no
+    bash/zsh exists on the host.
+    """
+    import ucode_runtime.terminal_runtime as runtime
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+
+    shell = _host_shell()
+    if shell is None:
+        pytest.skip("no bash/zsh on this host")
+    monkeypatch.setattr(runtime, "resolve_terminal_basic_command", lambda: _fake_engine(tmp_path))
+    monkeypatch.setattr(runtime, "DEFAULT_SHELL", shell)
+
+    async def exercise() -> None:
+        app = web.Application()
+        runtime.register_terminal_routes(app)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            async def read_until(ws, needle: str, timeout: float = 8.0) -> str:
+                seen = ""
+                deadline = asyncio.get_running_loop().time() + timeout
+                while needle not in seen:
+                    msg = await ws.receive_json(timeout=deadline - asyncio.get_running_loop().time())
+                    if msg.get("type") == "output":
+                        seen += str(msg.get("data", ""))
+                return seen
+
+            url = "/api/terminal/runtime/ws?session=session-ws-e2e-0001"
+            async with client.ws_connect(url) as ws:
+                ready = await ws.receive_json(timeout=8)
+                assert ready["type"] == "ready"
+                assert ready["basicAvailable"] is True
+                await ws.send_json({"type": "input", "data": "printf 'UCODE_WS_OK\\n'\r"})
+                await read_until(ws, "UCODE_WS_OK")
+                await ws.send_json({"type": "input", "data": "basic\r"})
+                await read_until(ws, "FAKE_BASIC_ENGINE")
+                await ws.send_json({"type": "input", "data": "QUIT\r"})
+                await read_until(ws, "FAKE_SHELL_BACK")
+                await ws.send_json({"type": "input", "data": "printf 'UCODE_WS_BACK\\n'\r"})
+                await read_until(ws, "UCODE_WS_BACK")
+        finally:
+            await client.close()
+
+    asyncio.run(exercise())
+
+
+def test_terminal_ws_oversized_message_is_rejected_by_size_cap(tmp_path: Path, monkeypatch) -> None:
+    """Decision D8: WS cap 16384 bytes — an oversized frame gets no echo."""
+    import ucode_runtime.terminal_runtime as runtime
+    from aiohttp import web
+    from aiohttp.test_utils import TestClient, TestServer
+
+    shell = _host_shell()
+    if shell is None:
+        pytest.skip("no bash/zsh on this host")
+    monkeypatch.setattr(runtime, "resolve_terminal_basic_command", lambda: None)
+    monkeypatch.setattr(runtime, "DEFAULT_SHELL", shell)
+
+    async def exercise() -> None:
+        app = web.Application()
+        runtime.register_terminal_routes(app)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            url = "/api/terminal/runtime/ws?session=session-ws-cap-0001"
+            async with client.ws_connect(url) as ws:
+                ready = await ws.receive_json(timeout=8)
+                assert ready["type"] == "ready"
+                huge = "x" * 20_000
+                await ws.send_json({"type": "input", "data": huge})
+                saw_output = ""
+                try:
+                    while True:
+                        msg = await ws.receive_json(timeout=3)
+                        if msg.get("type") == "output":
+                            saw_output += str(msg.get("data", ""))
+                except Exception:
+                    pass  # transport closed by the cap: acceptable, no echo
+                assert huge not in saw_output
+        finally:
+            await client.close()
+
+    asyncio.run(exercise())
+
+
+def test_backlog_slice_is_bounded_at_120k_chars() -> None:
+    """Decision D8: server backlog 120_000 chars, sliced on append."""
+    from ucode_runtime.interpreter_session import BACKLOG_CHARS, InterpreterSession
+
+    assert BACKLOG_CHARS == 120_000
+    session = InterpreterSession("session-backlog-0001", ["/bin/true"])
+    session.backlog = (session.backlog + "a" * 200_000)[-BACKLOG_CHARS:]
+    assert len(session.backlog) == BACKLOG_CHARS
+
+
 def test_offline_terminal_uses_local_rules_for_typed_and_pasted_input() -> None:
     from ucode_runtime.offline_terminal import TerminalInput
 

@@ -42,11 +42,19 @@ def _minimal_prompt_env() -> dict[str, str]:
     """Environment overrides that render a single-character prompt (no path).
 
     zsh reads PROMPT from its startup file, so point ZDOTDIR at a minimal
-    .zshrc. PS1 covers bash and other Bourne-style shells.
+    .zshrc. PS1 covers bash and other Bourne-style shells, and BASH_ENV
+    defines ``basic``/``bbcbasic`` for bash too (non-interactive bash sources
+    BASH_ENV; interactive bash inherits the functions from the parent shell
+    environment only via BASH_ENV startups, so hosts running bash gain the
+    same unified-PTY entry point instead of a missing ``basic`` command).
+
+    Sprint 2 T7: bash parity for the zsh-only ``basic()`` definition. The
+    stub (engine absent) prints to stderr and returns 127 in both dialects.
     """
     zsh_dir = Path(tempfile.gettempdir()) / "ucode-shell"
     zsh_dir.mkdir(parents=True, exist_ok=True)
     rc_file = zsh_dir / ".zshrc"
+    bash_rc_file = zsh_dir / "basic.bashrc"
     basic_command = resolve_terminal_basic_command()
     if basic_command:
         quoted_command = shlex.quote(str(basic_command))
@@ -54,17 +62,27 @@ def _minimal_prompt_env() -> dict[str, str]:
             f"basic() {{ command {quoted_command} \"$@\" }}\n"
             'bbcbasic() { basic "$@" }\n'
         )
+        bash_basic_function = (
+            f"basic() {{ command {quoted_command} \"$@\"; }}\n"
+            'bbcbasic() { basic "$@"; }\n'
+        )
     else:
         basic_function = (
             "basic() { print -u2 'BBC BASIC Console is unavailable; "
             "verify the interpreter in Depot'; return 127 }\n"
             'bbcbasic() { basic "$@" }\n'
         )
+        bash_basic_function = (
+            "basic() { echo 'BBC BASIC Console is unavailable; "
+            "verify the interpreter in Depot' >&2; return 127; }\n"
+            'bbcbasic() { basic "$@"; }\n'
+        )
     rc_file.write_text(
         'PROMPT="> " RPROMPT=""\n' + basic_function,
         encoding="utf-8",
     )
-    return {"ZDOTDIR": str(zsh_dir), "PS1": "> "}
+    bash_rc_file.write_text(bash_basic_function, encoding="utf-8")
+    return {"ZDOTDIR": str(zsh_dir), "PS1": "> ", "BASH_ENV": str(bash_rc_file)}
 
 
 class LocalPtySession:
@@ -92,6 +110,18 @@ class LocalPtySession:
             self._set_window_size(cols, rows)
 
             shell_parts = self.command or shlex.split(DEFAULT_SHELL) or ["/bin/zsh"]
+            # Interactive bash ignores BASH_ENV, so point it at the minimal
+            # rcfile explicitly (the zsh ZDOTDIR equivalent). Login shells
+            # ignore --rcfile; ``-c`` invocations keep their command as-is.
+            prompt_env = _minimal_prompt_env() if not self.command else {}
+            if (
+                prompt_env
+                and shell_parts
+                and Path(shell_parts[0]).name == "bash"
+                and "--rcfile" not in shell_parts
+                and "-c" not in shell_parts
+            ):
+                shell_parts = [*shell_parts, "--rcfile", prompt_env["BASH_ENV"]]
             inherited_term = os.environ.get("TERM", "xterm-256color")
             if inherited_term in {"", "dumb", "unknown"}:
                 inherited_term = "xterm-256color"
@@ -99,7 +129,7 @@ class LocalPtySession:
                 **os.environ,
                 "TERM": inherited_term,
                 "COLORTERM": os.environ.get("COLORTERM", "truecolor"),
-                **(_minimal_prompt_env() if not self.command else {}),
+                **prompt_env,
                 **self.env_overrides,
             }
             self.process = subprocess.Popen(
@@ -189,6 +219,19 @@ async def _send_terminal_output(
             await ws.send_json({"type": "output", "data": data})
         except (ConnectionResetError, RuntimeError):
             return
+
+
+def register_terminal_routes(app: web.Application) -> None:
+    """Register the unified Terminal WebSocket route (Sprint 2 T7).
+
+    The host contract is ``/api/terminal/runtime/ws``: one shell-first PTY,
+    raw-stream protocol (decision D1-A), session id in the query. The uCore
+    host adapter resolves ``handle_terminal_runtime_ws`` directly today;
+    this registrar gives any aiohttp host the same route without a
+    host-specific adapter, mirroring ``register_bbcsdl_routes`` /
+    ``register_ceefax_routes`` / ``register_runtime_info_routes``.
+    """
+    app.router.add_get("/api/terminal/runtime/ws", handle_terminal_runtime_ws)
 
 
 async def handle_terminal_runtime_ws(request: web.Request) -> web.WebSocketResponse:
