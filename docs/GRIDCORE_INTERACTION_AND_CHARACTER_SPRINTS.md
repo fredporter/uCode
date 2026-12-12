@@ -173,19 +173,23 @@ keyboard without state loss.
 
 **Goal:** replace the two-font inspector with a searchable asset system.
 
-**Status (2026-08-27):** Reopened for curation. GridCore provides one searchable
-catalogue covering Western ASCII/Latin-1 glyphs, curated retro-useful symbols,
-UI icons, the platform Extended Pictographic repertoire plus curated joined
-sequences, all 128 contiguous/separated Teletext mosaic variants, sprite
-stamps and BOB entries. The Glyphs surface uses a scrollable contextual library
-(square in Terminal/Pixel/Grid, rectangular in Teletext), selection metadata and direct Pixel, Grid and Layer
-handoff without truncating grapheme sequences. Every entry declares its
-rendering classification, provenance and licence, and the catalogue supports
-validated, versioned JSON interchange. However, catalogue coverage is not the
-same as a production asset library: platform-fallback Unicode can render as
-blobs or vary by host, and the current sprite/BOB entries use generic previews.
-F4 now closes only after curated deterministic icon, emoji, Teletext graphic,
-sprite and BOB packs replace placeholders for the supported core set. The
+**Status (2026-12-12):** Closed for the supported core set. Classification is
+truthful (every `deterministic-bitmap` entry resolves to baked pixels via
+`characterToPixels`: emoji 12×12 colour, icons 12×12 curated mono, Bedstead
+12×20 and Terminal 8×8 mono baked from the committed seed JSONs — no uCore BDF
+read at bake time), platform-fallback entries stay explicitly labelled
+uncurated, and the 20 UI icons, 17 baked emoji, all 128 mosaic variants
+(contiguous/separated preserved), and distinct authored sprite/BOB packs
+(real frames with `frameDurationMs`, never mirrors) carry reviewed
+deterministic artwork (`curated` badge). The shared panel offers kind filters,
+search by uCode ID, and register-from-tab context (square Terminal/Pixel/Grid,
+reading Teletext) with no register switch; Pixel handoff integer-scales and
+centres, Grid/Layer stamping is lossless for bitmap entries, and BOB frames
+land as `PixelAnimation` frames. Catalogue v1 interchange stays additive
+(`curated`/`mosaic`/`frameDurationMs`) with duplicate-id, grapheme-mismatch
+and unknown-bitmapId rejection. Deferred: the full Extended Pictographic
+sweep (86 platform emoji remain uncurated references), new fonts, uCore Vue
+host parity, Teletext art in `uCodePlus`, and the F5 screenshot matrix. The
 library is integrated into the Pixel and Grid editor sidebars; the standalone
 Glyphs view remains the catalogue manager and inspection surface.
 
