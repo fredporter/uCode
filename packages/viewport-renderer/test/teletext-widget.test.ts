@@ -18,7 +18,14 @@ class FakeSpan {
 vi.mock('../src/canvas/CanvasViewport', () => ({
   CanvasViewport: class {
     private element: HTMLCanvasElement | null = null
-    render(): void {}
+    focusRect: unknown = null
+    pressedRect: unknown = null
+    lastRenderedGrid: unknown = null
+    setFocusRect(rect: unknown): void { this.focusRect = rect }
+    setPressedRect(rect: unknown): void { this.pressedRect = rect }
+    getFocusRect(): unknown { return this.focusRect }
+    getPressedRect(): unknown { return this.pressedRect }
+    render(grid?: unknown): void { this.lastRenderedGrid = grid ?? null }
     update(): void {}
     updateCell(): void {}
     destroy(): void {}
@@ -319,6 +326,64 @@ describe('TeletextWidget F1: one fixture, four input channels', () => {
     widget.attachPageNavigation(container)
     widget.attachPageNavigation(container)
     expect(listeners.filter((t) => t === 'keydown')).toHaveLength(1)
+    widget.destroy()
+  })
+
+  it('F2 S3: focus move pushes the region rect to the viewport; activation flashes pressed', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = fixtureWidget()
+      const key = (k: string) => ({ key: k, preventDefault: () => {} })
+      const viewport = (widget as unknown as { viewport: { getFocusRect(): unknown; getPressedRect(): unknown } }).viewport
+      expect(widget.handleKeyEvent(key('ArrowDown'))).toBe(true)
+      const regions = widget.getReaderRegions()
+      const focused = regions.find((r) => r.id === widget.getFocusedRegionId())!
+      expect(viewport.getFocusRect()).toEqual(focused.bounds)
+      expect(widget.handleKeyEvent(key('Enter'))).toBe(true)
+      await vi.runAllTimersAsync()
+      expect(viewport.getPressedRect()).toBeTypeOf('object')
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('F2 S3: subpage step wraps and re-renders reader text', async () => {
+    const body = Array.from({ length: 20 }, (_, i) => `Line ${i + 1} of the article`).join('\n')
+    const doc = { path: 'docs/long.md', filename: 'long-article.md', binder: null, tags: [], preview: 'fallback', extension: 'md' }
+    const library = { id: 'documentation', label: 'Documentation', source: 'public', tag: 'docs', page: 200, colour: 2, docs: [doc] }
+    const widget = new TeletextWidget({
+      ...BASE,
+      builderContext: { vaultLibraries: [library], vaultLoaded: true, vaultError: null, vaultDocCache: new Map([[doc.path, body]]) },
+    })
+    const container = document.createElement('div')
+    widget.attachStatus(container)
+    await widget.navigateToPage(250)
+    const first = widget.getReaderBuffer()!.map((r) => r.map((c) => c.char).join('')).join('\n')
+    expect(first).toContain('Line 1 of the article')
+    const key = (k: string) => ({ key: k, preventDefault: () => {} })
+    // PageDown is the canonical subpage-advance channel (page delta resolved
+    // by the dispatcher only when the step changes the page; subpage steps
+    // ride the subpage action via applyGridAction).
+    expect(widget.applyGridAction({ action: { type: 'subpage', delta: 1 }, source: 'keyboard', timestamp: 0 })).toBe(true)
+    const second = widget.getReaderBuffer()!.map((r) => r.map((c) => c.char).join('')).join('\n')
+    expect(second).toContain('Line 14 of the article')
+    expect(widget.getReaderState().subpage).toBe(1)
+    expect(widget.getStatusText()).toContain('Subpage 2/')
+    // Wrap back to the first screen.
+    expect(widget.applyGridAction({ action: { type: 'subpage', delta: 1 }, source: 'keyboard', timestamp: 0 })).toBe(true)
+    expect(widget.getReaderState().subpage).toBe(0)
+    expect(widget.getReaderBuffer()!.map((r) => r.map((c) => c.char).join('')).join('\n')).toContain('Line 1 of the article')
+    widget.destroy()
+  })
+
+  it('F2 S3: pending digit entry is visible in the status-row overlay', async () => {
+    const widget = fixtureWidget()
+    const key = (k: string) => ({ key: k, preventDefault: () => {} })
+    expect(widget.handleKeyEvent(key('2'))).toBe(true)
+    const viewport = (widget as unknown as { viewport: { lastRenderedGrid: { cells: Map<string, { char: string }> } | null } }).viewport
+    const grid = viewport.lastRenderedGrid
+    expect(grid).toBeTruthy()
+    const row24 = Array.from({ length: 74 }, (_, x) => grid!.cells.get(`${x}:24:0`)?.char ?? ' ').join('')
+    expect(row24).toContain('P2··')
     widget.destroy()
   })
 

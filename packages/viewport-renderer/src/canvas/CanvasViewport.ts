@@ -27,6 +27,20 @@ const FONT_FAMILIES: Record<string, string> = {
 
 export const CANVAS_CELL_PX = 24
 
+/**
+ * Rendering-only overlay rects (F2 S3), in lattice-dot coordinates
+ * (3×5 dots per reading cell). The viewport strokes them after the grid
+ * without touching the buffer — the same contract as gridlines.
+ */
+export interface ViewportOverlayRect {
+  x: number
+  y: number
+  width: number
+  height: number
+  /** Stroke colour (CSS); defaults to white. */
+  color?: string
+}
+
 export class CanvasViewport extends ViewportWidget {
   private canvas: HTMLCanvasElement
   private context: CanvasRenderingContext2D
@@ -36,6 +50,8 @@ export class CanvasViewport extends ViewportWidget {
   private panX = 0
   private panY = 0
   private lastLayout: ViewportLayout | null = null
+  private focusRect: ViewportOverlayRect | null = null
+  private pressedRect: ViewportOverlayRect | null = null
 
   constructor(options: CanvasViewportOptions) {
     super(options)
@@ -109,6 +125,26 @@ export class CanvasViewport extends ViewportWidget {
 
   getShowGridlines(): boolean {
     return this.options.showGridlines ?? false
+  }
+
+  /** Set/clear the visible focus outline (lattice dots; null clears). */
+  setFocusRect(rect: ViewportOverlayRect | null): void {
+    this.focusRect = rect
+    if (this.lastGrid) this.drawGrid(this.lastGrid)
+  }
+
+  getFocusRect(): ViewportOverlayRect | null {
+    return this.focusRect
+  }
+
+  /** Set/clear the pressed flash outline drawn over the focus rect. */
+  setPressedRect(rect: ViewportOverlayRect | null): void {
+    this.pressedRect = rect
+    if (this.lastGrid) this.drawGrid(this.lastGrid)
+  }
+
+  getPressedRect(): ViewportOverlayRect | null {
+    return this.pressedRect
   }
 
   /** Map a canvas-relative point to a grid cell (null outside the content). */
@@ -242,6 +278,30 @@ export class CanvasViewport extends ViewportWidget {
     }
 
     this.context.restore()
+
+    // Focus/pressed outlines (F2 S3): lattice dots -> cell px, stroked in
+    // content space so pan/zoom keep the outline glued to its region.
+    const strokeOverlay = (rect: ViewportOverlayRect, lineScale: number): void => {
+      this.context.save()
+      this.context.translate(metrics.offsetX, metrics.offsetY)
+      this.context.scale(metrics.scale, metrics.scale)
+      this.context.strokeStyle = rect.color ?? 'rgba(255,255,255,0.95)'
+      this.context.lineWidth = lineScale
+      this.context.strokeRect(
+        (rect.x / 3) * CANVAS_CELL_PX,
+        (rect.y / 5) * CANVAS_CELL_PX,
+        (rect.width / 3) * CANVAS_CELL_PX,
+        (rect.height / 5) * CANVAS_CELL_PX,
+      )
+      this.context.restore()
+    }
+    if (this.focusRect) strokeOverlay(this.focusRect, 2)
+    if (this.pressedRect) {
+      const pressed = this.pressedRect.color
+        ? this.pressedRect
+        : { ...this.pressedRect, color: 'rgba(255,255,0,0.95)' }
+      strokeOverlay(pressed, 3)
+    }
 
     if (this.options.showGridlines) {
       // Rendering-only overlay: strokes cell borders without touching the buffer.

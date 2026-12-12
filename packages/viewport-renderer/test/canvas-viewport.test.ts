@@ -15,6 +15,7 @@ function makeFakeContext() {
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     stroke: vi.fn(),
+    strokeRect: vi.fn(),
     strokeStyle: '',
     fillStyle: '',
     font: '',
@@ -97,6 +98,23 @@ describe('CanvasViewport pan/zoom/gridlines', () => {
     expect(viewport.getZoom()).toBe(1)
     viewport.setShowGridlines(false)
     expect(viewport.getShowGridlines()).toBe(false)
+  })
+
+  it('draws focus/pressed overlay rects in lattice dots without touching the buffer (F2 S3)', () => {
+    const viewport = makeViewport()
+    const fake = viewport as unknown as {
+      context: { strokeRect: ReturnType<typeof vi.fn> }
+    }
+    viewport.setFocusRect({ x: 6, y: 50, width: 60, height: 5 })
+    expect(viewport.getFocusRect()).toEqual({ x: 6, y: 50, width: 60, height: 5 })
+    expect(fake.context.strokeRect).toHaveBeenCalledWith(48, 240, 480, 24)
+    fake.context.strokeRect.mockClear()
+    viewport.setPressedRect({ x: 6, y: 50, width: 60, height: 5 })
+    expect(fake.context.strokeRect.mock.calls.length).toBeGreaterThanOrEqual(2)
+    viewport.setFocusRect(null)
+    viewport.setPressedRect(null)
+    expect(viewport.getFocusRect()).toBeNull()
+    expect(viewport.getPressedRect()).toBeNull()
   })
 
   it('clamps zoom to the GridCore range', () => {

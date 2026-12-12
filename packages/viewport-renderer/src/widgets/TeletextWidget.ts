@@ -1,4 +1,5 @@
 import type { Cell, Grid, GridBuffer } from '@udos/gridcore'
+import { cloneBuffer, createGrid, gridToBuffer } from '@udos/gridcore'
 import {
   actionFromControllerButton,
   actionFromKey,
@@ -138,6 +139,9 @@ export class TeletextWidget extends ViewportWidget {
   private builderContextSource: BuilderContext | (() => BuilderContext) | null = null
   private readerPage: ReaderTeletextPage | null = null
   private readerBuffer: GridBuffer | null = null
+  /** Pressed-flash region id pending its clear timer (S3 visible pressed). */
+  private pressedRegionId: string | null = null
+  private pressedTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(options: TeletextWidgetOptions) {
     super({
@@ -188,9 +192,10 @@ export class TeletextWidget extends ViewportWidget {
       void this.mountAfterHours(options.afterHoursUrl, options.afterHoursPage ?? 700)
     }
 
-    // Wire surface changes to viewport re-render
+    // Wire surface changes to viewport re-render (surface path only; the
+    // canonical reader path renders straight from the GridBuffer).
     this.surface.onDisplayChange(() => {
-      this.viewport.render(this.surface.getGrid())
+      if (!this.readerMode()) this.viewport.render(this.surface.getGrid())
     })
 
     this.viewport = new CanvasViewport({
@@ -255,6 +260,62 @@ export class TeletextWidget extends ViewportWidget {
     this.statusEl.textContent = entryLabel ? `${entryLabel}. ${status}` : status
   }
 
+  /**
+   * Visible focus/pressed (F2 S3): mirror the focused region's bounds into
+   * the viewport overlay. The fake viewports in tests record the rect via
+   * `getFocusRect`/`getPressedRect` when they implement the seam; the real
+   * CanvasViewport strokes them.
+   */
+  private syncFocusOverlay(): void {
+    const viewport = this.viewport as unknown as {
+      setFocusRect?: (r: { x: number; y: number; width: number; height: number } | null) => void
+      setPressedRect?: (r: { x: number; y: number; width: number; height: number } | null) => void
+    }
+    const regions = this.buildReaderRegions()
+    const focused = regions.find((r) => r.id === this.focusedRegionId) ?? null
+    viewport.setFocusRect?.(focused ? { ...focused.bounds } : null)
+    const pressed = regions.find((r) => r.id === this.pressedRegionId) ?? null
+    viewport.setPressedRect?.(pressed ? { ...pressed.bounds } : null)
+  }
+
+  /** Flash the pressed outline for one region (cleared after ~180ms). */
+  private flashPressed(regionId: string | null): void {
+    this.pressedRegionId = regionId
+    if (this.pressedTimer) clearTimeout(this.pressedTimer)
+    this.syncFocusOverlay()
+    if (!regionId) return
+    this.pressedTimer = setTimeout(() => {
+      this.pressedTimer = null
+      this.pressedRegionId = null
+      this.syncFocusOverlay()
+    }, 180)
+  }
+
+  /**
+   * Pending-entry / status overlay (F2 S3): while a `P2··` entry is pending
+   * the status row shows the entry label; otherwise it shows the page +
+   * subpage. Applied to a clone so the canonical buffer is never mutated.
+   */
+  private withStatusOverlay(buffer: GridBuffer): GridBuffer {
+    const copy = cloneBuffer(buffer)
+    const cols = copy[0]?.length ?? 0
+    const row = copy[copy.length - 1]
+    if (!row || cols === 0) return copy
+    const entry = teletextEntryLabel(this.readerState)
+    const text = entry
+      ? entry
+      : `P${this.readerState.page}${this.currentSubpageTotal() > 1 ? ` ${this.readerState.subpage + 1}/${this.currentSubpageTotal()}` : ''}`
+    for (let x = 0; x < cols; x++) row[x] = { ...row[x], char: ' ', blink: false }
+    for (let i = 0; i < text.length && i < cols; i++) row[i] = { ...row[i], char: text[i] }
+    return copy
+  }
+
+  /** Render a buffer through the status overlay + focus sync (reader path). */
+  private renderReaderBuffer(buffer: GridBuffer): void {
+    this.viewport.render(bufferToGrid(this.withStatusOverlay(buffer)))
+    this.syncFocusOverlay()
+  }
+
   private currentSubpageTotal(): number {
     if (this.readerMode()) return this.readerPage?.subpages ?? 1
     const page = this.surface.getCurrentPage()
@@ -302,7 +363,7 @@ export class TeletextWidget extends ViewportWidget {
       })
       this.readerPage = page
       this.readerBuffer = buffer
-      this.viewport.render(bufferToGrid(buffer))
+      this.renderReaderBuffer(buffer)
       return true
     } catch (err) {
       this.readerPage = null
@@ -491,8 +552,11 @@ export class TeletextWidget extends ViewportWidget {
     const region = hitTestGridRegions(regions, { x, y }, source === 'touch' ? 1 : 0)
     if (!region) return false
     this.focusedRegionId = region.id // hover focus
+    this.flashPressed(region.id)
     const action = actionFromPoint(regions, x, y, source)
-    return action ? this.applyGridAction(action) : false
+    const handled = action ? this.applyGridAction(action) : false
+    if (handled) this.flashPressed(region.id)
+    return handled
   }
 
   /** Handle a swipe delta in cells (F1): horizontal turns the page. */
@@ -508,6 +572,7 @@ export class TeletextWidget extends ViewportWidget {
       const next = moveGridRegionFocus(this.buildReaderRegions(), this.focusedRegionId, action.direction)
       if (!next) return false
       this.focusedRegionId = next.id
+      this.syncFocusOverlay()
       preventDefault?.()
       this.announceFocusedRegion()
       return true
@@ -517,9 +582,12 @@ export class TeletextWidget extends ViewportWidget {
       const region = regions.find((r) => r.id === this.focusedRegionId) ?? regions[0]
       if (!region) return false
       preventDefault?.()
+      this.flashPressed(region.id)
       // Resolve against the focused region's own action through the same
       // dispatcher, so Enter/primary behaves exactly like a pointer hit.
-      return this.dispatchAndNavigate(gridAction({ ...region.action }, event.source, 'activate-region'))
+      const handled = this.dispatchAndNavigate(gridAction({ ...region.action }, event.source, 'activate-region'))
+      if (handled) this.flashPressed(region.id)
+      return handled
     }
     if (action.type === 'back') {
       // Escape/Backspace: clear a pending entry first; otherwise step the
@@ -581,8 +649,18 @@ export class TeletextWidget extends ViewportWidget {
     return event.action.type === 'subpage' || event.action.type === 'page' || event.action.type === 'fasttext'
   }
 
-  /** Subpage step announcement; S3 re-renders the page and extends this. */
+  /**
+   * Subpage step (F2 S3): re-render the current reader page at the new
+   * subpage and announce `n/total`. Surface-mode pages have no subpage
+   * bodies to re-render, so only the status announcement applies there.
+   */
   private announceSubpage(): void {
+    if (this.readerMode()) {
+      const ok = this.renderReaderPage()
+      if (ok) {
+        this.readerState = setTeletextStatus(this.readerState, 'ready')
+      }
+    }
     this.syncStatus()
   }
 
@@ -628,6 +706,15 @@ export class TeletextWidget extends ViewportWidget {
    */
   private handleNumberKey(digit: string): void {
     this.cancelEntryTimer()
+    // Surface mode shows the pending label too (S3): re-render the current
+    // surface grid through the same clone-based overlay path.
+    const refreshPendingEntry = (): void => {
+      if (!this.readerMode() && this.surface.getCurrentPage()) {
+        this.viewport.render(bufferToGrid(this.withStatusOverlay(gridToBuffer(this.surface.getGrid()))))
+      } else if (this.readerMode() && this.readerBuffer) {
+        this.renderReaderBuffer(this.readerBuffer)
+      }
+    }
     const { state, requestedPage } = enterTeletextDigit(this.readerState, digit)
     if (requestedPage !== null) {
       // Completed entry: validity (100–899) already applied by the state.
@@ -639,6 +726,7 @@ export class TeletextWidget extends ViewportWidget {
     this.readerState = state
     // enterTeletextDigit drops non-digits; digits always land in `entry`.
     this.syncStatus()
+    refreshPendingEntry()
     if (!this.readerState.entry) {
       // Invalid three-digit entry (e.g. 000/999): state cleared it.
       return
@@ -648,6 +736,7 @@ export class TeletextWidget extends ViewportWidget {
       const entry = this.readerState.entry
       this.readerState = clearTeletextEntry(this.readerState)
       this.syncStatus()
+      refreshPendingEntry()
       if (!entry) return
       const page = parseInt(entry, 10)
       if (entry.length === 1 && page >= 0 && page <= 9) {
@@ -732,6 +821,7 @@ export class TeletextWidget extends ViewportWidget {
 
   destroy(): void {
     this.cancelEntryTimer()
+    if (this.pressedTimer) { clearTimeout(this.pressedTimer); this.pressedTimer = null }
     for (const { container, keydown, pointerdown, pointerup } of this.attached) {
       container.removeEventListener('keydown', keydown)
       container.removeEventListener('pointerdown', pointerdown)
