@@ -20,11 +20,17 @@ import {
   type AfterHoursEdition,
   type GridActionEvent,
   type GridRegion,
+  backTeletext,
+  clearTeletextEntry,
   createTeletextReaderState,
+  enterTeletextDigit,
   isTeletextPage,
   liveStatusAttributes,
-  resolveTeletextEntry,
-  teletextPageStatusText,
+  navigateTeletext,
+  retryTeletext,
+  setTeletextStatus,
+  teletextEntryLabel,
+  teletextStatusText,
   type TeletextPage,
   type TeletextProfile,
   type TeletextReaderState,
@@ -52,6 +58,12 @@ export interface TeletextWidgetOptions extends CanvasViewportOptions {
   afterHoursUrl?: string
   afterHoursPage?: number
   onNavigateBack?: () => void
+  /**
+   * Connectivity probe seam (F2 S1): defaults to `navigator.onLine` when the
+   * host provides one. Injectable so tests and non-browser hosts can drive
+   * the offline state without a real network stack.
+   */
+  isOnline?: () => boolean
 }
 
 interface AttachedNavigation {
@@ -65,12 +77,33 @@ export class TeletextWidget extends ViewportWidget {
   private viewport: CanvasViewport
   private surface: TeletextSurface
   private provider: TeletextPageProvider
-  private numberBuffer: string = ''
   private numberBufferTimer: ReturnType<typeof setTimeout> | null = null
-  /** Shared reader state: the validity/min/max rules for keypad entry. */
+  /**
+   * Canonical reader state (page/subpage/history/entry/status) — the single
+   * history owner for this widget (F2 S1, decision D1). Every navigation
+   * channel (digits, links, FASTEXT, swipe, controller, programmatic)
+   * transitions through here; the surface's own pageStack is no longer
+   * consulted on this path.
+   */
   private readerState: TeletextReaderState = createTeletextReaderState()
   private onNavigateBack?: () => void
   private statusEl: HTMLSpanElement | null = null
+  /** Connectivity seam; null probe means "unknown, assume online". */
+  private isOnlineProbe: (() => boolean) | null
+  private connectivityAttached = false
+  private onConnectivityChange = (): void => {
+    if (this.probeOnline() === false && this.readerState.status !== 'offline') {
+      this.readerState = setTeletextStatus(this.readerState, 'offline')
+      this.syncStatus()
+      return
+    }
+    // Back online: a page that failed (or was held offline) reloads; a
+    // healthy page just returns to ready.
+    if (this.readerState.status === 'offline' || this.readerState.status === 'error') {
+      this.readerState = retryTeletext(this.readerState)
+      void this.loadCurrentPage()
+    }
+  }
   /**
    * Sprint F1: every input channel (keyboard/keypad, pointer, touch/pen,
    * swipe, synthetic controller) resolves through `teletextReaderRegions`
@@ -105,6 +138,11 @@ export class TeletextWidget extends ViewportWidget {
 
     this.provider = options.provider ?? new TeletextPageProvider()
     this.onNavigateBack = options.onNavigateBack
+    this.isOnlineProbe = options.isOnline ?? null
+    this.readerState = createTeletextReaderState(
+      // An explicit surface may already sit on a page; otherwise P100.
+      options.surface?.getCurrentPageNumber() || undefined,
+    )
 
     // Set up page loader from provider, with After Hours mounted beside it
     const catalogue = this.provider.createPageLoader()
@@ -152,18 +190,90 @@ export class TeletextWidget extends ViewportWidget {
 
   getStatusText(): string { return this.statusEl?.textContent ?? '' }
 
+  /** Canonical reader state snapshot (page/history/entry/status). */
+  getReaderState(): TeletextReaderState {
+    return { ...this.readerState, history: [...this.readerState.history] }
+  }
+
   isReducedMotion(): boolean {
     const v = this.viewport as unknown as { isReducedMotion?: () => boolean }
     return v.isReducedMotion?.() ?? false
   }
 
-  /** Navigate to a specific page number */
+  /** Connectivity probe: injected seam, else `navigator.onLine`, else online. */
+  private probeOnline(): boolean {
+    if (this.isOnlineProbe) {
+      try { return this.isOnlineProbe() } catch { return true }
+    }
+    const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator
+    return nav?.onLine ?? true
+  }
+
+  /** Subscribe to browser connectivity changes (idempotent; removed by destroy). */
+  attachConnectivity(): void {
+    if (this.connectivityAttached) return
+    const target = globalThis as unknown as {
+      addEventListener?: (type: string, fn: () => void) => void
+    }
+    if (typeof target.addEventListener !== 'function') return
+    target.addEventListener('online', this.onConnectivityChange)
+    target.addEventListener('offline', this.onConnectivityChange)
+    this.connectivityAttached = true
+  }
+
+  /** Publish the canonical status sentence (incl. pending entry) to the live region. */
+  private syncStatus(): void {
+    if (!this.statusEl) return
+    const entryLabel = teletextEntryLabel(this.readerState)
+    const status = teletextStatusText(this.readerState, this.currentSubpageTotal())
+    this.statusEl.textContent = entryLabel ? `${entryLabel}. ${status}` : status
+  }
+
+  private currentSubpageTotal(): number {
+    const page = this.surface.getCurrentPage()
+    if (page?.subpage !== undefined && page.subpage > 0) return page.subpage
+    return 1
+  }
+
+  /**
+   * Load `readerState.page` through the surface and drive status from the
+   * outcome: offline probe → `offline`; surface failure → `error` (message
+   * preserved); success → `ready`. The surface's own error page still
+   * renders, so the status sentence and the screen agree.
+   */
+  private async loadCurrentPage(): Promise<boolean> {
+    const page = this.readerState.page
+    if (this.probeOnline() === false) {
+      this.readerState = setTeletextStatus(this.readerState, 'offline')
+      this.syncStatus()
+      return false
+    }
+    this.readerState = setTeletextStatus(this.readerState, 'loading')
+    this.syncStatus()
+    const ok = await this.surface.loadPage(page)
+    if (ok) {
+      this.readerState = setTeletextStatus(this.readerState, 'ready')
+    } else {
+      this.readerState = setTeletextStatus(this.readerState, 'error', this.surface.getLoadError())
+    }
+    this.syncStatus()
+    if (ok) this.announceFocusedRegion()
+    return ok
+  }
+
+  /** Retry the current page (the `R` key / connectivity recovery). */
+  async retryCurrentPage(): Promise<boolean> {
+    const before = this.readerState
+    this.readerState = retryTeletext(this.readerState)
+    if (this.readerState === before) return false
+    return this.loadCurrentPage()
+  }
+
+  /** Navigate to a specific page number (single history owner: readerState). */
   async navigateToPage(pageNumber: number): Promise<void> {
-    this.numberBuffer = ''
-    this.readerState = { ...this.readerState, page: pageNumber, entry: '' }
-    await this.surface.navigateTo(pageNumber)
-    if (this.statusEl) this.statusEl.textContent = teletextPageStatusText(pageNumber, 'ready')
-    this.announceFocusedRegion()
+    this.cancelEntryTimer()
+    this.readerState = navigateTeletext(this.readerState, pageNumber)
+    await this.loadCurrentPage()
   }
 
   /** Semantic regions for the page currently on the surface (F1). */
@@ -186,16 +296,23 @@ export class TeletextWidget extends ViewportWidget {
       this.surface.setPageLoader(
         composePageLoaders(provider, this.provider.createPageLoader()),
       )
-      const current = this.surface.getCurrentPage()
-      if (current) await this.surface.loadPage(current.page)
+      if (this.surface.getCurrentPage()) await this.loadCurrentPage()
     } catch (error) {
       console.warn(`After Hours unavailable at ${url}: ${String(error)}`)
     }
   }
 
-  /** Navigate back to previous page */
-  async goBack(): Promise<void> {
-    await this.surface.goBack()
+  /** Navigate back one step in the canonical reader history. */
+  async goBack(): Promise<boolean> {
+    this.cancelEntryTimer()
+    const before = this.readerState
+    this.readerState = backTeletext(this.readerState)
+    if (this.readerState === before || this.readerState.page === before.page) {
+      // No history left: hand back to the host (Escape chain bottom).
+      this.onNavigateBack?.()
+      return false
+    }
+    return this.loadCurrentPage()
   }
 
   /** Get the underlying teletext surface */
@@ -228,7 +345,7 @@ export class TeletextWidget extends ViewportWidget {
   }
 
   /** Handle one keyboard event through the canonical bindings. Returns true when handled. */
-  handleKeyEvent(event: { key: string; ctrlKey?: boolean; metaKey?: boolean; preventDefault?: () => void }): boolean {
+  handleKeyEvent(event: { key: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; preventDefault?: () => void }): boolean {
     const pd = () => event.preventDefault?.()
     // Legacy 'b'/'B' back shortcut (the help page documents it) precedes the
     // generic back action, which owns Escape/Backspace.
@@ -237,7 +354,18 @@ export class TeletextWidget extends ViewportWidget {
       void this.goBack()
       return true
     }
-    const action = actionFromKey({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey }, 'keypad')
+    // 'R' retries a failed page (F2). Plain 'r' is not a digit, so the
+    // bindings would drop it as non-navigation input — intercept both cases
+    // only in the failed states, leaving healthy pages untouched.
+    if ((event.key === 'r' || event.key === 'R') && !event.ctrlKey && !event.metaKey) {
+      if (this.readerState.status === 'error' || this.readerState.status === 'offline') {
+        pd()
+        void this.retryCurrentPage()
+        return true
+      }
+      return false
+    }
+    const action = actionFromKey({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, 'keypad')
     if (!action) return false
     return this.applyGridAction(action, () => pd())
   }
@@ -285,15 +413,16 @@ export class TeletextWidget extends ViewportWidget {
       return this.dispatchAndNavigate(gridAction({ ...region.action }, event.source, 'activate-region'))
     }
     if (action.type === 'back') {
-      // Escape/Backspace: clear a pending entry first (the dispatcher does
-      // that when history is empty), then step the surface history, then —
-      // with nothing left — hand back to the host.
+      // Escape/Backspace: clear a pending entry first; otherwise step the
+      // single reader history; with nothing left, hand back to the host.
       preventDefault?.()
-      const before = this.readerState
-      this.readerState = dispatchTeletextAction(this.readerState, event, this.dispatchContext())
-      if (before.entry) return true
-      void this.surface.goBack()
-      if (before.history.length === 0) this.onNavigateBack?.()
+      if (this.readerState.entry) {
+        this.cancelEntryTimer()
+        this.readerState = clearTeletextEntry(this.readerState)
+        this.syncStatus()
+        return true
+      }
+      void this.goBack()
       return true
     }
     if (action.type === 'input') {
@@ -328,8 +457,18 @@ export class TeletextWidget extends ViewportWidget {
       return true
     }
     // Same page: a subpage step or a no-op target — still handled, so the
-    // key must not fall through to host defaults.
+    // key must not fall through to host defaults. Subpage rendering is
+    // wired in S3; the state already advanced above.
+    if (event.action.type === 'subpage') {
+      this.syncStatus()
+      this.announceSubpage()
+    }
     return event.action.type === 'subpage' || event.action.type === 'page' || event.action.type === 'fasttext'
+  }
+
+  /** Subpage step announcement; S3 re-renders the page and extends this. */
+  private announceSubpage(): void {
+    this.syncStatus()
   }
 
   /** Regions for the page currently loaded on the surface. */
@@ -349,45 +488,53 @@ export class TeletextWidget extends ViewportWidget {
     if (region) this.statusEl.textContent = regionAccessibleName(region.label)
   }
 
-  /** Handle number key input for page navigation */
-  private handleNumberKey(digit: string): void {
-    // Clear any previous timer
+  private cancelEntryTimer(): void {
     if (this.numberBufferTimer) {
       clearTimeout(this.numberBufferTimer)
+      this.numberBufferTimer = null
     }
+  }
 
-    this.numberBuffer += digit
-
-    // If we have 3 digits, navigate immediately. Validity (100–899) is the
-    // reader state's rule (shared with the touch keypad); this widget only
-    // owns the timing of the entry.
-    if (this.numberBuffer.length >= 3) {
-      const requested = resolveTeletextEntry(
-        this.readerState,
-        isTeletextPage(parseInt(this.numberBuffer, 10)) ? parseInt(this.numberBuffer, 10) : null,
-      )
-      this.numberBuffer = ''
-      if (requested.page !== this.readerState.page && isTeletextPage(requested.page)) {
-        this.readerState = requested
-        this.navigateToPage(requested.page)
-      }
+  /**
+   * Keypad entry (F2 S1): digits accumulate in the canonical reader state
+   * (`enterTeletextDigit`), the pending `P2··` label is announced live, and
+   * only the 1.5s timeout stays widget-local. A completed valid entry
+   * navigates; an invalid one clears silently. A lone digit held past the
+   * timeout keeps the legacy press-and-hold FASTEXT meaning.
+   */
+  private handleNumberKey(digit: string): void {
+    this.cancelEntryTimer()
+    const { state, requestedPage } = enterTeletextDigit(this.readerState, digit)
+    if (requestedPage !== null) {
+      // Completed entry: validity (100–899) already applied by the state.
+      // Route through navigateToPage so the history push happens exactly once.
+      this.readerState = state
+      void this.navigateToPage(requestedPage)
       return
     }
-
-    // Otherwise, wait 1.5s for more digits
+    this.readerState = state
+    // enterTeletextDigit drops non-digits; digits always land in `entry`.
+    this.syncStatus()
+    if (!this.readerState.entry) {
+      // Invalid three-digit entry (e.g. 000/999): state cleared it.
+      return
+    }
     this.numberBufferTimer = setTimeout(() => {
-      const page = parseInt(this.numberBuffer, 10)
-      this.numberBuffer = ''
-      if (page >= 100 && page <= 899) {
-        this.readerState = resolveTeletextEntry(this.readerState, page)
-        this.navigateToPage(page)
-      } else if (page >= 0 && page <= 9) {
-        // Single digit: press and hold FASTEXT style
-        const currentPage = this.surface.getCurrentPage()
-        if (currentPage?.fasttext && currentPage.fasttext[page - 1]) {
-          this.navigateToPage(currentPage.fasttext[page - 1].page)
+      this.numberBufferTimer = null
+      const entry = this.readerState.entry
+      this.readerState = clearTeletextEntry(this.readerState)
+      this.syncStatus()
+      if (!entry) return
+      const page = parseInt(entry, 10)
+      if (entry.length === 1 && page >= 0 && page <= 9) {
+        const current = this.surface.getCurrentPage()
+        const link = current?.fasttext?.[page - 1]
+        if (link && isTeletextPage(link.page)) {
+          void this.navigateToPage(link.page)
         }
       }
+      // Shorter entries (2 digits) time out without navigating — Ceefax
+      // waits for the third digit; the pending label has cleared above.
     }, 1500)
   }
 
@@ -450,15 +597,21 @@ export class TeletextWidget extends ViewportWidget {
   }
 
   destroy(): void {
-    if (this.numberBufferTimer) {
-      clearTimeout(this.numberBufferTimer)
-    }
+    this.cancelEntryTimer()
     for (const { container, keydown, pointerdown, pointerup } of this.attached) {
       container.removeEventListener('keydown', keydown)
       container.removeEventListener('pointerdown', pointerdown)
       container.removeEventListener('pointerup', pointerup)
     }
     this.attached = []
+    if (this.connectivityAttached) {
+      const target = globalThis as unknown as {
+        removeEventListener?: (type: string, fn: () => void) => void
+      }
+      target.removeEventListener?.('online', this.onConnectivityChange)
+      target.removeEventListener?.('offline', this.onConnectivityChange)
+      this.connectivityAttached = false
+    }
     this.swipeStart = null
     this.viewport.destroy()
   }

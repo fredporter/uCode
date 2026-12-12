@@ -113,6 +113,36 @@ export function setTeletextStatus(
   return { ...state, status, message }
 }
 
+/**
+ * Retry is only meaningful from a failed state: `error`/`offline` move to
+ * `loading` (the host then reloads the current page); every other status is
+ * returned unchanged so a stray `R` keypress never reloads a healthy page.
+ */
+export function retryTeletext(state: TeletextReaderState): TeletextReaderState {
+  if (state.status !== 'error' && state.status !== 'offline') return state
+  return { ...state, status: 'loading', message: null }
+}
+
+/**
+ * The one status sentence every host announces for the reader: page, status,
+ * and — when the page is paged — the current subpage. Failed states carry
+ * the retry guidance so the live region tells the user how to recover.
+ */
+export function teletextStatusText(
+  state: TeletextReaderState,
+  subpages = 1,
+): string {
+  const base = `Teletext page ${state.page}, ${state.status}.`
+  const page = subpages > 1
+    ? `${base} Subpage ${state.subpage + 1}/${subpages}.`
+    : base
+  if (state.status === 'error') {
+    return `${page}${state.message ? ` ${state.message}` : ''} Press R to retry.`
+  }
+  if (state.status === 'offline') return `${page} Press R to retry.`
+  return page
+}
+
 export function teletextEntryLabel(state: Pick<TeletextReaderState, 'entry'>): string {
   return state.entry ? `P${state.entry.padEnd(3, '\u00b7')}` : ''
 }

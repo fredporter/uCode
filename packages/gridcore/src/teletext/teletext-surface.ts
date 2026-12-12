@@ -74,6 +74,7 @@ export class TeletextSurface {
   private currentPage: TeletextPage | null = null;
   private pageLoader: PageLoader | null = null;
   private onChange: (() => void) | null = null;
+  private loadError: string | null = null;
 
   // Rich state
   private pageStack: number[] = [];
@@ -117,45 +118,61 @@ export class TeletextSurface {
     return this.currentPage;
   }
 
-  /** Navigate to a page by number */
-  async navigateTo(pageNumber: number): Promise<void> {
+  /**
+   * The most recent load failure, or null after a successful load. Hosts
+   * (the viewport widget, the uCore surface) read this to drive their
+   * loading/ready/error status instead of sniffing the rendered error page.
+   */
+  getLoadError(): string | null {
+    return this.loadError;
+  }
+
+  /** Navigate to a page by number. Resolves true when the page loaded. */
+  async navigateTo(pageNumber: number): Promise<boolean> {
     // Push current page onto stack for "back" navigation
     if (this.currentPage) {
       this.pageStack.push(this.currentPage.page);
     }
     this.lastPage = pageNumber;
-    await this.loadPage(pageNumber);
+    return this.loadPage(pageNumber);
   }
 
-  /** Go back to the previous page */
-  async goBack(): Promise<void> {
+  /** Go back to the previous page (surface-local stack; kept for direct users). */
+  async goBack(): Promise<boolean> {
     const prev = this.pageStack.pop();
     if (prev !== undefined) {
       this.lastPage = prev;
-      await this.loadPage(prev);
+      return this.loadPage(prev);
     }
+    return this.currentPage !== null;
   }
 
-  /** Load a page directly (without stack push) */
-  async loadPage(pageNumber: number): Promise<void> {
+  /** Load a page directly (without stack push). Resolves false on failure. */
+  async loadPage(pageNumber: number): Promise<boolean> {
     if (!this.pageLoader) {
-      this.renderError(
-        `No page loader configured. Cannot load page ${pageNumber}.`,
-      );
-      return;
+      const message = `No page loader configured. Cannot load page ${pageNumber}.`;
+      this.loadError = message;
+      this.renderError(message);
+      return false;
     }
 
     try {
       const page = await this.pageLoader(pageNumber);
+      this.loadError = null;
       this.currentPage = page;
       this.renderPage(page);
+      return true;
     } catch (err) {
-      this.renderError(`Failed to load page ${pageNumber}: ${err}`);
+      const message = `Failed to load page ${pageNumber}: ${err}`;
+      this.loadError = message;
+      this.renderError(message);
+      return false;
     }
   }
 
   /** Load a page object directly (bypass loader) */
   loadPageObject(page: TeletextPage): void {
+    this.loadError = null;
     this.currentPage = page;
     this.renderPage(page);
   }

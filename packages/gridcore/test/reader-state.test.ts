@@ -6,9 +6,11 @@ import {
   dispatchTeletextAction,
   enterTeletextDigit,
   navigateTeletext,
+  retryTeletext,
   setTeletextStatus,
   stepTeletextSubpage,
   teletextEntryLabel,
+  teletextStatusText,
 } from '../src/teletext/reader-state'
 import { gridAction } from '../src/interaction/actions'
 
@@ -50,6 +52,26 @@ describe('teletext reader state', () => {
         context,
       ).page,
     ).toBe(101)
+  })
+
+  it('retries only from error/offline and announces status with retry guidance', () => {
+    const healthy = createTeletextReaderState()
+    expect(retryTeletext(healthy)).toBe(healthy)
+    const failed = setTeletextStatus(createTeletextReaderState(100), 'error', 'Failed to load page 100')
+    const retried = retryTeletext(failed)
+    expect(retried.status).toBe('loading')
+    expect(retried.message).toBeNull()
+    expect(retryTeletext(setTeletextStatus(failed, 'offline')).status).toBe('loading')
+    expect(teletextStatusText(failed)).toBe(
+      'Teletext page 100, error. Failed to load page 100 Press R to retry.',
+    )
+    expect(teletextStatusText(setTeletextStatus(failed, 'offline'))).toBe(
+      'Teletext page 100, offline. Press R to retry.',
+    )
+    const paged = { ...createTeletextReaderState(250), subpage: 1 }
+    expect(teletextStatusText(setTeletextStatus(paged, 'ready'), 3)).toBe(
+      'Teletext page 250, ready. Subpage 2/3.',
+    )
   })
 
   it('wraps manual and automatic subpage movement', () => {

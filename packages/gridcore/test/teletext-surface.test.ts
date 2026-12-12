@@ -78,6 +78,18 @@ describe("TeletextSurface", () => {
     expect(grid.cells.size).toBe(1850);
   });
 
+  it("reports load failure observably and clears it on success (F2 S1)", async () => {
+    const surface = new TeletextSurface();
+    expect(await surface.loadPage(100)).toBe(false);
+    expect(surface.getLoadError()).toContain("No page loader configured");
+    surface.setPageLoader(() => SAMPLE_PAGE);
+    expect(await surface.loadPage(100)).toBe(true);
+    expect(surface.getLoadError()).toBeNull();
+    surface.setPageLoader(() => { throw new Error("boom"); });
+    expect(await surface.navigateTo(200)).toBe(false);
+    expect(surface.getLoadError()).toContain("Failed to load page 200");
+  });
+
   it("supports page stack navigation (back)", async () => {
     const surface = new TeletextSurface();
     const page200: TeletextPage = {

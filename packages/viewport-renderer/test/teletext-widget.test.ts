@@ -2,6 +2,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { readingCellRect } from '@udos/gridcore'
 import { TeletextWidget } from '../src/widgets/TeletextWidget'
 
+// The attachStatus tests need a minimal DOM (node env has no document);
+// mirror the FakeElement pattern from accessibility-widgets.test.ts.
+class FakeSpan {
+  textContent = ''
+  attrs: Record<string, string> = {}
+  children: unknown[] = []
+  setAttribute(n: string, v: string) { this.attrs[n] = v }
+  appendChild(c: unknown) { this.children.push(c); return c }
+}
+;(globalThis as unknown as { document: unknown }).document = {
+  createElement: (t: string) => (t === 'canvas' ? { style: {} } : new FakeSpan()),
+}
+
 vi.mock('../src/canvas/CanvasViewport', () => ({
   CanvasViewport: class {
     private element: HTMLCanvasElement | null = null
@@ -170,6 +183,90 @@ describe('TeletextWidget F1: one fixture, four input channels', () => {
     widget.destroy()
     expect(removed).toEqual(expect.arrayContaining(['keydown', 'pointerdown', 'pointerup']))
     expect(listeners.get('keydown')).toEqual([])
+  })
+
+  it('F2 S1: partial entry shows P2·· live and completes into one history step', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = fixtureWidget()
+      const container = document.createElement('div')
+      widget.attachStatus(container)
+      const navigated = vi.spyOn(widget, 'navigateToPage')
+      const key = (k: string) => ({ key: k, preventDefault: () => {} })
+      expect(widget.handleKeyEvent(key('2'))).toBe(true)
+      expect(widget.getStatusText()).toContain('P2··')
+      expect(widget.getReaderState().entry).toBe('2')
+      expect(widget.handleKeyEvent(key('0'))).toBe(true)
+      expect(widget.getStatusText()).toContain('P20·')
+      expect(widget.handleKeyEvent(key('0'))).toBe(true)
+      await vi.runAllTimersAsync()
+      expect(navigated).toHaveBeenCalledWith(200)
+      // No double push: reader history holds exactly the previous page.
+      expect(widget.getReaderState().history).toEqual([100])
+      expect(widget.getReaderState().entry).toBe('')
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('F2 S1: back is single-step across digit and link navigation', async () => {
+    vi.useFakeTimers()
+    try {
+      const widget = fixtureWidget()
+      const key = (k: string) => ({ key: k, preventDefault: () => {} })
+      for (const d of ['3', '0', '0']) widget.handleKeyEvent(key(d))
+      await vi.runAllTimersAsync()
+      expect(widget.getReaderState().page).toBe(300)
+      // Link activation from P300 (FASTEXT Main -> 100) pushes exactly once.
+      const regions = widget.getReaderRegions()
+      const main = regions.find((r) => r.id === 'teletext-fasttext-0')!
+      expect(widget.handlePoint(main.bounds.x + 1, main.bounds.y + 1, 'pointer')).toBe(true)
+      await vi.runAllTimersAsync()
+      expect(widget.getReaderState().page).toBe(100)
+      expect(widget.getReaderState().history).toEqual([100, 300])
+      // Escape steps back exactly one entry (100 -> 300), no surface-stack drift.
+      expect(widget.handleKeyEvent(key('Escape'))).toBe(true)
+      await vi.runAllTimersAsync()
+      expect(widget.getReaderState().page).toBe(300)
+      expect(widget.getReaderState().history).toEqual([100])
+      widget.destroy()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('F2 S1: failing loader drives error status and R retries', async () => {
+    const widget = fixtureWidget()
+    const container = document.createElement('div')
+    widget.attachStatus(container)
+    let fail = true
+    widget.getSurface().setPageLoader((page) => {
+      if (fail) throw new Error('vault down')
+      return { page, title: 'OK', header: 'OK', content: ['ok'], fasttext: [] }
+    })
+    await widget.navigateToPage(200)
+    expect(widget.getReaderState().status).toBe('error')
+    expect(widget.getStatusText()).toContain('Press R to retry')
+    fail = false
+    expect(widget.handleKeyEvent({ key: 'R', preventDefault: () => {} })).toBe(true)
+    await Promise.resolve(); await Promise.resolve()
+    // retryCurrentPage is fire-and-forget from the key handler; flush microtasks.
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    expect(widget.getReaderState().status).toBe('ready')
+    widget.destroy()
+  })
+
+  it('F2 S1: offline probe drives offline guidance without calling the loader', async () => {
+    let online = false
+    const widget = new TeletextWidget({ ...BASE, isOnline: () => online })
+    const container = document.createElement('div')
+    widget.attachStatus(container)
+    const loaded = vi.spyOn(widget.getSurface(), 'loadPage')
+    await widget.navigateToPage(200)
+    expect(loaded).not.toHaveBeenCalled()
+    expect(widget.getReaderState().status).toBe('offline')
+    expect(widget.getStatusText()).toContain('offline')
+    online = true
+    expect(await widget.retryCurrentPage()).toBe(true)
+    expect(widget.getReaderState().status).toBe('ready')
+    widget.destroy()
   })
 
   it('regions cover the rows the surface renders (linkStartRow alignment)', () => {
