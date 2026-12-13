@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   GRIDSMITH_TOOLS,
+  GridSmith,
   createGridWorld,
   convertLatLonToUCode,
   convertUCodeToLatLon,
@@ -56,6 +57,30 @@ describe('GridSmith core class', () => {
     expect(world.grid).toBeDefined()
     expect(world.grid.cols).toBe(4)
     expect(world.grid.rows).toBe(3)
+  })
+})
+
+describe('GridSmith facade class (S4)', () => {
+  it('instantiates and performs create/edit/pathfind', () => {
+    const smith = new GridSmith()
+    const world = smith.createGridWorld(10, 5)
+    expect(world.cols).toBe(10)
+    expect(world.rows).toBe(5)
+    const edited = smith.editCell(world.grid, 1, 1, 0, { char: '@' })
+    expect(edited.cell.char).toBe('@')
+    const composed = smith.composeLayers(world.grid, [0])
+    expect(composed.cellCount).toBeGreaterThan(0)
+    const path = smith.findPath(world.grid, 0, 0, 3, 3, 0)
+    expect(path.found).toBe(true)
+  })
+
+  it('exposes the unchanged 16-tool registry and coordinate helpers', () => {
+    const smith = new GridSmith()
+    expect(smith).toBeInstanceOf(GridSmith)
+    expect(GridSmith.tools()).toHaveLength(16)
+    expect(GridSmith.tools()).toBe(GRIDSMITH_TOOLS)
+    expect(smith.latLonToUCode(35.6762, 139.6503, 340)).toMatch(/^L340/)
+    expect(smith.uCodeToLatLon('')).toBeNull()
   })
 })
 

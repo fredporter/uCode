@@ -240,6 +240,58 @@ export function convertUCodeToLatLon(coord: string): { lat: number; lon: number 
   return uCodeToLatLon(coord)
 }
 
+/**
+ * GridSmith facade (S4) — thin delegating class over the free functions
+ * above. All function exports remain (no breaking change); this class is
+ * the literal home for plan Build Order #1 ("Implement GridSmith core
+ * class") without a refactor. The tool registry is unchanged (16 tools).
+ */
+export class GridSmith {
+  static tools(): GridSmithToolDefinition[] {
+    return GRIDSMITH_TOOLS
+  }
+
+  createGridWorld(cols = 80, rows = 24): { grid: Grid; cols: number; rows: number; cellCount: number } {
+    return createGridWorld(cols, rows)
+  }
+
+  createWorld(options: WorldCreationOptions) {
+    return createWorld(options)
+  }
+
+  importBasicProgram(program: string, worldName: string) {
+    return importBasicProgram(program, worldName)
+  }
+
+  importAmosProgram(program: string, worldName: string) {
+    return importAmosProgram(program, worldName)
+  }
+
+  editCell(grid: Grid, x: number, y: number, layer: number, data: CellPayload) {
+    return editCell(grid, x, y, layer, data)
+  }
+
+  composeLayers(grid: Grid, layers: number[]) {
+    return composeGridLayers(grid, layers)
+  }
+
+  exportUvox(grid: Grid, gridId: string, outputPath: string, options?: ExportUvoxOptions) {
+    return exportUvox(grid, gridId, outputPath, options)
+  }
+
+  findPath(grid: Grid, startX: number, startY: number, endX: number, endY: number, layer = 0) {
+    return findPath(grid, startX, startY, endX, endY, layer)
+  }
+
+  latLonToUCode(lat: number, lon: number, level = 340): string {
+    return convertLatLonToUCode(lat, lon, level)
+  }
+
+  uCodeToLatLon(coord: string): { lat: number; lon: number } | null {
+    return convertUCodeToLatLon(coord)
+  }
+}
+
 export {
   importBasicProgram,
   importAmosProgram,
