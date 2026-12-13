@@ -3,9 +3,11 @@ import pytest
 from ucode_runtime.bob_blitter import (
     BobBlitterRuntime,
     BobFrame,
+    create_sprite_bank,
     DOT_PX,
     MAX_BOB_DIM_DOTS,
     MAX_BOB_RAM_BYTES,
+    SPRITE_BANK_VERSION,
 )
 
 
@@ -41,6 +43,7 @@ def test_define_bob_rejects_oversized():
 
 def test_parse_basic_bob_commands():
     runtime = BobBlitterRuntime()
+    runtime.define_bob(id=1, width_dots=2, height_dots=2, name="hero")
 
     # Parse BOB 1, 10, 20, "hero.gif"
     res1 = runtime.parse_basic_bob_line('BOB 1, 10, 20, "hero.gif"')
@@ -67,6 +70,8 @@ def test_parse_basic_bob_commands():
 
 def test_bob_step_and_collision_detection():
     runtime = BobBlitterRuntime()
+    runtime.define_bob(id=1, width_dots=2, height_dots=2)
+    runtime.define_bob(id=2, width_dots=2, height_dots=2)
     runtime.bob(1, 0, 0)
     runtime.bob(2, 5, 0)
 
@@ -88,6 +93,11 @@ def test_bob_parade_demo_script():
     assert demo_path.exists(), f"Demo script missing: {demo_path}"
 
     runtime = BobBlitterRuntime()
+    # Sprint 6a D2: placing an undefined BOB raises. The parade is a parser
+    # fixture, so its two BOBs are defined before parsing (S6-7 caveats the
+    # "verified" evidence basis in the catalogue).
+    runtime.define_bob(id=1, width_dots=4, height_dots=4, name="Pulse Walker")
+    runtime.define_bob(id=2, width_dots=4, height_dots=4, name="Cosmic Orbiter")
     parsed_commands = []
 
     for line in demo_path.read_text().splitlines():
@@ -119,4 +129,81 @@ def test_bob_parade_demo_script():
     assert 2 in runtime.instances
     assert runtime.instances[1].visible is False
     assert runtime.instances[2].visible is False
+
+
+def test_undefined_bob_raises_no_auto_define():
+    runtime = BobBlitterRuntime()
+    with pytest.raises(ValueError, match="undefined BOB"):
+        runtime.bob(99, 0, 0)
+    assert 99 not in runtime.definitions
+
+
+def test_sprite_banks_z_order_and_background_save():
+    from ucode_runtime.bob_blitter import BobDefinition
+
+    runtime = BobBlitterRuntime()
+    hero = BobDefinition(
+        id="hero",
+        width_dots=1,
+        height_dots=1,
+        frames=[BobFrame(width_dots=1, height_dots=1, data=b"\x01")],
+    )
+    bank = create_sprite_bank("main", [hero])
+    assert bank.version == SPRITE_BANK_VERSION
+    runtime.define_bank(bank)
+    assert [d.id for d in runtime.list_bank_definitions("main")] == ["hero"]
+
+    stray = BobDefinition(
+        id="stray",
+        width_dots=1,
+        height_dots=1,
+        frames=[BobFrame(width_dots=1, height_dots=1, data=b"\x02")],
+        bank_id="ghost",
+    )
+    with pytest.raises(ValueError, match="unregistered sprite bank"):
+        runtime.define_bob_definition(stray)
+
+    runtime.define_bob(
+        id="low",
+        width_dots=1,
+        height_dots=1,
+        frames=[BobFrame(width_dots=1, height_dots=1, data=b"\x03")],
+    )
+    runtime.bob("hero", 0, 0, z_index=10)
+    runtime.bob("low", 0, 0, z_index=-1)
+    with pytest.raises(ValueError, match="z_index must be an integer"):
+        runtime.bob("low", 0, 0, z_index=1.5)
+
+    buffer = bytearray(b"\x09" * 256)
+    runtime.blit_to_pixel_buffer(buffer, 16, 16, save_background=True)
+    assert buffer[0] == 1  # hero (z 10) painted over low (z -1)
+    runtime.bob_off("hero", pixel_buffer=buffer, buf_width_px=16, buf_height_px=16)
+    # Per-instance save: hero captured the background *over* low (z -1), so
+    # restoring hero reveals low again — the documented overlap artifact.
+    assert buffer[0] == 3
+    assert not runtime.has_saved_background("hero")
+
+
+def test_fixed_step_accumulation():
+    runtime = BobBlitterRuntime()
+    runtime.define_bob(
+        id="hero",
+        width_dots=1,
+        height_dots=1,
+        frames=[
+            BobFrame(width_dots=1, height_dots=1, data=b"\x01", duration_ms=100),
+            BobFrame(width_dots=1, height_dots=1, data=b"\x02", duration_ms=100),
+        ],
+    )
+    inst = runtime.bob("hero", 0, 0)
+    inst.vx_dots = 2
+    runtime.step(30, fixed_step_ms=50)
+    assert inst.x_dots == 0
+    runtime.step(30, fixed_step_ms=50)
+    assert inst.x_dots == 2
+    runtime.step(100, fixed_step_ms=50)
+    assert inst.x_dots == 6
+    assert inst.active_frame == 1
+    with pytest.raises(ValueError, match="fixed_step_ms must be positive"):
+        runtime.step(10, fixed_step_ms=0)
 
