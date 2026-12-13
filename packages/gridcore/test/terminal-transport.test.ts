@@ -96,6 +96,45 @@ describe("TerminalTransport", () => {
     expect(onError).toHaveBeenCalledWith("boom");
   });
 
+  it("socket error surfaces, blocks input, and reconnect resumes the session", () => {
+    const onError = vi.fn();
+    const sockets: FakeSocket[] = [];
+    const states: string[] = [];
+    const transport = new TerminalTransport({
+      url: "ws://localhost/ws", sessionId: "session-host-0001",
+      socketFactory: (url) => { const s = new FakeSocket(url); sockets.push(s); return s; },
+      handlers: { onError, onStateChange: (s) => states.push(s) },
+    });
+    transport.connect();
+    sockets[0].emit({ type: "ready", sessionId: "session-host-0001", cols: 48, rows: 27 });
+    sockets[0].fail();
+    expect(transport.getState()).toBe("error");
+    expect(onError).toHaveBeenCalledWith("Terminal connection error");
+    expect(transport.input("x")).toBe(false);
+    transport.reconnect();
+    expect(sockets[1].url).toContain("session=session-host-0001");
+    sockets[1].emit({ type: "ready", sessionId: "session-host-0001", resumed: true, replayed: true, cols: 48, rows: 27 });
+    expect(transport.getState()).toBe("ready");
+    expect(transport.input("basic\\r")).toBe(true);
+    expect(states).toEqual(["connecting", "ready", "error", "connecting", "ready"]);
+  });
+
+  it("malformed server message reports an error without dropping the session", () => {
+    const onError = vi.fn();
+    const sockets: FakeSocket[] = [];
+    const transport = new TerminalTransport({
+      url: "ws://localhost/ws", sessionId: "session-host-0001",
+      socketFactory: (url) => { const s = new FakeSocket(url); sockets.push(s); return s; },
+      handlers: { onError },
+    });
+    transport.connect();
+    sockets[0].emit({ type: "ready", sessionId: "session-host-0001", cols: 48, rows: 27 });
+    sockets[0].onmessage?.({ data: "not json" });
+    expect(onError).toHaveBeenCalledWith("Invalid terminal message");
+    expect(transport.getState()).toBe("ready");
+    expect(transport.input("x")).toBe(true);
+  });
+
   it("adopts the server-issued session id when none was supplied", () => {
     const sockets: FakeSocket[] = [];
     const transport = new TerminalTransport({

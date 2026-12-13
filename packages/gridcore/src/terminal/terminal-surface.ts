@@ -333,6 +333,11 @@ export class TerminalSurface {
    * never reinterpreted as VDU (see the `vduPending` note below).
    */
   feedStream(data: string): void {
+    // A reader scrolled up into scrollback keeps reading the same lines
+    // while new output streams in: remember the offset and grow it by the
+    // lines this feed adds, so the viewport does not slide under them.
+    const scrolledOffset = this.viewportOffset;
+    const linesBefore = this.streamLines.length;
     const combined = this.pendingStream + data;
     this.pendingStream = "";
     if (combined.length === 0) return;
@@ -349,6 +354,7 @@ export class TerminalSurface {
       this.vduPending = false;
       rest = consumed;
       if (rest.length === 0) {
+        this.preserveScrolledView(scrolledOffset, linesBefore);
         this.redrawStream();
         this.onChange?.();
         return;
@@ -377,7 +383,22 @@ export class TerminalSurface {
         }
       }
     }
+    this.preserveScrolledView(scrolledOffset, linesBefore);
     this.notifyStream();
+  }
+
+  /**
+   * After a stream feed, keep a scrolled-up viewport anchored to the lines
+   * the reader was reading: the offset grows by the lines the feed added
+   * (lines appended minus lines evicted by the scrollback bound), clamped
+   * so the view never scrolls past the retained start. A bottom-pinned
+   * viewport (offset 0) follows new output as before.
+   */
+  private preserveScrolledView(scrolledOffset: number, linesBefore: number): void {
+    if (scrolledOffset <= 0) return;
+    const added = this.streamLines.length - linesBefore;
+    const maxOffset = Math.max(0, this.streamLines.length - this.rows);
+    this.viewportOffset = Math.min(maxOffset, Math.max(0, scrolledOffset + added));
   }
 
   /** Consume leading VDU sequences; null means "need more bytes". */

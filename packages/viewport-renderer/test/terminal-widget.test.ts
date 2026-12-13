@@ -189,6 +189,50 @@ describe('TerminalWidget (remote raw-stream)', () => {
   })
 })
 
+describe('TerminalWidget (resize / failure certification)', () => {
+  it('ResizeObserver resizes surface + transport and ignores unchanged sizes', () => {
+    const { widget, surface, fakeTransport } = remoteWidget()
+    const container = new FakeElement('div') as never
+    let observerCb: (() => void) | null = null
+    class FakeResizeObserver {
+      constructor(cb: () => void) { observerCb = cb }
+      observe() {}
+      disconnect() {}
+    }
+    ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver
+    widget.attachKeyboardInput(container)
+    const root = container as unknown as FakeElement
+    // Default fake rect is 600x400 -> 25x16 cells (24px per cell).
+    root.width = 600; root.height = 400
+    expect(observerCb).not.toBeNull()
+    ;(observerCb as unknown as () => void)()
+    expect(surface.cols).toBe(25)
+    expect(surface.rows).toBe(16)
+    expect(fakeTransport.resize).toHaveBeenCalledWith(25, 16)
+    ;(fakeTransport.resize as unknown as ReturnType<typeof vi.fn>).mockClear()
+    ;(observerCb as unknown as () => void)()
+    expect(fakeTransport.resize).not.toHaveBeenCalled()
+    widget.destroy()
+  })
+
+  it('error state enables Reconnect and shows the failure in the surface', () => {
+    const { widget, surface, fakeTransport } = remoteWidget()
+    const container = new FakeElement('div') as never
+    widget.attachKeyboardInput(container)
+    const root = container as unknown as FakeElement
+    const reconnectBtn = root.findByText('Reconnect')!
+    expect(reconnectBtn.disabled).toBe(true)
+    const handlers = (fakeTransport.setHandlers as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as {
+      onError: (m: string) => void
+    }
+    fakeTransport.state = 'error'
+    handlers.onError('Terminal connection error')
+    expect(surface.renderText()).toContain('Terminal connection error')
+    expect(reconnectBtn.disabled).toBe(false)
+    widget.destroy()
+  })
+})
+
 describe('TerminalWidget (local mode)', () => {
   it('Enter submits locally; Tab completes; arrows navigate history', async () => {
     const surface = new TerminalSurface({ cols: 40, rows: 5 })
