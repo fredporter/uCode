@@ -26,8 +26,8 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `basic-lab` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/basic-lab/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `nethack-basic-prototype` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/nethack/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
-| `apple-panic` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
-| `eamon` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
+| `apple-panic` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/apple-panic/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
+| `eamon` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/eamon/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `knight-orc` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/knight-orc/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `uconstruct` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
 | `repton` | `1.0` (adaptation; no legacy edition selected) | `bbc-console` | `research-only` | **not recorded** | 3 — evidence, exact legacy edition, no distribution path | Fred Porter / uCode maintainer | 601–609 |
@@ -36,13 +36,14 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | `nethack-upstream` | `3.6.x` console build; build and image digest **not pinned** | `container` | `catalogue-owned` | **not recorded** | 5 — digest, empty entry, evidence, no container lifecycle API, save across recreate | Fred Porter (uCore card `ac963`) | 601–609 |
 | `amiga` | Amiga emulator/core spike; no core, Kickstart revision, or media edition selected | `amiga-emulator` | `user-supplied` | **not recorded** | 5 — unpinned core, unselected/unfingerprinted Kickstart, evidence, blocked input/video/audio probes, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 
-Four titles launch from the Library today: `basic-lab`,
-`nethack-basic-prototype`, `knight-orc` and `elite-basic-prototype`. All four are
+Six titles launch from the Library today: `basic-lab`,
+`nethack-basic-prototype`, `knight-orc`, `elite-basic-prototype`,
+`apple-panic` and `eamon`. All six are
 BBC BASIC capsules with a matching `entrySha256`. Every other title reports its
 block reason rather than a launch: `elite` and `amiga` "User-supplied media
 required", `nethack-upstream` and `repton` "Edition is not marked launchable",
-and the three configured titles `apple-panic`, `eamon` and `uconstruct`
-"Compatibility evidence is not recorded" (four verified, three configured,
+and the one remaining configured title `uconstruct`
+"Compatibility evidence is not recorded" (six verified, one configured,
 four research).
 `nethack-upstream` also has an empty entry and a runtime (`container`) the
 Library cannot start, and `elite` declares `programs/elite/elite.ssd`, which is

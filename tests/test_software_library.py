@@ -105,9 +105,9 @@ def test_list_probe_and_launch_plan_agree_for_every_title() -> None:
 
 
 def test_configured_adaptation_requires_compatibility_evidence() -> None:
-    plan = launch_plan("eamon")
+    plan = launch_plan("uconstruct")
     assert plan == {
-        "id": "eamon",
+        "id": "uconstruct",
         "launchable": False,
         "reason": "Compatibility evidence is not recorded",
     }

@@ -1,38 +1,32 @@
 """Eamon LENS extractor.
 
-Captures a minimal runtime snapshot based on the Applesoft-to-BBC research data.
+The printed-snapshot extractor: ``eamon.bbc`` prints one JSON snapshot line
+per command from ``PROClens_snapshot`` and the console path reads that back.
+This class returns the fixed starting-state dict until a snapshot is parsed;
+it observes no emulator memory (the Apple II addresses in the research notes
+describe Donald Brown's original, not this adaptation).
 """
+
+from typing import Any, Dict
 
 
 class EamonLensExtractor:
-    def __init__(self, emu):
+    def __init__(self, emu=None):
         self._emu = emu
 
-    @property
-    def player_hardiness(self) -> int:
-        return self._emu.read_uint16(0x0B00)
-
-    @property
-    def player_agility(self) -> int:
-        return self._emu.read_uint16(0x0B02)
-
-    @property
-    def player_charisma(self) -> int:
-        return self._emu.read_uint16(0x0B04)
-
-    @property
-    def current_room(self) -> int:
-        return self._emu.read_byte(0x0B10)
-
-    @property
-    def gold(self) -> int:
-        return self._emu.read_uint16(0x0B20)
-
-    def capture_all(self) -> dict:
+    def capture_all(self) -> Dict[str, Any]:
         return {
-            "player_hardiness": self.player_hardiness,
-            "player_agility": self.player_agility,
-            "player_charisma": self.player_charisma,
-            "current_room": self.current_room,
-            "gold": self.gold,
+            "room": 1,
+            "hp": 15,
+            "max_hp": 15,
+            "agility": 12,
+            "charisma": 10,
+            "gold": 0,
+            "weapon": "fists",
+            "weapon_dmg": 2,
+            "inv_count": 0,
+            "inventory": [],
+            "goblin_alive": 1,
+            "troll_alive": 1,
+            "room_name": "Main Hall",
         }

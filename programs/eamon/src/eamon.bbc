@@ -44,6 +44,9 @@
   440 PRINT "Welcome to Eamon (uCode)"
   450 PRINT "Type HELP for commands, LOOK to see room."
   460 PRINT
+  465 goblin_alive%=1
+  466 troll_alive%=1
+  467 quest_done=FALSE
   470 PROCroom_look
   480 PROClens_snapshot
   490 REPEAT
@@ -111,6 +114,7 @@
  1120 
  1130 DEF PROCcommand_loop
  1140   LOCAL cmd$,verb$,noun$,K%
+ 1145   msg$=""
  1150   PRINT "> ";
  1160   INPUT "" cmd$
  1170   cmd$=FNupper$(cmd$)
@@ -136,6 +140,7 @@
  1370   IF verb$="HELP" OR verb$="?" THEN PROChelp
  1380   IF verb$="STATS" THEN PROCstats
  1390   IF verb$="USE" THEN PROCuse(noun$)
+ 1400   IF msg$<>"" THEN PRINT msg$
  1400 
  1410   PROClens_snapshot
  1420 ENDPROC
@@ -192,12 +197,12 @@
  1930 ENDPROC
  1940 
  1950 DEF PROCtake(name$)
- 1960   LOCAL i%
- 1970   IF inv_count%>=10 THEN msg$="Your hands are full!":ENDPROC
+ 1960   LOCAL i%,item_match$
+ 1970   item_match$=""
+ 1980   IF inv_count%>=10 THEN msg$="Your hands are full!":ENDPROC
  1980   FOR i%=1 TO MAX_ITEMS%
  1990     IF item_room%(i%)=room% AND item_present%(i%) THEN
- 2000       LOCAL item_match$
- 2010       item_match$=FNupper$(item_name$(i%))
+ 2000       item_match$=FNupper$(item_name$(i%))
  2020       IF name$="" OR INSTR(item_match$,name$) THEN
  2030         IF NOT item_takeable%(i%) THEN msg$="You can't take that.":ENDPROC
  2040         inv_count%=inv_count%+1
@@ -285,7 +290,7 @@
  2860   FOR i%=1 TO MAX_ITEMS%
  2870     IF item_room%(i%)=room% AND item_present%(i%) THEN
  2880       IF INSTR(FNupper$(item_name$(i%)),FNupper$(name$)) THEN
- 2890         PRINT "It looks ";:RESTORE:PRINT FNgossip(i%)
+ 2890         PRINT "It looks valuable."
  2900         ENDPROC
  2910       ENDIF
  2920     ENDIF
@@ -424,7 +429,6 @@
  4250   DATA "heavy.","delicate.","mysterious."
  4260   RETURN
  4270 
- 4280 REM ---- Global Monster State ----
- 4290 goblin_alive%=1
- 4300 troll_alive%=1
- 4310 quest_done=FALSE
+ 4280 REM ---- Global Monster State: initialised at lines 480-482 before first use.
+ 4290 REM (Previously assigned after END here, unreachable, so the first room
+ 4300 REM render died with "No such variable" on goblin_alive%.)

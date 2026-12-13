@@ -58,6 +58,7 @@
   570   PROCrender
   575   PROClens_snapshot
   580   IF lives% <= 0 THEN PROCgame_over
+  585   IF game_state$ = "quit" THEN PROCgame_over
   590 UNTIL FALSE
   600 END
   610
@@ -105,15 +106,17 @@
  1030
  1040 REM ====================================================
  1050 DEF PROCinput
- 1060   LOCAL K%
- 1070   K% = INKEY(0)
+ 1060   LOCAL K$, K%
+ 1070   K$ = GET$
+ 1075   K% = ASC(K$)
  1080   IF K% = 138 THEN pd% = 0 : ENDPROC
  1090   IF K% = 139 THEN pd% = 1 : ENDPROC
  1100   IF K% = 140 THEN pd% = 2 : ENDPROC
  1110   IF K% = 137 THEN pd% = 3 : ENDPROC
  1120   IF K% = 32 THEN PROCdig : ENDPROC
  1130   IF K% = 13 THEN PROCfill : ENDPROC
- 1140 ENDPROC
+ 1140   IF K$ = "q" OR K$ = "Q" THEN game_state$ = "quit" : ENDPROC
+ 1150 ENDPROC
  1150
  1160 REM ====================================================
  1170 DEF PROCmove_player
@@ -159,7 +162,7 @@
  1570
  1580 REM ====================================================
  1590 DEF PROCfill
- 1600   LOCAL fx%, fy%
+ 1600   LOCAL fx%, fy%, i%
  1610   fx% = px% : fy% = py%
  1620   IF pd% = 0 THEN fy% = fy% - 1
  1630   IF pd% = 1 THEN fx% = fx% + 1
@@ -168,7 +171,7 @@
  1660   IF grid%(fx%, fy%) = 2 THEN
  1670     grid%(fx%, fy%) = 1
  1680     REM Check if enemy is in hole
- 1690     LOCAL i%
+ 1690     REM i% declared at 1600; LOCAL mid-procedure aborts the proc scan
  1700     FOR i% = 0 TO enemy_count% - 1
  1710       IF estate%(i%) = 2 AND ex%(i%) = fx% AND ey%(i%) = fy% THEN
  1720         estate%(i%) = 3
@@ -183,8 +186,8 @@
  1810 DEF PROCmove_enemies
  1820   LOCAL i%, nx%, ny%
  1830   FOR i% = 0 TO enemy_count% - 1
- 1840     IF estate%(i%) = 3 THEN NEXT ELSE
- 1850     IF estate%(i%) = 2 THEN
+ 1850     IF estate%(i%) <> 3 THEN
+ 1855     IF estate%(i%) = 2 THEN
  1860       etimer%(i%) = etimer%(i%) - 1
  1870       IF etimer%(i%) <= 0 THEN estate%(i%) = 0
  1880     ELSE
@@ -202,6 +205,7 @@
  2000         ENDIF
  2010       ENDIF
  2020     ENDIF
+ 2025     ENDIF
  2030   NEXT
  2040 ENDPROC
  2050
@@ -221,26 +225,28 @@
  2190 DEF PROCcheck_collisions
  2200   LOCAL i%
  2210   FOR i% = 0 TO enemy_count% - 1
- 2220     IF estate%(i%) = 3 THEN NEXT ELSE
+ 2220     IF estate%(i%) <> 3 THEN
  2230     IF ex%(i%) = px% AND ey%(i%) = py% THEN
- 2240       IF estate%(i%) = 2 THEN NEXT ELSE
+ 2240       IF estate%(i%) <> 2 THEN
  2250       lives% = lives% - 1
  2260       px% = 16 : py% = 16
- 2270     ENDIF
- 2280   NEXT
+ 2270       ENDIF
+ 2280     ENDIF
+ 2285     ENDIF
+ 2290   NEXT
  2290 ENDPROC
  2300
  2310 REM ====================================================
  2320 DEF PROCrender
- 2330   LOCAL x%, y%
+ 2330   LOCAL x%, y%, has_enemy%, ei%
  2340   CLS
  2350   FOR y% = 0 TO GRID_H%
  2360     FOR x% = 0 TO GRID_W%
  2370       IF x% = px% AND y% = py% THEN
  2380         PRINT "P";
  2390       ELSE
- 2400         LOCAL has_enemy% : has_enemy% = FALSE
- 2410         LOCAL ei%
+ 2400         has_enemy% = FALSE
+ 2410         REM (ei% declared at 2330; LOCAL inside the render loop aborts)
  2420         FOR ei% = 0 TO enemy_count% - 1
  2430           IF ex%(ei%) = x% AND ey%(ei%) = y% AND estate%(ei%) <> 3 THEN
  2440             IF estate%(ei%) = 2 THEN PRINT "E" ELSE PRINT "M"

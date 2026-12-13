@@ -14,26 +14,36 @@ program:
     world model, inventory, and combat preserved via LENS extraction.
 
   assets:
-    teletext:
-      - "text/title_page.ttx"
+    # No teletext art is shipped with this capsule; the scaffold named a
+    # text/title_page.ttx that was never authored.
+    teletext: []
 
   lens:
     capture:
-      - character_stats
-      - room_state
+      - room
+      - hp
+      - max_hp
+      - agility
+      - charisma
+      - gold
+      - weapon
+      - weapon_dmg
+      - inv_count
       - inventory
-      - combat_state
+      - goblin_alive
+      - troll_alive
+      - room_name
 
   skin:
     default: "teletext_classic"
     alternates: ["dark_mode", "paper_retro"]
 
   control:
-    commands: ["SAVE", "LOAD", "CHEAT_STATS", "TELEPORT", "STATUS"]
+    commands: ["NORTH", "SOUTH", "EAST", "WEST", "LOOK", "INVENTORY", "TAKE", "DROP", "ATTACK", "EXAMINE", "USE", "STATS", "HELP", "QUIT"]
 
   effort: "medium"
   estimated_weeks: 3
-  status: "scaffold"
+  status: "prototype"
 
   references:
     source: "https://github.com/TheCodingGentleman/EamonRemastered"

@@ -40,7 +40,7 @@
       "summary": "A compact platform game adapted for experimentation with sprites and collision state.",
       "year": 1981,
       "platform": "uCode / BBC BASIC",
-      "status": "configured",
+      "status": "verified",
       "edition": "1.0",
       "missingCapabilities": [],
       "nextOwner": "Fred Porter / uCode maintainer",
@@ -76,11 +76,9 @@
       "summary": "A learning-focused BBC BASIC adaptation of the modular Apple II adventure system.",
       "year": 1980,
       "platform": "uCode / BBC BASIC",
-      "status": "configured",
+      "status": "verified",
       "edition": "1.0",
-      "missingCapabilities": [
-        "Compatibility evidence is not recorded"
-      ],
+      "missingCapabilities": [],
       "nextOwner": "Fred Porter / uCode maintainer",
       "treatment": "adapted",
       "runtime": "bbc-console",
@@ -108,7 +106,8 @@
         "keyboard",
         "pointer",
         "touch-equivalent"
-      ]
+      ],
+      "evidence": "programs/eamon/evidence/compatibility.json"
     },
     {
       "id": "knight-orc",
@@ -409,7 +408,7 @@
         "programs/amiga/research.md"
       ],
       "media": {
-        "edition": "Amiga Kickstart and disk media — exact revisions not selected",
+        "edition": "Amiga Kickstart and disk media \u2014 exact revisions not selected",
         "acceptedExtensions": [
           ".adf",
           ".dms",

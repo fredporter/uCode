@@ -1,0 +1,59 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "eamon",
+  "edition": "1.0",
+  "engine": "BBC BASIC Console Mode",
+  "entrySha256": "799b8a8292a59e68a3b7ff9b64327d15a39c895392c7cf3a4a73306fa9044377",
+  "licence": "uCode-authored (licence not recorded)",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. It contains no Eamon code; Donald Brown's 1980 Apple II system and the Applesoft research notes are referenced as inspiration only, and nothing was imported from them."
+  },
+  "smoke": {
+    "procedure": "Start the Depot-pinned BBC BASIC Console (bbcbasic-console-darwin-arm64-6c302988, sha256 9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f, the digest pinned in ucode_runtime/basic_depot.py) and send each line of `input` followed by CR. The entry is a plain-text listing, so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'. QUIT ends the program and returns to the prompt, where a second QUIT exits the interpreter.",
+    "input": "LOAD \"programs/eamon/src/eamon.bbc\"\nRUN\nLOOK\nTAKE DAGGER\nN\nTAKE BROADSWORD\nQUIT",
+    "assertions": [
+      "--- Main Hall ---",
+      "You see a rusty dagger here.",
+      "Taken: rusty dagger",
+      "--- Armory ---",
+      "Taken: broadsword",
+      "\"room\":2",
+      "\"inventory\":[\"rusty dagger\",\"broadsword\"]",
+      "\"room_name\":\"Armory\""
+    ]
+  },
+  "input": {
+    "keyboard": "verified",
+    "pointer": "terminal-key mapping",
+    "touch": "terminal-key mapping"
+  },
+  "lens": {
+    "coverage": "state-observed",
+    "variables": [
+      "room",
+      "hp",
+      "max_hp",
+      "agility",
+      "charisma",
+      "gold",
+      "weapon",
+      "weapon_dmg",
+      "inv_count",
+      "inventory",
+      "goblin_alive",
+      "troll_alive",
+      "room_name"
+    ],
+    "progressionGating": false
+  },
+  "knownLimitations": [
+    "No save or resume; the program keeps narrative state only while it runs, so a new session restarts in the Main Hall.",
+    "The LENS snapshot is printed by the program as a JSON line and read back from the console; programs/eamon/lens/eamon_lens.py returns a fixed starting-state dict and observes no memory. The Apple II addresses in the research notes describe the original system, not this adaptation.",
+    "Combat uses RND, so hit and damage results differ between runs; only the deterministic parts of a run are asserted above.",
+    "DROP rewrites the first free item slot rather than tracking the dropped item's identity, so a dropped item may surface with a different name.",
+    "FNgossip is unreachable dead code retained from the scaffold; EXAMINE prints a fixed description.",
+    "No frame-rate or timing guarantee; the program is a terminal repaint loop, not an SDL title."
+  ]
+}

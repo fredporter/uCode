@@ -2,14 +2,14 @@ format: "ucode-lens/1"
 id: "eamon"
 name: "Eamon LENS"
 version: "1.0"
-description: "Minimal runtime snapshot based on the Applesoft-to-BBC research data."
+description: "Printed-snapshot narrative state: room, HP, gold, weapon, inventory, monster flags."
 edition: "eamon"
 coverage: "state-observed"
 extractor:
   module: "eamon_lens"
   class: "EamonLensExtractor"
   source: "programs/eamon/lens/eamon_lens.py"
-  kind: "emulator-memory-map"
+  kind: "printed-snapshot"
 compatible_editions:
   - edition: "eamon"
     version: "1.0"
@@ -21,9 +21,17 @@ permissions:
 output:
   kind: "semantic-state"
   fields:
-    - player_hardiness
-    - player_agility
-    - player_charisma
-    - current_room
+    - room
+    - hp
+    - max_hp
+    - agility
+    - charisma
     - gold
+    - weapon
+    - weapon_dmg
+    - inv_count
+    - inventory
+    - goblin_alive
+    - troll_alive
+    - room_name
   target: "uvox/2"

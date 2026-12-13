@@ -141,6 +141,29 @@ def test_main_loop_calls_lens_snapshot() -> None:
     assert "PROClens_snapshot" in loop_body, "main loop must call PROClens_snapshot"
 
 
+def test_input_reads_keys_without_blocking() -> None:
+    source = _source()
+    body = _procedure("PROCinput")
+    assert "GET$" in body, "GET$ is the replayable key read over a pipe"
+    assert "INKEY(0)" not in body, "INKEY(0) at EOF returns garbage and aborts the loop"
+    assert 'game_state$ = "quit"' in body, "q must reach PROCgame_over through the quit state"
+
+
+def test_no_local_mid_procedure() -> None:
+    """LOCAL is only valid immediately after DEF in this runtime."""
+    for name in ("PROCfill", "PROCrender"):
+        body = _procedure(name)
+        lines = [line.strip() for line in body.splitlines() if "LOCAL" in line and "REM" not in line]
+        assert len(lines) == 1, f"{name} declares LOCAL mid-procedure: {lines}"
+        assert lines[0].startswith(tuple(f"{n} " for n in range(0, 10000))), lines
+
+
+def test_file_ends_with_a_newline() -> None:
+    assert ENTRY.read_bytes().endswith(b"\n"), (
+        "the console loader drops the final line without a trailing newline"
+    )
+
+
 def test_procedure_names_no_goto() -> None:
     """The listing should not use GOTO (structured programming)."""
     source = _source()
