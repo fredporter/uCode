@@ -162,6 +162,28 @@ work. Vault article content is golden-bound only through the fixed fixture
 library in `reader-golden.test.ts`, so published document changes do not
 invalidate screenshots.
 
+**Closure evidence (2026-12-13, Macro B pass over `cf1b2a4`):** the in-repo
+runtime, reading and character systems are now certified by tests. Terminal:
+one scripted session renders shell → `basic` → BBC BASIC Console →
+`PRINT 6*7` → `42` → `QUIT` → a second shell command in `terminal-snapshot.test.ts`;
+resize preserves content/scrollback, a scrolled-up reader stays anchored while
+output streams in (`preserveScrolledView`), paste stays grapheme-normalised in
+the widget, and transport failure/reconnect plus malformed-message handling
+are covered in `terminal-transport.test.ts` / `terminal-widget.test.ts`
+(ResizeObserver + error-state controls). Reading: `wrapText` counts grapheme
+clusters (ZWJ/flag sequences are never split), `teletextPlainText` drops HTML
+comments and decodes common entities, `docContentPage` clamps negative/NaN
+subpages, and the doc-list MORE row fits the 17-row body budget at 40×25 as
+well as 74×25 (`reader-model.test.ts`); the 74×25 text goldens are unchanged.
+Characters: every catalogue entry carries rendering/provenance/licensing
+metadata, baked emoji resolve deterministic pixels, and broad platform emoji
+are explicitly labelled uncurated compatibility references
+(`character-catalogue.test.ts`). Remaining Macro B residuals stay outside
+this repository or in later macros: live browser/Playwright acceptance and
+the desktop/touch PNG screenshot matrix (Macro C/F5), live catalogue fetching
+in the uCore host, and Teletext art in `uCodePlus`. No behaviour claimed here
+depends on those.
+
 ## Macro C — Interface consolidation and visual polish
 
 **Status (2026-12-12, F5 CP1–CP2):** In progress. The shared accessibility
