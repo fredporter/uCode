@@ -8,10 +8,14 @@ import {
   libraryForPage,
   teletextPlainText,
   teletextContent,
+  truncateGraphemes,
+  wrapText,
   type BuilderContext,
   type VaultDoc,
   type VaultLibrary,
 } from '../src/teletext/reader-model'
+import { renderReaderTeletextPage, readerBufferText } from '../src/teletext/reader-renderer'
+import { segmentGraphemes } from '../src/characters/grapheme'
 
 const document: VaultDoc = {
   path: 'docs/hello.md',
@@ -109,6 +113,54 @@ describe('reader teletext model', () => {
     expect(
       teletextContent(100, context({ vaultError: 'offline' })).lines.join(' '),
     ).toContain('Vault unavailable: offline')
+  })
+
+  it('decodes HTML entities and drops comments without exposing source syntax', () => {
+    expect(teletextPlainText('Fish &amp; Chips <!-- secret --> done').replace(/\s+/g, ' ')).toBe('Fish & Chips done')
+    expect(teletextPlainText('a&nbsp;b &lt;x&gt; &quot;q&quot; &#39;y&#39;')).toBe('a b <x> "q" \'y\'')
+    expect(teletextPlainText('text <br> next').replace(/\s+/g, ' ')).toBe('text next')
+  })
+
+  it('wraps by grapheme clusters: ZWJ sequences stay whole and lines fit the budget', () => {
+    const zwj = '👩‍💻'.repeat(20)
+    const wrapped = wrapText(zwj, 38)
+    expect(wrapped).toHaveLength(1) // 20 clusters fit a 38-cell line
+    expect(wrapped[0]).toBe(zwj)
+    const long = wrapText(`${'x'.repeat(30)} ${'👩‍💻'.repeat(10)}`, 38)
+    for (const line of long) expect(segmentGraphemes(line).length).toBeLessThanOrEqual(38)
+    expect(long.join('')).toContain('👩‍💻'.repeat(10))
+    expect(truncateGraphemes(zwj, 5)).toBe('👩‍💻'.repeat(5))
+    expect(truncateGraphemes('🇬🇧'.repeat(3), 2)).toBe('🇬🇧'.repeat(2))
+  })
+
+  it('clamps a negative or non-finite subpage instead of throwing', () => {
+    const cache = new Map([[document.path, 'Body line']])
+    expect(() =>
+      teletextContent(library.page + DOC_PAGE_OFFSET, context({ vaultDocCache: cache, teletextSubpage: -1 })),
+    ).not.toThrow()
+    expect(
+      teletextContent(library.page + DOC_PAGE_OFFSET, context({ vaultDocCache: cache, teletextSubpage: -1 })).lines,
+    ).toContain('  Body line')
+    expect(
+      teletextContent(library.page + DOC_PAGE_OFFSET, context({ vaultDocCache: cache, teletextSubpage: Number.NaN })).lines,
+    ).toContain('  Body line')
+    expect(
+      teletextContent(library.page + DOC_PAGE_OFFSET, context({ vaultDocCache: cache, teletextSubpage: 99 })).lines,
+    ).toContain('  Body line')
+  })
+
+  it('keeps the MORE affordance inside the 40x25 classic budget', () => {
+    const docs = Array.from({ length: 8 }, (_, index) => ({
+      ...document,
+      path: `docs/${index}.md`,
+      filename: `document-${index}.md`,
+    }))
+    const listed = teletextContent(200, context({ vaultLibraries: [{ ...library, docs }] }))
+    expect(listed.lines).toHaveLength(17)
+    const classic = readerBufferText(renderReaderTeletextPage(200, listed, { profile: 'classic', clock: 'Mon 01 Jan 12:00/00' }))
+    expect(classic).toContain('MORE')
+    const reading = readerBufferText(renderReaderTeletextPage(200, listed, { clock: 'Mon 01 Jan 12:00/00' }))
+    expect(reading).toContain('MORE')
   })
 
   it('exposes deterministic editorial reference pages', () => {

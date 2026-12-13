@@ -93,14 +93,22 @@ export function teletextPlainText(source: string): string {
   return source
     .replace(/^---\s*$[\s\S]*?^---\s*$/m, "")
     .replace(/```[^\n]*\n?/g, "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
     .replace(/^\s*>\s?/gm, "")
-    .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/gm, "")
+    .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\s*\|?\s*$/gm, "")
     .replace(/(^|\s|\|)[*_~]{1,2}([^\n*_~]+)[*_~]{1,2}(?=\s|[|.,:;!?)]|$)/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1")
+    .replace(/\\([\\`*_{}[\]()#+.!>|:-])/g, "$1")
     .replace(/[ \t]*\|[ \t]*/g, "  ")
     .replace(/^\s*[-*+]\s+/gm, "• ")
     .replace(/^\s*\d+[.)]\s+/gm, "• ")
@@ -109,22 +117,45 @@ export function teletextPlainText(source: string): string {
     .trim();
 }
 
+/** First `max` grapheme clusters of `text` — never splits a ZWJ/flag/combining sequence. */
+export function truncateGraphemes(text: string, max: number): string {
+  if (max <= 0) return "";
+  const clusters = segmentGraphemes(text);
+  return clusters.length <= max ? text : clusters.slice(0, max).map((c) => c.text).join("");
+}
+
 export function wrapText(text: string, width: number): string[] {
   const out: string[] = [];
+  const w = Math.max(1, Math.floor(width));
   for (const raw of teletextPlainText(text).split("\n")) {
     const line = raw.replace(/\s+/g, " ").trim();
     if (!line) {
       out.push("");
       continue;
     }
-    let rest = line;
-    while (rest.length > width) {
-      const cut = rest.lastIndexOf(" ", width);
-      const at = cut < 1 ? width : cut;
-      out.push(rest.slice(0, at).trimEnd());
-      rest = rest.slice(at).trimStart();
+    // Widths count grapheme clusters, never UTF-16 code units: a ZWJ emoji
+    // or flag occupies exactly one cell and is never split across lines.
+    const graphemes = segmentGraphemes(line);
+    let start = 0;
+    while (start < graphemes.length) {
+      if (graphemes.length - start <= w) {
+        out.push(graphemes.slice(start).map((g) => g.text).join(""));
+        break;
+      }
+      // Last space within the first w clusters (word wrap), else hard break.
+      let cut = -1;
+      for (let i = w; i >= 1; i--) {
+        if (graphemes[start + i - 1]?.text === " ") { cut = i - 1; break; }
+      }
+      if (cut < 1) {
+        out.push(graphemes.slice(start, start + w).map((g) => g.text).join(""));
+        start += w;
+      } else {
+        out.push(graphemes.slice(start, start + cut).map((g) => g.text).join("").trimEnd());
+        start += cut + 1; // skip the space
+        while (start < graphemes.length && graphemes[start].text === " ") start++;
+      }
     }
-    if (rest) out.push(rest);
   }
   return out;
 }
@@ -193,7 +224,7 @@ export function writeSeparatedBar(buf: ReaderBuffer, y: number, color: number): 
 /** Draw a boxed double-height title using 2×3 sextant edges. */
 export function writeBoxedDoubleHeightTitle(buf: ReaderBuffer, title: string, colour: number): void {
   const c = buf[0]?.length ?? 0;
-  const t = title.slice(0, 18);
+  const t = truncateGraphemes(title, 18);
   const innerW = Math.max(t.length + 2, 4); // title + left/right border
   const x = Math.max(0, Math.floor((c - innerW) / 2));
   const set = (row: number, col: number, pattern: number): void => {
@@ -258,7 +289,7 @@ export function mainIndexPage(ctx: BuilderContext): ReaderTeletextPage {
       colour: 1,
       lines: [
         "",
-        `  Vault unavailable: ${vaultError.slice(0, 30)}`,
+        `  Vault unavailable: ${truncateGraphemes(vaultError, 30)}`,
         "",
         "  NEWS ............... 101",
         "  HELP ............... 888",
@@ -318,14 +349,15 @@ export function docListPage(
     pageDocs.forEach((doc, i) => {
       const readPage = lib.page + DOC_PAGE_OFFSET + start + i;
       lines.push(
-        `  ${String(readPage).padStart(3, " ")}  ${docTitle(doc).slice(0, 29)}`,
+        `  ${String(readPage).padStart(3, " ")}  ${truncateGraphemes(docTitle(doc), 29)}`,
       );
-      lines.push(`       ${teletextPlainText(doc.preview).slice(0, 32)}`);
+      lines.push(`       ${truncateGraphemes(teletextPlainText(doc.preview), 32)}`);
     });
   }
   const nextStart = start + DOCS_PER_LIST_PAGE;
   if (nextStart < docs.length) {
-    lines.push("");
+    // No blank row before MORE: header(2) + 7x2 entries = 16 rows, so MORE is
+    // row 17 of the 17-row body budget and still renders at 40x25 too.
     lines.push(`  MORE ............... ${lib.page + 1 + listIdx + 1}`);
   }
   return { title: lib.label, colour: lib.colour, lines };
@@ -362,17 +394,17 @@ export function docContentPage(
   const total = screens.length;
   const subpage =
     ctx.teletextSubpage !== undefined
-      ? Math.min(ctx.teletextSubpage, total - 1)
+      ? Math.min(Math.max(0, Math.floor(ctx.teletextSubpage) || 0), total - 1)
       : 0;
   const lines: string[] = [
-    `  SOURCE ${(doc.binder || doc.filename).slice(0, 29)}`,
+    `  SOURCE ${truncateGraphemes(doc.binder || doc.filename, 29)}`,
     "",
   ];
-  for (const line of screens[subpage]) lines.push(`  ${line.slice(0, 38)}`);
+  for (const line of screens[subpage]) lines.push(`  ${truncateGraphemes(line, 38)}`);
   lines.push("");
   lines.push(`  Back: ${lib.page}  ·  ESC to go back`);
   return {
-    title: docTitle(doc).slice(0, 14),
+    title: truncateGraphemes(docTitle(doc), 14),
     colour: lib.colour,
     lines,
     subpages: total,
