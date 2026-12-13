@@ -139,13 +139,32 @@ def compose_layers(
     ])
 
 
-def export_uvox(grid_id: str, output_path: str) -> GridSmithResult:
-    """Export grid as .uvox artifact."""
-    return _run_gridsmith([
+def export_uvox(
+    grid_id: str,
+    output_path: str,
+    fmt: Optional[str] = None,
+    export_id: Optional[str] = None,
+    created_at: Optional[str] = None,
+) -> GridSmithResult:
+    """Export grid as .uvox artifact.
+
+    ``fmt`` maps to the CLI ``--format`` flag: ``"v1"`` (default,
+    ``uvox/1.0``) or ``"v2"`` (``uvox/2``). ``export_id``/``created_at``
+    pin the ``uvox/2`` identity for deterministic artifacts and are only
+    forwarded when supplied.
+    """
+    args = [
         "uvox", "export",
         "--grid-id", grid_id,
         "--output", output_path,
-    ])
+    ]
+    if fmt is not None:
+        args.extend(["--format", fmt])
+    if export_id is not None:
+        args.extend(["--export-id", export_id])
+    if created_at is not None:
+        args.extend(["--created-at", created_at])
+    return _run_gridsmith(args)
 
 
 def find_path(
