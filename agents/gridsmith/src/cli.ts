@@ -158,7 +158,19 @@ function main(): void {
     const gridId = argValue(args, '--grid-id', 'default') || 'default'
     const grid = getOrCreateGrid(gridId)
     const output = argValue(args, '--output', 'output.uvox') || 'output.uvox'
-    exportUvox(grid, gridId, output)
+    const formatRaw = argValue(args, '--format', 'v1') || 'v1'
+    if (formatRaw !== 'v1' && formatRaw !== 'v2') {
+      process.stderr.write(`Error: --format must be v1 or v2, got ${JSON.stringify(formatRaw)}\n`)
+      process.exitCode = 1
+      return
+    }
+    const exportId = argValue(args, '--export-id')
+    const createdAt = argValue(args, '--created-at')
+    exportUvox(grid, gridId, output, {
+      format: formatRaw,
+      ...(exportId ? { exportId } : {}),
+      ...(createdAt ? { createdAt } : {}),
+    })
       .then(result => printJson(result))
       .catch(error => {
         process.stderr.write(`${String(error)}\n`)

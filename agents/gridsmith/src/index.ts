@@ -6,6 +6,7 @@ import { editCell } from './tools/cell'
 import type { CellPayload } from './tools/cell'
 import { composeGridLayers } from './tools/layers'
 import { exportUvox } from './tools/uvox'
+import type { ExportUvoxOptions, ExportUvoxResult, UvoxExportFormat } from './tools/uvox'
 import { findPath } from './tools/pathfind'
 import { createWorld, createWorldManifest } from './tools/world'
 import type { WorldCreationOptions } from './tools/world'
@@ -124,10 +125,13 @@ export const GRIDSMITH_TOOLS: GridSmithToolDefinition[] = [
   },
   {
     name: 'export_uvox',
-    description: 'Export a grid as a .uvox artifact.',
+    description: 'Export a grid as a .uvox artifact (format v1 = uvox/1.0 default, v2 = uvox/2).',
     parameters: {
       grid_id: { type: 'string', description: 'Grid identifier' },
       output_path: { type: 'string', description: 'Output file path' },
+      format: { type: 'string', description: 'Export format: v1 (uvox/1.0, default) or v2 (uvox/2)', default: 'v1' },
+      export_id: { type: 'string', description: 'uvox/2 export id (pin for deterministic artifacts)', default: '' },
+      created_at: { type: 'string', description: 'uvox/2 creation timestamp ISO (pin for deterministic artifacts)', default: '' },
     },
   },
   {
@@ -285,4 +289,7 @@ export type {
   UCodeWeaverInput,
   UCodeWeaverOutput,
   BbcBasicProcedure,
+  ExportUvoxOptions,
+  ExportUvoxResult,
+  UvoxExportFormat,
 }
