@@ -102,3 +102,54 @@ describe('TeletextPageProvider software library pages', () => {
     expect(provider.resolvePage(199).content.join('\n')).toContain('600 — Software Library')
   })
 })
+
+describe('TeletextPageProvider library pagination beyond six titles', () => {
+  const many: LibrarySnapshot = {
+    schema: 'ucode-library/1',
+    generatedAt: '2026-12-13T00:00:00Z',
+    titles: Array.from({ length: 11 }, (_, i) => ({
+      id: `t${i}`,
+      title: `Title ${i + 1}`,
+      summary: `Summary ${i + 1}`,
+      provenance: 'ecosystem' as const,
+      editions: [
+        {
+          id: `t${i}-1.0`,
+          treatment: 'adapted' as const,
+          status: (i % 2 === 0 ? 'verified' : 'research') as 'verified' | 'research',
+          mediaPolicy: 'bundled' as const,
+          capsules: [],
+        },
+      ],
+    })),
+  }
+  const provider = new TeletextPageProvider(undefined, undefined, many)
+
+  it('pages the index: 600 first six, 610 the rest', () => {
+    const first = provider.resolvePage(600).content.join('\n')
+    expect(first).toContain('Title 1')
+    expect(first).toContain('610')
+    expect(first).not.toContain('Title 7')
+    const second = provider.resolvePage(610)
+    expect(second.page).toBe(610)
+    const text = second.content.join('\n')
+    expect(text).toContain('Title 11')
+    expect(text).toContain('600')
+  })
+
+  it('assigns title pages across the gap in snapshot order', () => {
+    expect(provider.resolvePage(601).title).toBe('Title 1')
+    expect(provider.resolvePage(606).title).toBe('Title 6')
+    expect(provider.resolvePage(611).title).toBe('Title 7')
+    expect(provider.resolvePage(615).title).toBe('Title 11')
+    expect(provider.resolvePage(616).title).toBe('Page Not Found')
+  })
+
+  it('keeps every paginated line inside 40 columns', () => {
+    for (const n of [600, 610, 601, 611, 615]) {
+      for (const line of provider.resolvePage(n).content) {
+        expect(line.length).toBeLessThanOrEqual(40)
+      }
+    }
+  })
+})

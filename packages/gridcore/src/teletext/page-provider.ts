@@ -163,10 +163,21 @@ export class TeletextPageProvider {
     // Docs by category — 501-510
     if (pageNumber >= 501 && pageNumber <= 510) return this.buildDocCategoryPage(pageNumber - 501)
 
-    // Software Library — 600
-    if (pageNumber === 600) return this.buildLibraryIndexPage()
-    // Library titles — 601-609
-    if (pageNumber >= 601 && pageNumber <= 609) return this.buildLibraryTitlePage(pageNumber - 601)
+    // Software Library — 600 (index), 610 (second index when >6 titles)
+    if (pageNumber === 600) return this.buildLibraryIndexPage(0)
+    if (pageNumber === 610) return this.buildLibraryIndexPage(1)
+    // Library titles — 601-609, 611+ (snapshot order across index pages).
+    // Bounded by the snapshot size so later pages (888 help, 199 index)
+    // are never swallowed by the catch-all.
+    const libraryTitleCount = this.library.titles.length
+    if (pageNumber >= 601 && pageNumber <= 609) {
+      const idx = pageNumber - 601
+      if (idx < Math.min(libraryTitleCount, 6)) return this.buildLibraryTitlePage(idx)
+    }
+    if (pageNumber >= 611) {
+      const idx = 6 + (pageNumber - 611)
+      if (idx < libraryTitleCount) return this.buildLibraryTitlePage(idx)
+    }
 
     // Help — 888
     if (pageNumber === 888) return this.buildHelpPage()
@@ -431,9 +442,12 @@ export class TeletextPageProvider {
 
   // ── Software Library pages ──────────────────────────────────────
 
-  private buildLibraryIndexPage(): TeletextPage {
+  private buildLibraryIndexPage(indexPage = 0): TeletextPage {
     const titles = this.library.titles
-    const lines: string[] = ['    SOFTWARE LIBRARY', '']
+    const lines: string[] = [
+      indexPage === 0 ? '    SOFTWARE LIBRARY' : '    SOFTWARE LIBRARY (2)',
+      '',
+    ]
 
     if (this.library.depot) {
       lines.push(`  Depot: ${this.library.depot.root}`)
@@ -443,20 +457,30 @@ export class TeletextPageProvider {
       lines.push('')
     }
 
+    const pageOf = (index: number): number => (index < 6 ? 601 + index : 611 + (index - 6))
+    const PER_PAGE = 6
     if (titles.length === 0) {
       lines.push('  No titles catalogued yet.')
       lines.push('')
       lines.push('  Register capsules in the terminal')
       lines.push('  with SONIC, then reload this page.')
     } else {
+      const pageTitles = titles.slice(indexPage * PER_PAGE, (indexPage + 1) * PER_PAGE)
       lines.push(`  TITLES (${titles.length})`)
-      let pageNum = 601
-      for (const title of titles.slice(0, 6)) {
+      pageTitles.forEach((title, i) => {
         const status = title.editions[0]?.status ?? 'research'
         const label = `${title.title} [${status}]`
         const dots = '.'.repeat(Math.max(3, 34 - label.length))
-        lines.push(`  ${label} ${dots} ${pageNum}`)
-        pageNum += 1
+        lines.push(`  ${label} ${dots} ${pageOf(indexPage * PER_PAGE + i)}`)
+      })
+
+      if (titles.length > PER_PAGE) {
+        lines.push('')
+        lines.push(
+          indexPage === 0
+            ? '  More titles ............... 610'
+            : '  First index ............... 600',
+        )
       }
 
       const counts = countByStatus(titles)
@@ -469,13 +493,17 @@ export class TeletextPageProvider {
         lines.push('')
         lines.push(`  ${summary}`)
       }
+      lines.push('')
+      lines.push('  Filter: status shown per title;')
+      lines.push('  launchable titles first in snapshot.')
     }
 
+    const indexPageNumber = indexPage === 0 ? 600 : 610
     return {
-      page: 600,
+      page: indexPageNumber,
       title: 'Software Library',
       date: this.library.generatedAt?.slice(0, 10) ?? '',
-      header: 'uCode 600  Software Library',
+      header: `uCode ${indexPageNumber}  Software Library${indexPage === 0 ? '' : ' (2)'}`,
       content: lines.map((item) => item.slice(0, 40)),
       fasttext: [
         { color: 'red', label: 'Main', page: 100 },
@@ -487,8 +515,9 @@ export class TeletextPageProvider {
   }
 
   private buildLibraryTitlePage(index: number): TeletextPage {
+    const pageOf = (i: number): number => (i < 6 ? 601 + i : 611 + (i - 6))
     const title = this.library.titles[index]
-    if (!title) return this.buildNotFoundPage(601 + index)
+    if (!title) return this.buildNotFoundPage(pageOf(index))
 
     const lines: string[] = [
       `  ${title.title.toUpperCase()}`,
@@ -513,10 +542,10 @@ export class TeletextPageProvider {
     lines.push('  Press 600 for the library')
 
     return {
-      page: 601 + index,
+      page: pageOf(index),
       title: title.title,
       date: this.library.generatedAt?.slice(0, 10) ?? '',
-      header: `uCode ${601 + index}  ${title.title.slice(0, 20)}`,
+      header: `uCode ${pageOf(index)}  ${title.title.slice(0, 20)}`,
       content: lines.map((item) => item.slice(0, 40)),
       fasttext: [
         { color: 'red', label: 'Library', page: 600 },

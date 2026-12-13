@@ -47,15 +47,16 @@ launchable" (seven verified, four research; no configured titles remain).
 Library cannot start, and `elite` declares `programs/elite/elite.ssd`, which is
 not in the repository; only `programs/elite/src/elite.bbc` exists.
 
-### P600 and P601–609
+### P600, P610 and P601–615
 
 `packages/gridcore/src/teletext/page-provider.ts` renders the software index on
-**P600** and title pages on **P601–609**, six titles per index page, in Depot
-library-snapshot order. The reservation is nine slots and the catalogue now holds
-eleven titles (the Sprint 9 `amiga` research record was added on 2026-12-12),
-so the index needs a second page before one page per title can be
-pinned; the mapping is assigned by snapshot order, not pinned per title in this
-round, and no pages are published yet. Publishing them is deferred (see below).
+**P600** and, when the snapshot holds more than six titles, a second index
+page on **P610**. Title pages follow snapshot order: titles 1-6 on
+**P601-606**, titles 7+ on **P611+** (the 11-title catalogue reaches P615).
+The mapping is assigned by snapshot order, not pinned per title, and no
+pages are published yet. Publishing them is deferred (see below). The
+index also carries per-status counts and a filter note (status shown per
+title; launchable titles first in snapshot order).
 
 ### NetHack: two identities, not one
 
