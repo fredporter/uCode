@@ -156,7 +156,17 @@ export function buildCharacterCatalogue(): CharacterCatalogueEntry[] {
   }
   for (const preview of RETRO_SYMBOLS) entries.push(entry(preview, 'symbol', `Retro symbol ${preview}`, ['retro', 'game', 'software']))
   for (const [preview, label] of ICONS) entries.push(entry(preview, 'icon', label, ['icon', 'ui', label.toLocaleLowerCase()]))
-  for (const emoji of EMOJI) entries.push(entry(emoji, 'emoji', `Emoji ${toGrapheme(emoji).id}`, ['emoji', 'colour']))
+  for (const emoji of EMOJI) {
+    const item = entry(emoji, 'emoji', `Emoji ${toGrapheme(emoji).id}`, ['emoji', 'colour'])
+    // Broad emoji beyond the baked core pack are compatibility references,
+    // not finished artwork: label them honestly so no consumer mistakes a
+    // host-font fallback for reviewed deterministic rendering.
+    if (item.rendering === 'platform-fallback') {
+      item.provenance = 'Unicode Standard (platform fallback; no baked artwork)'
+      item.tags = [...item.tags, 'platform-fallback', 'uncurated']
+    }
+    entries.push(item)
+  }
   for (const separated of [false, true]) for (let bits = 0; bits < 64; bits++) {
     const mode = separated ? 'separated' : 'contiguous'
     entries.push({

@@ -113,6 +113,31 @@ describe('classification truth (CP1)', () => {
   })
 })
 
+describe('Macro B: broad emoji honesty', () => {
+  it('labels every platform-fallback emoji as uncurated compatibility reference', async () => {
+    const { characterToPixels } = await import('../src/characters/catalogue')
+    const fallback = CHARACTER_CATALOGUE.filter(item => item.kind === 'emoji' && item.rendering === 'platform-fallback')
+    expect(fallback.length).toBeGreaterThan(0)
+    for (const item of fallback) {
+      expect(item.curated, item.id).not.toBe(true)
+      expect(item.provenance, item.id).toContain('platform fallback')
+      expect(item.license, item.id).toBeTruthy()
+      expect(item.tags, item.id).toContain('uncurated')
+      expect(characterToPixels(item), item.id).toBeNull()
+    }
+    const baked = CHARACTER_CATALOGUE.filter(item => item.kind === 'emoji' && item.rendering === 'deterministic-bitmap')
+    for (const item of baked) expect(characterToPixels(item), item.id).not.toBeNull()
+  })
+
+  it('every catalogue entry carries reviewed rendering/provenance/licensing metadata', () => {
+    for (const item of CHARACTER_CATALOGUE) {
+      expect(item.rendering, item.id).toBeTruthy()
+      expect(item.provenance?.trim(), item.id).toBeTruthy()
+      expect(item.license?.trim(), item.id).toBeTruthy()
+    }
+  })
+})
+
 describe('curated packs (CP3)', () => {
   it('every icon/sprite/bob is curated deterministic with non-blank distinct art', async () => {
     const { characterToPixels } = await import('../src/characters/catalogue')
