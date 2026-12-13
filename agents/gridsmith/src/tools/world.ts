@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createGrid } from '@udos/gridcore'
 import { editCell } from './cell'
+import { resolveWorkspaceRoot } from './workspace'
 
 export interface WorldManifest {
   id: string
@@ -56,7 +57,7 @@ export async function createWorld(options: WorldCreationOptions): Promise<{
 
   const manifest = createWorldManifest(slug, options.name, options.type, options.seed)
 
-  const workspaceRoot = path.resolve(process.cwd(), 'workspaces/gridcore')
+  const workspaceRoot = resolveWorkspaceRoot()
   const worldDir = path.join(workspaceRoot, 'worlds', slug)
   const manifestPath = path.join(worldDir, 'manifest.json')
   const gridPath = path.join(worldDir, 'grid.json')

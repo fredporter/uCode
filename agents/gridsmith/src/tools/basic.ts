@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { resolveWorkspaceRoot } from './workspace'
 
 interface ParsedBasicLine {
   lineNumber: number | null
@@ -73,7 +74,7 @@ export async function importBasicProgram(programOrPath: string, worldName: strin
   const parsed = parseBasicLines(source)
   const stats = classifyStatements(parsed)
   const slug = slugify(worldName || 'basic-world') || 'basic-world'
-  const workspaceRoot = path.resolve(process.cwd(), 'workspaces/gridcore')
+  const workspaceRoot = resolveWorkspaceRoot()
   const scriptsDir = path.join(workspaceRoot, 'scripts/basic')
   const worldsDir = path.join(workspaceRoot, 'worlds/libraries')
   const importsDir = path.join(workspaceRoot, 'grids/imports')

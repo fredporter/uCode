@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { resolveWorkspaceRoot } from './workspace'
 
 interface AmosSpriteRef {
   number: number
@@ -167,7 +168,7 @@ export async function importAmosProgram(
     parsed.sprites.length + parsed.bobs.length + parsed.sounds.length + parsed.moves.length
 
   const slug = slugify(worldName || 'amos-world') || 'amos-world'
-  const workspaceRoot = path.resolve(process.cwd(), 'workspaces/gridcore')
+  const workspaceRoot = resolveWorkspaceRoot()
   const scriptsDir = path.join(workspaceRoot, 'scripts/amos')
   const worldsDir = path.join(workspaceRoot, 'worlds/libraries')
   const importsDir = path.join(workspaceRoot, 'grids/imports')

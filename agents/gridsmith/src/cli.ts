@@ -1,4 +1,4 @@
-import { createGrid } from '@udos/gridcore'
+import { loadOrCreateGrid, saveGrid } from './tools/workspace'
 import {
   GRIDSMITH_TOOLS,
   createGridWorld,
@@ -51,16 +51,21 @@ function printUsage(): void {
   )
 }
 
-// Stateful grid registry for CLI
-const gridRegistry = new Map<string, ReturnType<typeof createGrid>>()
+// Persisted grid store (S3): grids survive across processes via
+// <workspace>/grids/<id>.json, so the subprocess-per-call bridge keeps edits.
+async function getOrCreateGrid(id: string, cols = 80, rows = 24) {
+  return loadOrCreateGrid(id, cols, rows)
+}
 
-function getOrCreateGrid(id: string, cols = 80, rows = 24) {
-  let grid = gridRegistry.get(id)
-  if (!grid) {
-    grid = createGrid(cols, rows)
-    gridRegistry.set(id, grid)
+async function saveGridOrExit(grid: Awaited<ReturnType<typeof getOrCreateGrid>>, gridId: string): Promise<boolean> {
+  try {
+    await saveGrid(grid, gridId)
+    return true
+  } catch (error) {
+    process.stderr.write(`${String(error)}\n`)
+    process.exitCode = 1
+    return false
   }
-  return grid
 }
 
 function main(): void {
@@ -122,14 +127,17 @@ function main(): void {
     const cols = Number(argValue(args, '--cols', '80'))
     const rows = Number(argValue(args, '--rows', '24'))
     const world = createGridWorld(cols, rows)
-    gridRegistry.set(gridId, world.grid)
-    printJson({ gridId, cols: world.cols, rows: world.rows, cellCount: world.cellCount })
+    saveGrid(world.grid, gridId)
+      .then(() => printJson({ gridId, cols: world.cols, rows: world.rows, cellCount: world.cellCount }))
+      .catch(error => {
+        process.stderr.write(`${String(error)}\n`)
+        process.exitCode = 1
+      })
     return
   }
 
   if (section === 'cell' && action === 'edit') {
     const gridId = argValue(args, '--grid-id', 'default') || 'default'
-    const grid = getOrCreateGrid(gridId)
     const x = Number(argValue(args, '--x', '0'))
     const y = Number(argValue(args, '--y', '0'))
     const layer = Number(argValue(args, '--layer', '0'))
@@ -140,23 +148,36 @@ function main(): void {
     if (char !== undefined) data.char = char
     if (fg !== undefined) data.fg = Number(fg)
     if (bg !== undefined) data.bg = Number(bg)
-    printJson(editCell(grid, x, y, layer, data))
+    getOrCreateGrid(gridId)
+      .then(async grid => {
+        const result = editCell(grid, x, y, layer, data)
+        if (await saveGridOrExit(grid, gridId)) printJson(result)
+      })
+      .catch(error => {
+        process.stderr.write(`${String(error)}\n`)
+        process.exitCode = 1
+      })
     return
   }
 
   if (section === 'layers' && action === 'compose') {
     const gridId = argValue(args, '--grid-id', 'default') || 'default'
-    const grid = getOrCreateGrid(gridId)
     const layersStr = argValue(args, '--layers', '0,1,2,3,4,5')
     const layers = (layersStr || '0,1,2,3,4,5').split(',').map(Number)
-    const result = composeGridLayers(grid, layers)
-    printJson({ cellCount: result.cellCount, layerCount: result.layers.length })
+    getOrCreateGrid(gridId)
+      .then(grid => {
+        const result = composeGridLayers(grid, layers)
+        printJson({ cellCount: result.cellCount, layerCount: result.layers.length })
+      })
+      .catch(error => {
+        process.stderr.write(`${String(error)}\n`)
+        process.exitCode = 1
+      })
     return
   }
 
   if (section === 'uvox' && action === 'export') {
     const gridId = argValue(args, '--grid-id', 'default') || 'default'
-    const grid = getOrCreateGrid(gridId)
     const output = argValue(args, '--output', 'output.uvox') || 'output.uvox'
     const formatRaw = argValue(args, '--format', 'v1') || 'v1'
     if (formatRaw !== 'v1' && formatRaw !== 'v2') {
@@ -166,11 +187,12 @@ function main(): void {
     }
     const exportId = argValue(args, '--export-id')
     const createdAt = argValue(args, '--created-at')
-    exportUvox(grid, gridId, output, {
-      format: formatRaw,
-      ...(exportId ? { exportId } : {}),
-      ...(createdAt ? { createdAt } : {}),
-    })
+    getOrCreateGrid(gridId)
+      .then(grid => exportUvox(grid, gridId, output, {
+        format: formatRaw,
+        ...(exportId ? { exportId } : {}),
+        ...(createdAt ? { createdAt } : {}),
+      }))
       .then(result => printJson(result))
       .catch(error => {
         process.stderr.write(`${String(error)}\n`)
@@ -181,13 +203,17 @@ function main(): void {
 
   if (section === 'path' && action === 'find') {
     const gridId = argValue(args, '--grid-id', 'default') || 'default'
-    const grid = getOrCreateGrid(gridId)
     const startX = Number(argValue(args, '--start-x', '0'))
     const startY = Number(argValue(args, '--start-y', '0'))
     const endX = Number(argValue(args, '--end-x', '0'))
     const endY = Number(argValue(args, '--end-y', '0'))
     const layer = Number(argValue(args, '--layer', '0'))
-    printJson(findPath(grid, startX, startY, endX, endY, layer))
+    getOrCreateGrid(gridId)
+      .then(grid => printJson(findPath(grid, startX, startY, endX, endY, layer)))
+      .catch(error => {
+        process.stderr.write(`${String(error)}\n`)
+        process.exitCode = 1
+      })
     return
   }
 
