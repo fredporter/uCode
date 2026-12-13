@@ -24,8 +24,12 @@ export function stepBob(state: BobState, width: number, height: number): BobStat
   return { x, y, vx, vy }
 }
 
-/** 1 dot = 4x4 device pixels on the universal lattice. */
-export const DOT_PX = 4
+/**
+ * Sprint 6a: the single dot-pitch authority is GridCore
+ * (`coordinates/dot`); this re-export keeps existing viewport consumers
+ * working without restating the pinned number locally.
+ */
+export { DOT_PX } from "@udos/gridcore";
 
 export interface BobLatticeState {
   dotX: number
