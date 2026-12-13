@@ -116,6 +116,7 @@ export function importUvoxV2(manifest: unknown): ImportedUvoxV2 {
     })),
     ...(bob.transparentIndex !== undefined ? { transparentIndex: bob.transparentIndex } : {}),
     ...(bob.hotspot !== undefined ? { hotspot: { ...bob.hotspot } } : {}),
+    ...(bob.bankId !== undefined ? { bankId: bob.bankId } : {}),
   }))
   const teletextPages: TeletextPage[] = m.teletextPages.map(page => ({
     page: page.page,
@@ -157,9 +158,26 @@ export function importUvoxV2(manifest: unknown): ImportedUvoxV2 {
  */
 export function bobBlitterFromUvox(imported: ImportedUvoxV2): BobBlitter {
   const blitter = new BobBlitter()
-  for (const def of imported.bobs) blitter.defineBob(def)
+  // Sprint 6a: re-register banks so bank-tagged definitions validate.
+  const bankIds = new Set(imported.bobs.flatMap(b => (b.bankId !== undefined ? [b.bankId] : [])))
+  for (const bankId of bankIds) {
+    blitter.defineBank({
+      id: bankId,
+      version: 1,
+      definitions: imported.bobs.filter(b => b.bankId === bankId),
+    })
+  }
+  for (const def of imported.bobs) {
+    if (def.bankId === undefined) blitter.defineBob(def)
+  }
   for (const placement of imported.bobPlacements) {
-    const inst = blitter.bob(placement.bobId, placement.xDots, placement.yDots, placement.frame)
+    const inst = blitter.bob(
+      placement.bobId,
+      placement.xDots,
+      placement.yDots,
+      placement.frame,
+      placement.zIndex !== undefined ? { zIndex: placement.zIndex } : undefined,
+    )
     if (placement.vxDotsPerStep !== undefined) inst.vx = placement.vxDotsPerStep
     if (placement.vyDotsPerStep !== undefined) inst.vy = placement.vyDotsPerStep
     if (placement.collisionBox !== undefined) {

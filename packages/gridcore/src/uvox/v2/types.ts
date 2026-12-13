@@ -209,6 +209,11 @@ export interface UvoxBob {
   transparentIndex?: number
   hotspot?: { x: number; y: number }
   assetRef?: string
+  /**
+   * Additive Sprint 6a field (specVersion stays 1): versioned sprite bank
+   * this definition belongs to. Absent on pre-6a manifests.
+   */
+  bankId?: string | number
 }
 
 export interface UvoxBobFrame {
@@ -228,6 +233,11 @@ export interface UvoxBobPlacement {
   frame: number
   visible: boolean
   collisionBox?: { x: number; y: number; width: number; height: number }
+  /**
+   * Additive Sprint 6a field (specVersion stays 1): blit order — lower
+   * paints first, ties keep placement order. Absent means 0.
+   */
+  zIndex?: number
 }
 
 export interface UvoxTeletextPage {
@@ -392,6 +402,7 @@ export function bobDefinitionToUvox(bob: BobDefinition): UvoxBob {
     })),
     ...(bob.transparentIndex !== undefined ? { transparentIndex: bob.transparentIndex } : {}),
     ...(bob.hotspot !== undefined ? { hotspot: { ...bob.hotspot } } : {}),
+    ...(bob.bankId !== undefined ? { bankId: bob.bankId } : {}),
   }
 }
 

@@ -12,7 +12,7 @@ import {
   serializeUvoxV2,
   validateUvoxV2,
 } from '../src/uvox/v2'
-import { BobBlitter, createBobFromAscii } from '../src/coordinates/bob'
+import { BobBlitter, createBobFromAscii, createSpriteBank } from '../src/coordinates/bob'
 import { charToPattern } from '../src/seeds/render-seed'
 import { toGrapheme } from '../src/characters/grapheme'
 import type { CharacterCatalogueEntry } from '../src/characters/catalogue'
@@ -243,6 +243,7 @@ describe('Sprint 4 freeze gate (S4-5)', () => {
       ['dangling behaviorRef', m => { m.sourceMaps[0].layers[0].cells[0].behaviorRef = 'beh-missing' }],
       ['unknown behavior owner', m => { m.behaviorRefs[0].appliesTo[0].ownerId = 'no-such-map' }],
       ['unknown BOB placement', m => { m.bobPlacements[0].bobId = 'ghost' }],
+      ['non-integer zIndex', m => { m.bobPlacements[0].zIndex = 1.5 }],
       ['bad BOB frame length', m => { m.bobs[0].frames[0].dots = [1, 2] }],
       ['duplicate layer id in one map', m => { m.sourceMaps[0].layers.push({ ...m.sourceMaps[0].layers[0] }) }],
     ]
@@ -275,5 +276,36 @@ describe('Sprint 4 freeze gate (S4-5)', () => {
     expect(migrateUvoxV1ToV2(v1, { sourceVersion: '1.0.0-test', createdAt: NOW, exportId: 'x' })).toEqual(
       migrateUvoxV1ToV2(v1, { sourceVersion: '1.0.0-test', createdAt: NOW, exportId: 'x' }),
     )
+  })
+
+  it('round-trips additive bankId/zIndex, absent fields stay byte-identical (Sprint 6a)', () => {
+    const blitter = new BobBlitter()
+    blitter.defineBank(createSpriteBank('main', [
+      createBobFromAscii('hero', [['##']], { '#': 7 }),
+    ]))
+    blitter.bob('hero', 2, 3, 0, { zIndex: 4 })
+
+    const manifest = exportUvoxV2({
+      sourceVersion: '1.0.0-test', exportId: 's6-1', createdAt: NOW, bobBlitter: blitter,
+    })
+    expect(manifest.specVersion).toBe(1) // additive: spec version unchanged
+    expect(manifest.bobs[0].bankId).toBe('main')
+    expect(manifest.bobPlacements[0].zIndex).toBe(4)
+    expect(validateUvoxV2(manifest).valid).toBe(true)
+
+    const rebuilt = bobBlitterFromUvox(importUvoxV2(manifest))
+    expect(rebuilt.getBank('main')).toBeDefined()
+    expect(rebuilt.getInstance('hero')).toMatchObject({ x: 2, y: 3, zIndex: 4, bankId: 'main' })
+
+    // Pre-6a shape (no bankId/zIndex) is unchanged and still validates.
+    const plain = exportUvoxV2({
+      sourceVersion: '1.0.0-test', exportId: 's6-2', createdAt: NOW,
+      bobs: [{ id: 'solo', widthDots: 1, heightDots: 1, frames: [{ widthDots: 1, heightDots: 1, dots: [1] }] }],
+    })
+    expect(plain.bobs[0]).toEqual({
+      id: 'solo', widthDots: 1, heightDots: 1,
+      frames: [{ widthDots: 1, heightDots: 1, dots: [1] }],
+    })
+    expect(validateUvoxV2(plain).valid).toBe(true)
   })
 })

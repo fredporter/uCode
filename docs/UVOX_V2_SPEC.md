@@ -62,6 +62,13 @@ Sprites and BOB definitions use free lattice rectangles (`widthDots`/
 position (dots), velocity, frame index, visibility and collision box;
 placements must reference a defined BOB.
 
+**Sprint 6a additive fields (specVersion stays 1):** `bobs[].bankId`
+(string|number, absent = unbanked) names the versioned sprite bank a BOB
+belongs to; `bobPlacements[].zIndex` (integer, absent = 0) is the blit
+order — lower paints first, ties keep placement order. Both are optional
+and ignored by pre-6a readers (unknown fields are ignored, §8); manifests
+without them are unchanged.
+
 ## 5. Interaction regions
 
 Semantic regions (`interaction/regions.ts`): free-rectangle `bounds` in dots,

@@ -180,6 +180,7 @@ export function exportUvoxV2(options: ExportUvoxV2Options): UvoxV2Manifest {
         ...(inst.vy !== 0 ? { vyDotsPerStep: inst.vy } : {}),
         frame: inst.activeFrame,
         visible: inst.visible,
+        ...(inst.zIndex !== 0 ? { zIndex: inst.zIndex } : {}),
         ...(inst.collisionBox !== undefined
           ? { collisionBox: { x: inst.collisionBox.x, y: inst.collisionBox.y, width: inst.collisionBox.w, height: inst.collisionBox.h } }
           : {}),

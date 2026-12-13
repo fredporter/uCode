@@ -13,6 +13,7 @@
     "layerMaps",
     "sprites",
     "bobs",
+    "bobPlacements",
     "teletextPages",
     "interactionRegions",
     "behaviorRefs"
@@ -55,6 +56,12 @@
       "type": "array",
       "items": {
         "$ref": "#/definitions/bob"
+      }
+    },
+    "bobPlacements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/bobPlacement"
       }
     },
     "teletextPages": {
@@ -265,8 +272,8 @@
       "required": [
         "id",
         "name",
-        "width",
-        "height",
+        "widthDots",
+        "heightDots",
         "frames"
       ],
       "properties": {
@@ -276,11 +283,13 @@
         "name": {
           "type": "string"
         },
-        "width": {
+        "widthDots": {
+          "description": "Free lattice rectangle width in dots (TS contract: UvoxSprite.widthDots).",
           "type": "integer",
           "minimum": 1
         },
-        "height": {
+        "heightDots": {
+          "description": "Free lattice rectangle height in dots (TS contract: UvoxSprite.heightDots).",
           "type": "integer",
           "minimum": 1
         },
@@ -289,6 +298,17 @@
           "items": {
             "$ref": "#/definitions/spriteFrame"
           }
+        },
+        "register": {
+          "description": "Lattice register the sprite is drawn in (TS contract: UvoxSprite.register).",
+          "type": "string",
+          "enum": [
+            "square",
+            "reading"
+          ]
+        },
+        "assetRef": {
+          "type": "string"
         },
         "fps": {
           "type": "number",
@@ -302,6 +322,10 @@
         "cells"
       ],
       "properties": {
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
         "cells": {
           "type": "array",
           "items": {
@@ -383,6 +407,16 @@
           "minimum": 0,
           "maximum": 255
         },
+        "bankId": {
+          "description": "Additive Sprint 6a field (specVersion stays 1): versioned sprite bank this BOB belongs to.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "assetRef": {
+          "type": "string"
+        },
         "hotspot": {
           "type": "object",
           "required": [
@@ -429,6 +463,71 @@
         "durationMs": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "bobPlacement": {
+      "description": "Live BOB placement (Sprint 6a: optional zIndex, absent = 0).",
+      "type": "object",
+      "required": [
+        "bobId",
+        "xDots",
+        "yDots",
+        "frame",
+        "visible"
+      ],
+      "properties": {
+        "bobId": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "xDots": {
+          "type": "number"
+        },
+        "yDots": {
+          "type": "number"
+        },
+        "vxDotsPerStep": {
+          "type": "number"
+        },
+        "vyDotsPerStep": {
+          "type": "number"
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "zIndex": {
+          "description": "Additive Sprint 6a field: blit order, lower paints first. Absent = 0.",
+          "type": "integer"
+        },
+        "collisionBox": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          }
         }
       }
     },

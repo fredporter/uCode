@@ -82,6 +82,13 @@ function checkBob(bob: Rec, path: string, out: UvoxValidationProblem[]): void {
   if (!Number.isFinite(bob.widthDots) || !Number.isFinite(bob.heightDots) || (bob.widthDots as number) <= 0 || (bob.heightDots as number) <= 0) {
     out.push({ path, message: 'BOB needs positive widthDots/heightDots' }); return
   }
+  // Sprint 6a additive: bankId, when present, is a non-empty string or a number.
+  if (
+    bob.bankId !== undefined &&
+    !((typeof bob.bankId === 'string' && bob.bankId !== '') || typeof bob.bankId === 'number')
+  ) {
+    out.push({ path: `${path}.bankId`, message: 'bankId must be a non-empty string or a number' })
+  }
   const frames = Array.isArray(bob.frames) ? bob.frames : []
   if (!frames.length) out.push({ path, message: 'BOB needs at least one frame' })
   frames.forEach((f, i) => {
@@ -187,6 +194,8 @@ export function validateUvoxV2(value: unknown): UvoxValidationResult {
     const pl = p as Rec
     if (!bobIds.has(String(pl.bobId))) push(`bobPlacements[${i}].bobId`, `placement references unknown BOB ${String(pl.bobId)}`)
     if (!Number.isInteger(pl.frame) || (pl.frame as number) < 0) push(`bobPlacements[${i}].frame`, 'frame must be a non-negative integer')
+    // Sprint 6a additive: zIndex, when present, is an integer (absent = 0).
+    if (pl.zIndex !== undefined && !Number.isInteger(pl.zIndex)) push(`bobPlacements[${i}].zIndex`, 'zIndex must be an integer')
     const bob = bobs.find(b => String((b as Rec).id) === String(pl.bobId)) as Rec | undefined
     if (bob && Number.isInteger(pl.frame) && Array.isArray(bob.frames) && (pl.frame as number) >= bob.frames.length) push(`bobPlacements[${i}].frame`, 'frame out of range for BOB definition')
   })
