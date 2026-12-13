@@ -395,6 +395,35 @@ import, edition/learning pages, filtering and per-title evidence for the five
 configured adaptations; snapshot/restore begins with the emulator vertical
 slice.
 
+**Completion checkpoint (2026-12-13, S7 CP1–CP5):** the in-repo remainder is
+closed with replayed evidence —
+
+- **Per-title evidence (CP1–CP2):** `eamon`, `apple-panic` and `uconstruct`
+  now carry recorded compatibility evidence and verified catalogue records,
+  proven by replaying each recorded smoke script on the Depot-pinned BBC
+  BASIC Console (`UCODE_TEST_DEPOT_BASIC=1`). The replays exposed and fixed
+  real listing defects: unreachable monster-state assignments after `END`
+  (eamon), `LOCAL` mid-procedure (eamon/apple-panic), silent `msg$`
+  outcomes (eamon), `INKEY` reads that abort or spin over a pipe (all
+  three; now `GET$`), `NEXT ELSE` guards, and missing trailing newlines
+  the loader needs. All seven catalogue-owned BBC adaptations now launch
+  (seven verified, four research; no configured titles remain).
+- **Guided media + SKIN/LENS status (CP3):** `POST
+  /api/ucode/library/{id}/media-import` verifies user-supplied media
+  (extension, SHA-256 against pinned checksums when recorded,
+  licence/provenance notice in the response, nothing written, no host
+  path). `elite` honestly reports `not-pinned` until an exact edition is
+  selected. `title_detail` exposes LENS coverage/validity/edition-match
+  and per-SKIN validity, with `originalAvailable` always true. Manual
+  chapter 8 documents the flow and keyboard/pointer/touch equivalents.
+- **Pagination + filters (CP4):** the teletext library pages paginate past
+  six titles (P600/P610 indexes, P601–606/P611+ title pages in snapshot
+  order), bounded so help/index pages are never swallowed; the index
+  carries per-status counts and a filter note.
+- **Not claimed:** snapshot/restore (begins with the Sprint 8 emulator
+  slice), published teletext pages, and any container/elite/amiga launch
+  (research records, blocked reasons shown instead).
+
 ## Sprint 8 — Enhanced legacy vertical slice
 
 **Goal:** Prove preservation plus reversible enhancement.
