@@ -314,3 +314,44 @@ def test_valid_connector_keeps_a_verified_title_launchable(tmp_path, monkeypatch
     )
     title = software_library.catalogue_title("demo")
     assert title["launchable"] is True
+
+
+def test_title_detail_exposes_skin_and_lens_status() -> None:
+    detail = software_library.title_detail("basic-lab")
+    assert detail["lens"]["coverage"] == "input-aware"
+    assert detail["lens"]["originalAvailable"] is True
+    assert detail["skins"]
+    for skin in detail["skins"]:
+        assert "id" in skin
+
+    apple = software_library.title_detail("apple-panic")
+    assert apple["lens"]["valid"] is True
+    assert apple["lens"]["editionMatch"]["matched"] is True
+    skinned = [s for s in apple["skins"] if s.get("path")]
+    assert skinned and all(s["valid"] is True for s in skinned)
+
+
+def test_media_import_verifies_extension_and_checksum() -> None:
+    import hashlib as _hashlib
+
+    data = b"fake elite image"
+    wrong_ext = software_library.media_import_result("elite", "elite.zip", data)
+    assert wrong_ext["extensionOk"] is False
+    assert wrong_ext["ready"] is False
+
+    result = software_library.media_import_result("elite", "elite.SSD", data)
+    assert result["format"] == "ucode-library-media/1"
+    assert result["extensionOk"] is True
+    assert result["sha256"] == _hashlib.sha256(data).hexdigest()
+    assert result["bytes"] == len(data)
+    assert result["licenceNotice"]
+    assert result["checksumState"] == "not-pinned"
+    assert result["ready"] is False
+    assert "No checksum is pinned" in result["reason"]
+    assert "/" not in result["filename"] or result["filename"].count("/") == 0
+
+
+def test_media_import_refuses_catalogue_owned_title() -> None:
+    result = software_library.media_import_result("basic-lab", "x.ssd", b"data")
+    assert result["ready"] is False
+    assert "not user-supplied" in result["reason"]

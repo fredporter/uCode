@@ -45,6 +45,7 @@
 | [05-capsules-and-lens.md](manual/05-capsules-and-lens.md) | Runtime capsules and LENS |
 | [06-game-development.md](manual/06-game-development.md) | Interactive game development |
 | [07-physical-computing-robotics.md](manual/07-physical-computing-robotics.md) | Physical computing and robotics |
+| [08-library-guided-media.md](manual/08-library-guided-media.md) | Library guided media import, SKIN/LENS status, keyboard equivalents |
 
 ## specs/ — Canonical Specifications
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import re
 from pathlib import Path
 from typing import Any
 
@@ -176,6 +177,59 @@ def _catalogue_text_asset(relative_path: str) -> dict[str, Any] | None:
     return {"path": relative_path, "available": True, "text": text, "bytes": size}
 
 
+def _lens_status(item: dict[str, Any]) -> dict[str, Any]:
+    lens = item.get("lens") if isinstance(item.get("lens"), dict) else {}
+    status: dict[str, Any] = {"coverage": lens.get("coverage")}
+    connector_ref = lens.get("connector")
+    if connector_ref:
+        path = _connector_path(str(connector_ref))
+        if path is None:
+            status.update({"connector": str(connector_ref), "valid": False, "reason": "escapes-repository"})
+        else:
+            result = validate_lens_file(path)
+            status.update({
+                "connector": str(connector_ref),
+                "valid": result.valid,
+                "diagnostics": [d.to_dict() for d in result.diagnostics],
+            })
+            if result.valid:
+                try:
+                    manifest = load_manifest(path)
+                    status["editionMatch"] = match_edition(
+                        manifest, edition=str(item.get("id", ""))
+                    ).to_dict()
+                except (OSError, ValueError, RuntimeError):
+                    status["valid"] = False
+                    status["reason"] = "unloadable"
+    status["originalAvailable"] = True
+    return status
+
+
+def _skin_statuses(item: dict[str, Any]) -> list[dict[str, Any]]:
+    skins: list[dict[str, Any]] = []
+    for skin in item.get("skins") or []:
+        if not isinstance(skin, dict):
+            continue
+        entry: dict[str, Any] = {"id": skin.get("id")}
+        skin_ref = skin.get("path")
+        if skin_ref:
+            entry["path"] = str(skin_ref)
+            path = _connector_path(str(skin_ref))
+            if path is None:
+                entry.update({"valid": False, "reason": "escapes-repository"})
+            else:
+                result = validate_skin_file(path)
+                entry.update({
+                    "valid": result.valid,
+                    "diagnostics": [d.to_dict() for d in result.diagnostics],
+                })
+        else:
+            entry["valid"] = None
+            entry["reason"] = "builtin"
+        skins.append(entry)
+    return skins
+
+
 def title_detail(title_id: str) -> dict[str, Any]:
     item = catalogue_title(title_id)
     source = None
@@ -194,6 +248,8 @@ def title_detail(title_id: str) -> dict[str, Any]:
         asset = _catalogue_text_asset(evidence_path)
         if asset and asset.get("available"):
             evidence = json.loads(str(asset["text"]))
+    lens_status = _lens_status(item)
+    skins = _skin_statuses(item)
     media_record = item.get("media") if isinstance(item.get("media"), dict) else {}
     media_state = (
         "ready"
@@ -210,6 +266,8 @@ def title_detail(title_id: str) -> dict[str, Any]:
         "source": source,
         "learning": learning,
         "evidence": evidence,
+        "lens": lens_status,
+        "skins": skins,
         "media": {
             "policy": item.get("mediaPolicy"),
             "state": media_state,
@@ -313,9 +371,96 @@ async def verify_handler(request: web.Request) -> web.Response:
     return web.json_response(result, status=200 if result["verified"] else 409)
 
 
+_SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
+MAX_MEDIA_BYTES = 64 * 1024 * 1024
+
+
+def media_import_result(title_id: str, filename: str, data: bytes) -> dict[str, Any]:
+    """Verify user-supplied media against the catalogue record.
+
+    The guided flow never distributes proprietary media: the user supplies a
+    lawfully held image, the Library checks its extension against the
+    edition's accepted list and its SHA-256 against the edition's pinned
+    checksums (when any are recorded), and reports the licence/provenance
+    notice that must be shown before this step. Nothing is written to disk
+    and no host path is ever exposed.
+    """
+    item = catalogue_title(title_id)
+    media = item.get("media") if isinstance(item.get("media"), dict) else {}
+    policy = item.get("mediaPolicy")
+    accepted = [str(ext).lower() for ext in media.get("acceptedExtensions", [])]
+    suffix = Path(filename).suffix.lower()
+    digest = hashlib.sha256(data).hexdigest()
+    pinned = [str(c).lower() for c in media.get("checksums", []) if isinstance(c, str)]
+    extension_ok = suffix in accepted if accepted else False
+    checksum_state = (
+        "matched" if pinned and digest in pinned
+        else "mismatch" if pinned
+        else "not-pinned"
+    )
+    ready = policy == "user-supplied" and extension_ok and checksum_state == "matched"
+    return {
+        "format": "ucode-library-media/1",
+        "id": title_id,
+        "policy": policy,
+        "edition": media.get("edition"),
+        "licenceNotice": media.get("licenceNotice"),
+        "nextStep": media.get("nextStep"),
+        "filename": Path(filename).name,
+        "acceptedExtensions": accepted,
+        "extensionOk": extension_ok,
+        "sha256": digest,
+        "bytes": len(data),
+        "checksumState": checksum_state,
+        "pinnedChecksums": pinned,
+        "ready": ready,
+        "reason": (
+            None if ready
+            else "Media policy is not user-supplied, so no import is offered"
+            if policy != "user-supplied"
+            else f"Extension {suffix!r} is not accepted for this edition"
+            if not extension_ok
+            else "Checksum does not match the pinned edition checksums"
+            if checksum_state == "mismatch"
+            else "No checksum is pinned for this edition yet; the edition must be selected first"
+        ),
+    }
+
+
+async def media_import_handler(request: web.Request) -> web.Response:
+    try:
+        catalogue_title(request.match_info["title_id"])
+    except KeyError:
+        raise web.HTTPNotFound(text="Unknown uCode title")
+    if request.content_length and request.content_length > MAX_MEDIA_BYTES:
+        raise web.HTTPRequestEntityTooLarge(
+            text=f"Media exceeds the {MAX_MEDIA_BYTES}-byte import limit"
+        )
+    try:
+        reader = await request.multipart()
+    except (ValueError, RuntimeError):
+        raise web.HTTPBadRequest(text="Expected a multipart/form-data media upload")
+    field = None
+    while True:
+        part = await reader.next()
+        if part is None:
+            break
+        if part.name == "media":
+            field = part
+            break
+    if field is None or not field.filename:
+        raise web.HTTPBadRequest(text="Missing 'media' file field")
+    data = await field.read()
+    result = media_import_result(
+        request.match_info["title_id"], field.filename, data
+    )
+    return web.json_response(result, status=200 if result["ready"] else 409)
+
+
 def register_software_library_routes(app: web.Application) -> None:
     app.router.add_get("/api/ucode/library", library_handler)
     app.router.add_get("/api/ucode/library/{title_id}", title_handler)
     app.router.add_post("/api/ucode/library/{title_id}/launch", launch_handler)
     app.router.add_post("/api/ucode/library/{title_id}/probe", probe_handler)
     app.router.add_post("/api/ucode/library/{title_id}/verify", verify_handler)
+    app.router.add_post("/api/ucode/library/{title_id}/media-import", media_import_handler)
