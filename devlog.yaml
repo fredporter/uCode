@@ -2,6 +2,9 @@ version: "1.0.7"
 updated: "2026-08-18T13:30:00Z"
 round: "sprint-2026-08-16-glyph-atlas-through-ceefax-closed"
 
+changes_2026_12_13_gridsmith_hardening:
+  - "[8410b] CP1/S1 docs alignment: agents/gridsmith/README.md rewritten to the implemented baseline (16 tools, full CLI incl. skill *, both workspace roots, uvox/1.0 default + uvox/2 opt-in, cross-process persistence, Python bridge path). Operator decisions adopted per plan section 4 recommended defaults (no replies received): v1 UVOX default kept, 80x24 defaults kept, hand-rolled CLI kept (no commander), env + module-relative workspace resolution, thin delegating GridSmith facade. Remaining checkpoints: CP2/S2 uvox/2 export, CP3/S3 workspace + persistence, CP4/S4+S5 facade + CLI hardening, CP5/S6 bridge alignment. Baseline verified before edits: gridsmith 76 tests green, gridcore 501 green, docs drift OK at 18e9e49"
+
 changes_2026_12_12_sprint_e_closeout:
   - "Sprint E close-out S0 (docs truth-up): SPRINT_E_PLAN E1/E2 recorded landed in-repo (GridCore reader-model/renderer consumed by TeletextWidget behind injected BuilderContext, F2 S2); E3/E4 marked superseded (deprecated Python /api/ceefax store / BuilderContext successor); 3-digit entry + FASTEXT-every-page checked with evidence; TELETEXT_ARCHITECTURE corrected (GridCore is consumed in-repo; host Vue shell + live fetching remain [00afe]); stale host-only verification replaced by this repo's gate; mosaic-blink/DOMViewport caveats noted. Every Sprint E checkbox now maps to done/open/superseded"
   - "Sprint E close-out S1 (GridCore hold state): TeletextReaderState gains optional subpageHold (default false, legacy literals read unheld); pure setTeletextSubpageHold/toggleTeletextSubpageHold/isTeletextSubpageHeld; navigateTeletext/backTeletext clear hold (new page rotates; same-page no-op and manual subpage steps keep it); teletextStatusText announces Held. on paged pages only. No new GridAction type"
