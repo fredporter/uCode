@@ -1,0 +1,50 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "uconstruct",
+  "edition": "1.0",
+  "engine": "BBC BASIC Console Mode",
+  "entrySha256": "ed67eb84a9a84e7364088af9671814421033b68edd4aa7cee87cd793e0c5c032",
+  "licence": "uCode-authored (licence not recorded)",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-adaptation",
+    "note": "Written for uCode in BBC BASIC. It contains no Adventure Construction Set code; the 1984 Electronic Arts tool is referenced as inspiration only."
+  },
+  "smoke": {
+    "procedure": "Start the Depot-pinned BBC BASIC Console (bbcbasic-console-darwin-arm64-6c302988, sha256 9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f, the digest pinned in ucode_runtime/basic_depot.py) and send each line of `input` followed by CR. The entry is a plain-text listing (trailing newline required), so it is entered with LOAD and then RUN; CHAIN refuses it with 'Bad program'. Keys are not line-buffered on the console escape route: PROCinput reads one key with GET$ per frame, so `D D ` moves right twice and places the selected floor tile, TAB cycles the selected tile 6 -> 0, Q asks to save and `n` declines, ending the program at the prompt where a second QUIT exits the interpreter.",
+    "input": "LOAD \"programs/uconstruct/src/uconstruct.bbc\"\nRUN\nD D \tQn",
+    "assertions": [
+      "uConstruct Editor",
+      "Map 15x15",
+      "Tile cost total: 0",
+      "Placed tile at 1,0 type=6",
+      "\"cursor\":[2,0]",
+      "\"selected_tile\":0",
+      "\"saved\":0",
+      "Goodbye!"
+    ]
+  },
+  "input": {
+    "keyboard": "verified",
+    "pointer": "terminal-key mapping",
+    "touch": "terminal-key mapping"
+  },
+  "lens": {
+    "coverage": "world-extracted",
+    "variables": [
+      "cursor",
+      "selected_tile",
+      "saved",
+      "map",
+      "cost_total"
+    ],
+    "progressionGating": false
+  },
+  "knownLimitations": [
+    "No map persistence across sessions is proven: S writes saves/untitled.map and L reads it back, but the smoke declines the save prompt, so persistence is unexercised here.",
+    "The LENS snapshot is printed by the program as a JSON line and read back from the console; programs/uconstruct/lens/uconstruct_lens.py returns a fixed starting-state dict and observes no editor memory.",
+    "Tile costs are summed in PROCrender but FNcost_total (used by the snapshot) recomputes them, so the two totals can disagree if FNtile_cost changes.",
+    "Cursor movement uses W/A/D/X on the console path; arrow-key codes (136-139) are retained for the SDL path only.",
+    "No frame-rate or timing guarantee; the program is a terminal repaint loop, not an SDL title."
+  ]
+}

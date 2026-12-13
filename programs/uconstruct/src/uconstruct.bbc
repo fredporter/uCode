@@ -39,9 +39,11 @@
   390 
   400 REM ---- Entry Point ----
   410 PROCinit
+  415 PROClens_snapshot
   420 REPEAT
-  430   IF INKEY(-1) THEN PROCinput
+  430   PROCinput
   440   PROCrender
+  445   PROClens_snapshot
   450 UNTIL FALSE
   460 END
   470 
@@ -53,15 +55,16 @@
   530 ENDPROC
   540 
   550 DEF PROCinput
-  560   LOCAL K%,old_tile
-  570   K%=INKEY(0)
-  580   IF K%=0 THEN K%=INKEY(0)*256+INKEY(0):REM extended key
+ 560   LOCAL K$,K%,old_tile
+ 565   K$=GET$
+ 570   K%=ASC(K$)
   590 
   600   REM ---- Movement ----
-  610   IF K%=136 AND cur_y%>0 THEN cur_y%=cur_y%-1              :REM UP
-  620   IF K%=137 AND cur_y%<MAP_H%-1 THEN cur_y%=cur_y%+1       :REM DOWN
-  630   IF K%=138 AND cur_x%>0 THEN cur_x%=cur_x%-1              :REM LEFT
-  640   IF K%=139 AND cur_x%<MAP_W%-1 THEN cur_x%=cur_x%+1       :REM RIGHT
+  610   IF K$="W" OR K$="w" THEN IF cur_y%>0 THEN cur_y%=cur_y%-1
+  625   IF K$=CHR$(10) OR K$=CHR$(13) THEN PROCplace_tile(cur_x%,cur_y%,selected_tile%)
+  630   IF K$="A" OR K$="a" THEN IF cur_x%>0 THEN cur_x%=cur_x%-1
+  640   IF K$="D" OR K$="d" THEN IF cur_x%<MAP_W%-1 THEN cur_x%=cur_x%+1
+  645   IF K$="X" OR K$="x" THEN IF cur_y%<MAP_H%-1 THEN cur_y%=cur_y%+1
   650 
   660   REM ---- Place Tile ----
   670   IF K%=32 OR K%=13 THEN PROCplace_tile(cur_x%,cur_y%,selected_tile%)
@@ -194,7 +197,7 @@
  1940   PRINT "Tile cost total: "+STR$(cost_sum%)
  1950   PRINT message$
  1960   PRINT
- 1970   PRINT "Arrow keys=move  SPACE=place  DEL=erase"
+ 1970   PRINT "W/A/D/X=move  SPACE=place  DEL=erase"
  1980   PRINT "TAB=cycle tile  S=save  L=load  Q=quit  H=help"
  1990 ENDPROC
  2000 
@@ -211,7 +214,7 @@
  2110   NEXT
  2120   PRINT
  2130   PRINT "Keys:"
- 2140   PRINT "  Arrow keys - Move cursor"
+ 2140   PRINT "  W/A/D/X - Move cursor"
  2150   PRINT "  SPACE/Enter - Place tile"
  2160   PRINT "  DEL/Backspace - Erase tile"
  2170   PRINT "  TAB - Cycle tile type"

@@ -231,11 +231,9 @@
       "summary": "A tile-based adventure builder designed for GridCore maps and learning.",
       "year": 2026,
       "platform": "uCode / BBC BASIC",
-      "status": "configured",
+      "status": "verified",
       "edition": "1.0",
-      "missingCapabilities": [
-        "Compatibility evidence is not recorded"
-      ],
+      "missingCapabilities": [],
       "nextOwner": "Fred Porter / uCode maintainer",
       "treatment": "adapted",
       "runtime": "bbc-console",
@@ -263,7 +261,8 @@
         "keyboard",
         "pointer",
         "touch-equivalent"
-      ]
+      ],
+      "evidence": "programs/uconstruct/evidence/compatibility.json"
     },
     {
       "id": "repton",

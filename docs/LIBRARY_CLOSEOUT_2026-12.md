@@ -29,22 +29,20 @@ The exact `missingCapabilities` statements and the `edition` string live in
 | `apple-panic` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/apple-panic/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `eamon` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/eamon/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `knight-orc` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/knight-orc/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
-| `uconstruct` | `1.0` | `bbc-console` | `catalogue-owned` | **not recorded** | 1 — compatibility evidence | Fred Porter / uCode maintainer | 601–609 |
+| `uconstruct` | `1.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/uconstruct/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `repton` | `1.0` (adaptation; no legacy edition selected) | `bbc-console` | `research-only` | **not recorded** | 3 — evidence, exact legacy edition, no distribution path | Fred Porter / uCode maintainer | 601–609 |
 | `elite-basic-prototype` | `1.0.0` | `bbc-console` | `catalogue-owned` | recorded, verified (`programs/elite/evidence/compatibility.json`) | none | Fred Porter / uCode maintainer | 601–609 |
 | `elite` | `1.0` (adaptation; no media edition selected) | `bbc-emulator` | `user-supplied` | **not recorded** | 4 — evidence, exact media edition, absent `elite.ssd`, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 | `nethack-upstream` | `3.6.x` console build; build and image digest **not pinned** | `container` | `catalogue-owned` | **not recorded** | 5 — digest, empty entry, evidence, no container lifecycle API, save across recreate | Fred Porter (uCore card `ac963`) | 601–609 |
 | `amiga` | Amiga emulator/core spike; no core, Kickstart revision, or media edition selected | `amiga-emulator` | `user-supplied` | **not recorded** | 5 — unpinned core, unselected/unfingerprinted Kickstart, evidence, blocked input/video/audio probes, user-supplied media | Fred Porter / uCode maintainer | 601–609 |
 
-Six titles launch from the Library today: `basic-lab`,
+Seven titles launch from the Library today: `basic-lab`,
 `nethack-basic-prototype`, `knight-orc`, `elite-basic-prototype`,
-`apple-panic` and `eamon`. All six are
+`apple-panic`, `eamon` and `uconstruct`. All seven are
 BBC BASIC capsules with a matching `entrySha256`. Every other title reports its
 block reason rather than a launch: `elite` and `amiga` "User-supplied media
-required", `nethack-upstream` and `repton` "Edition is not marked launchable",
-and the one remaining configured title `uconstruct`
-"Compatibility evidence is not recorded" (six verified, one configured,
-four research).
+required", and `nethack-upstream` and `repton` "Edition is not marked
+launchable" (seven verified, four research; no configured titles remain).
 `nethack-upstream` also has an empty entry and a runtime (`container`) the
 Library cannot start, and `elite` declares `programs/elite/elite.ssd`, which is
 not in the repository; only `programs/elite/src/elite.bbc` exists.

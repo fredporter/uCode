@@ -2,7 +2,7 @@ format: "ucode-lens/1"
 id: "uconstruct"
 name: "uConstruct LENS"
 version: "1.0"
-description: "Tile map editor state: cursor, selected tile, map dimensions, tile data."
+description: "Printed-snapshot editor state: cursor, selected tile, saved flag, tile map, cost total."
 edition: "uconstruct"
 coverage: "world-extracted"
 extractor:
@@ -20,12 +20,9 @@ permissions:
 output:
   kind: "semantic-state"
   fields:
-    - cursor_x
-    - cursor_y
+    - cursor
     - selected_tile
     - saved
-    - map_width
-    - map_height
+    - map
     - cost_total
-    - tile_counts
   target: "uvox/2"

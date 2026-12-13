@@ -14,28 +14,29 @@ program:
     export/import via LENS/Spool/SKIN/Marp.
 
   assets:
-    teletext:
-      - "text/title_page.ttx"
-    sprites:
-      - "sprites/tiles_*.png"
+    # No teletext art or sprite pack is shipped with this capsule; the
+    # scaffold named assets that were never authored.
+    teletext: []
+    sprites: []
 
   lens:
     capture:
+      - cursor
+      - selected_tile
+      - saved
       - map
-      - rooms
-      - inventory
-      - creatures
+      - cost_total
 
   skin:
     default: "teletext_classic"
     alternates: ["pixel_art", "paper_retro"]
 
   control:
-    commands: ["SAVE", "LOAD", "EXPORT_TAILWIND", "EXPORT_MARP", "DEBUG"]
+    commands: ["W", "A", "D", "X", "SPACE", "DEL", "TAB", "S", "L", "Q", "H"]
 
   effort: "large"
   estimated_weeks: 10
-  status: "scaffold"
+  status: "prototype"
 
   references:
     source: "https://www.mobygames.com/game/adventure-construction-set"

@@ -1,7 +1,9 @@
 """uConstruct LENS extractor.
 
-Captures tile map editor state: cursor position, selected tile type,
-map dimensions, tile data, and resource cost summary.
+The printed-snapshot extractor: ``uconstruct.bbc`` prints one JSON snapshot
+line per frame from ``PROClens_snapshot`` and the console path reads that
+back. This class returns the fixed starting-state dict until a snapshot is
+parsed; it observes no editor memory.
 """
 
 from typing import Any, Dict
@@ -13,20 +15,9 @@ class UconstructLensExtractor:
 
     def capture_all(self) -> Dict[str, Any]:
         return {
-            "cursor_x": 5,
-            "cursor_y": 5,
+            "cursor": [0, 0],
             "selected_tile": 6,  # floor
-            "saved": False,
-            "map_width": 15,
-            "map_height": 15,
+            "saved": 0,
+            "map": [0] * 225,
             "cost_total": 0,
-            "tile_counts": {
-                "empty": 225,
-                "wall": 0,
-                "water": 0,
-                "door": 0,
-                "creature": 0,
-                "item": 0,
-                "floor": 0,
-            },
         }

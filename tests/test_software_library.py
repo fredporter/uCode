@@ -104,10 +104,35 @@ def test_list_probe_and_launch_plan_agree_for_every_title() -> None:
             assert title["launchBlockedReason"] == plan["reason"], title["id"]
 
 
-def test_configured_adaptation_requires_compatibility_evidence() -> None:
-    plan = launch_plan("uconstruct")
+def test_configured_adaptation_requires_compatibility_evidence(tmp_path, monkeypatch) -> None:
+    library = tmp_path / "library"
+    programs = tmp_path / "programs"
+    library.mkdir()
+    programs.mkdir()
+    (programs / "ok.bbc").write_text("PRINT 1\n", encoding="utf-8")
+    (library / "catalogue.json").write_text(
+        json.dumps(
+            {
+                "format": "ucode-library/1",
+                "titles": [
+                    {
+                        "id": "bare",
+                        "status": "verified",
+                        "runtime": "bbc-console",
+                        "entry": "programs/ok.bbc",
+                        "mediaPolicy": "catalogue-owned",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(software_library, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(software_library, "CATALOGUE_PATH", library / "catalogue.json")
+
+    plan = launch_plan("bare")
     assert plan == {
-        "id": "uconstruct",
+        "id": "bare",
         "launchable": False,
         "reason": "Compatibility evidence is not recorded",
     }
