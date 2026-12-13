@@ -147,6 +147,47 @@ describe('TerminalWidget (remote raw-stream)', () => {
     widget.destroy()
   })
 
+  it('B0: paste and text input preserve non-ASCII printable text whole', () => {
+    // The old ASCII-only gate dropped IME/touch-keyboard text entirely.
+    expect(normalizePaste('héllo あ')).toBe('héllo あ')
+    expect(normalizePaste('\x1b[31mあ\x07b')).toBe('あb')
+    const { widget, sent } = remoteWidget()
+    widget.handlePaste('café')
+    expect(sent).toEqual(['café'])
+    expect(widget.handleTextInput('あ')).toBe(true)
+    expect(sent).toEqual(['café', 'あ'])
+    widget.destroy()
+  })
+
+  it('B0: touch-keyboard input events forward text and backward-delete', () => {
+    const { widget, sent } = remoteWidget()
+    const container = new FakeElement('div') as never
+    widget.attachKeyboardInput(container)
+    const textarea = (container as unknown as FakeElement).findAll(el => el.tagName === 'textarea')[0]
+    // A soft keyboard commits via `input` events with no keydown at all.
+    textarea.dispatch('input', { data: 'e' })
+    textarea.dispatch('input', { data: 'c' })
+    textarea.dispatch('input', { data: 'h' })
+    textarea.dispatch('input', { data: 'o hi', inputType: 'insertText' })
+    textarea.dispatch('input', { data: null, inputType: 'deleteContentBackward' })
+    expect(sent).toEqual(['e', 'c', 'h', 'o hi', '\x7f'])
+    widget.destroy()
+  })
+
+  it('B0: wheel scrolls the surface viewport without sending bytes', () => {
+    const { widget, sent, surface } = remoteWidget()
+    surface.resize(20, 3)
+    for (let i = 0; i < 10; i++) surface.feedStream(`L${i}\r\n`)
+    expect(surface.isAtBottom()).toBe(true)
+    expect(widget.handleWheel(-120)).toBe(true)
+    expect(surface.isAtBottom()).toBe(false)
+    expect(widget.handleWheel(120)).toBe(true)
+    expect(surface.isAtBottom()).toBe(true)
+    expect(widget.handleWheel(0)).toBe(false)
+    expect(sent).toEqual([])
+    widget.destroy()
+  })
+
   it('does not dispatch through the mock bridge in remote mode (single owner)', () => {
     const { widget, sent } = remoteWidget()
     const bridgeSpy = vi.spyOn(widget.getBridge(), 'sendCommand')
@@ -276,12 +317,15 @@ describe('TerminalWidget (local mode)', () => {
     const textarea = (container as unknown as FakeElement).findAll(el => el.tagName === 'textarea')[0]
     textarea.dispatch('compositionstart')
     expect(widget.handleKeyDown(keyEvent('a'))).toBe(false)
+    // Composition partials arriving as `input` events are suppressed too.
+    textarea.dispatch('input', { data: 'あ', isComposing: true })
     expect(sent).toEqual([])
     textarea.dispatch('compositionend', { data: 'あ' })
-    // compositionend pastes the committed character; remote PTY input stays
-    // ASCII-normalised (B0 transport ownership), so it is dropped here.
+    // B0: the committed character is forwarded whole (the old ASCII-only
+    // paste gate silently dropped IME text).
+    expect(sent).toEqual(['あ'])
     expect(widget.handleKeyDown(keyEvent('b'))).toBe(true)
-    expect(sent).toEqual(['b'])
+    expect(sent).toEqual(['あ', 'b'])
     widget.destroy()
   })
 })

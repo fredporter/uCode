@@ -32,9 +32,14 @@ function makeDefaultTransport(url: string, sessionId: string | undefined, cols: 
   return new TerminalTransport({ url, sessionId, cols, rows, handlers })
 }
 
-/** Normalise pasted text for the PTY: keep \r/\n only, drop other C0/ESC. */
+/**
+ * Normalise text entering the PTY (paste, IME commit, touch-keyboard input):
+ * strip ANSI escape sequences and C0 controls except tab/CR/LF. Printable
+ * text — including non-ASCII letters a soft keyboard or IME commits — is
+ * forwarded whole; the earlier ASCII-only gate silently dropped IME text.
+ */
 export function normalizePaste(text: string): string {
-  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/[^\x09\x0a\x0d\x20-\x7e]/g, '')
+  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
 }
 
 export class TerminalWidget extends ViewportWidget {
@@ -241,10 +246,38 @@ export class TerminalWidget extends ViewportWidget {
     return false
   }
 
+  /**
+   * Forward one `input`-event insertion to the PTY (remote) or type it into
+   * the local line editor. Touch/virtual keyboards and some IMEs commit text
+   * through `input` events without a usable keydown, so this is the dedicated
+   * text-capture path alongside `handleKeyDown`. Returns true when handled.
+   */
+  handleTextInput(text: string): boolean {
+    if (this.composing) return false
+    const data = normalizePaste(text)
+    if (!data) return false
+    if (this.isRemote()) {
+      if (!this.transport || this.transport.getState() !== 'ready') return false
+      return this.transport.input(data)
+    }
+    for (const cluster of segmentGraphemes(data)) {
+      if (cluster.text === '\r' || cluster.text === '\n') continue
+      this.surface.typeChar(cluster.text)
+    }
+    return true
+  }
+
+  /** Wheel scrollback: wheel up/down scrolls the surface viewport locally. */
+  handleWheel(deltaY: number): boolean {
+    if (!deltaY) return false
+    if (deltaY < 0) this.surface.scrollUp(3)
+    else this.surface.scrollDown(3)
+    return true
+  }
+
   /** Paste handling: normalise and forward (remote) or type (local). */
   handlePaste(text: string): void {
     if (this.isRemote()) {
-      // Remote PTY input keeps its ASCII contract (B0 transport ownership).
       const data = normalizePaste(text)
       if (data) this.transport?.input(data)
       return
@@ -276,6 +309,27 @@ export class TerminalWidget extends ViewportWidget {
       if (ev.isComposing || this.composing) return
       this.handleKeyDown(ev)
       ;(input as unknown as { value: string }).value = ''
+    })
+    input.addEventListener('input', (e: unknown) => {
+      // Touch/virtual keyboards (and some IME commits) deliver text only via
+      // `input` events — keydown never fires with a usable key. Forward the
+      // inserted text, then keep the capture buffer empty so the next event
+      // is a fresh insertion. Composition partials are suppressed here and
+      // committed once by `compositionend`.
+      if (this.composing) return
+      const ev = e as { data?: string | null; inputType?: string; isComposing?: boolean }
+      if (ev.isComposing) return
+      if (ev.inputType === 'deleteContentBackward') {
+        if (this.isRemote()) this.transport?.input('\x7f')
+        else this.surface.typeBackspace()
+      } else if (ev.data) {
+        this.handleTextInput(ev.data)
+      }
+      ;(input as unknown as { value: string }).value = ''
+    })
+    input.addEventListener('wheel', (e: unknown) => {
+      const ev = e as { deltaY?: number; preventDefault?: () => void }
+      if (typeof ev.deltaY === 'number' && this.handleWheel(ev.deltaY)) ev.preventDefault?.()
     })
     input.addEventListener('compositionstart', () => { this.composing = true })
     input.addEventListener('compositionend', (e: unknown) => {
