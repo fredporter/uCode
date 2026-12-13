@@ -22,6 +22,7 @@ function minimalManifest(): UvoxV2Manifest {
     layerMaps: [],
     sprites: [],
     bobs: [],
+    bobPlacements: [],
     teletextPages: [],
     interactionRegions: [],
     behaviorRefs: [],
@@ -101,6 +102,13 @@ describe('uvox/2 schema', () => {
     const result = validateUvoxV2(manifest)
     expect(result.valid).toBe(false)
     expect(result.errors.some(e => e.includes('bobs'))).toBe(true)
+  })
+
+  it('requires bobPlacements array', () => {
+    const manifest = { ...minimalManifest(), bobPlacements: 'not-array' as any }
+    const result = validateUvoxV2(manifest)
+    expect(result.valid).toBe(false)
+    expect(result.errors.some(e => e.includes('bobPlacements'))).toBe(true)
   })
 
   it('requires teletextPages array', () => {

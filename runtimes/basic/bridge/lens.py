@@ -190,6 +190,7 @@ def validate_uvox_v2(value):
         "layerMaps",
         "sprites",
         "bobs",
+        "bobPlacements",
         "teletextPages",
         "interactionRegions",
         "behaviorRefs",
@@ -231,6 +232,7 @@ def export_semantic_state_uvox2(
         "layerMaps": [],
         "sprites": [],
         "bobs": [],
+        "bobPlacements": [],
         "teletextPages": [],
         "interactionRegions": [],
         "behaviorRefs": [

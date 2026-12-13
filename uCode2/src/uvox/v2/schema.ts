@@ -22,6 +22,7 @@ export const UVOX_V2_JSON_SCHEMA: JSONSchema7 = {
     'layerMaps',
     'sprites',
     'bobs',
+    'bobPlacements',
     'teletextPages',
     'interactionRegions',
     'behaviorRefs',
@@ -36,6 +37,7 @@ export const UVOX_V2_JSON_SCHEMA: JSONSchema7 = {
     layerMaps: { type: 'array', items: { $ref: '#/definitions/layerMap' } },
     sprites: { type: 'array', items: { $ref: '#/definitions/sprite' } },
     bobs: { type: 'array', items: { $ref: '#/definitions/bob' } },
+    bobPlacements: { type: 'array', items: { $ref: '#/definitions/bobPlacement' } },
     teletextPages: { type: 'array', items: { $ref: '#/definitions/teletextPage' } },
     interactionRegions: { type: 'array', items: { $ref: '#/definitions/interactionRegion' } },
     behaviorRefs: { type: 'array', items: { $ref: '#/definitions/behaviorRef' } },
@@ -144,6 +146,11 @@ export const UVOX_V2_JSON_SCHEMA: JSONSchema7 = {
         heightDots: { type: 'integer', minimum: 1, maximum: 32 },
         frames: { type: 'array', items: { $ref: '#/definitions/bobFrame' } },
         transparentIndex: { type: 'integer', minimum: 0, maximum: 255 },
+        bankId: {
+          description: 'Additive Sprint 6a field (specVersion stays 1): versioned sprite bank this BOB belongs to.',
+          type: ['string', 'number'],
+        },
+        assetRef: { type: 'string' },
         hotspot: {
           type: 'object',
           required: ['x', 'y'],
@@ -159,6 +166,34 @@ export const UVOX_V2_JSON_SCHEMA: JSONSchema7 = {
         heightDots: { type: 'integer', minimum: 1, maximum: 32 },
         dots: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 255 } },
         durationMs: { type: 'integer', minimum: 1 },
+      },
+    },
+    bobPlacement: {
+      description: 'Live BOB placement (Sprint 6a: optional zIndex, absent = 0).',
+      type: 'object',
+      required: ['bobId', 'xDots', 'yDots', 'frame', 'visible'],
+      properties: {
+        bobId: { type: ['string', 'number'] },
+        xDots: { type: 'number' },
+        yDots: { type: 'number' },
+        vxDotsPerStep: { type: 'number' },
+        vyDotsPerStep: { type: 'number' },
+        frame: { type: 'integer', minimum: 0 },
+        visible: { type: 'boolean' },
+        zIndex: {
+          description: 'Additive Sprint 6a field: blit order, lower paints first. Absent = 0.',
+          type: 'integer',
+        },
+        collisionBox: {
+          type: 'object',
+          required: ['x', 'y', 'width', 'height'],
+          properties: {
+            x: { type: 'number' },
+            y: { type: 'number' },
+            width: { type: 'number' },
+            height: { type: 'number' },
+          },
+        },
       },
     },
 
@@ -286,6 +321,10 @@ export function validateUvoxV2(value: unknown): { valid: boolean; errors: string
 
   if (!Array.isArray(v.bobs)) {
     errors.push('bobs must be an array')
+  }
+
+  if (!Array.isArray(v.bobPlacements)) {
+    errors.push('bobPlacements must be an array')
   }
 
   if (!Array.isArray(v.teletextPages)) {

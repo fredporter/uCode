@@ -51,6 +51,7 @@ export interface UvoxV2Manifest {
   layerMaps: UvoxLayerMap[]
   sprites: UvoxSprite[]
   bobs: UvoxBob[]
+  bobPlacements: UvoxBobPlacement[]
   teletextPages: UvoxTeletextPage[]
   interactionRegions: UvoxInteractionRegion[]
   behaviorRefs: UvoxBehaviorRef[]
@@ -133,6 +134,20 @@ export interface UvoxBobFrame {
   heightDots: number
   dots: number[]
   durationMs?: number
+}
+
+/** Live placement of a BOB definition: position is lattice dots, frame is an index. */
+export interface UvoxBobPlacement {
+  bobId: string | number
+  xDots: number
+  yDots: number
+  vxDotsPerStep?: number
+  vyDotsPerStep?: number
+  frame: number
+  visible: boolean
+  /** Additive Sprint 6a field: blit order, lower paints first. Absent = 0. */
+  zIndex?: number
+  collisionBox?: { x: number; y: number; width: number; height: number }
 }
 
 export interface UvoxTeletextPage {
