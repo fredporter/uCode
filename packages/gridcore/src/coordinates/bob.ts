@@ -8,6 +8,13 @@
  * A BOB moves smoothly across the unified dot lattice (1 dot = 4x4 device pixels)
  * and can blit onto square registers (8x8 = 2x2 dots), tall registers (12x20 = 3x5 dots),
  * or continuous pixel buffers.
+ *
+ * Sprint 6a contract: versioned sprite banks (`SpriteBank`), per-instance
+ * `zIndex` blit order, opt-in per-instance background save/restore, AABB
+ * collision, and a timing split (CPU time is engine-owned and never read
+ * here; simulation is `step`-driven; `deltaMs`/`fixedStepMs` pace
+ * presentation). This is the single BOB authority — the Python runtime
+ * mirrors it and the viewport renderer re-exports rather than redefines.
  */
 
 import {
@@ -46,6 +53,68 @@ export interface BobDefinition {
   readonly transparentIndex?: number;
   /** Anchor/hotspot offset in dots (default: {x: 0, y: 0}). */
   readonly hotspot?: DotPoint;
+  /**
+   * Versioned sprite bank this definition belongs to (Sprint 6a).
+   * When set, the bank must be registered on the blitter before the
+   * definition is accepted. Prefer `createSpriteBank` to tag definitions.
+   */
+  readonly bankId?: string | number;
+}
+
+/**
+ * A versioned container of BOB definitions (Sprint 6a). `version` is the
+ * bank format revision, independent of the BOB frame format; bump it only
+ * with a bank-shape change. Build banks with `createSpriteBank` so every
+ * definition is tagged with the bank id.
+ */
+export interface SpriteBank {
+  readonly id: string | number;
+  readonly version: typeof SPRITE_BANK_VERSION;
+  readonly definitions: BobDefinition[];
+}
+
+/** Background pixels captured under one BOB instance before a blit (Sprint 6a). */
+export interface SavedPixelBackground {
+  /** Clipped origin in device pixels within the target buffer. */
+  readonly originXPx: number;
+  readonly originYPx: number;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  /** Row-major pixels over the clipped rectangle. */
+  readonly pixels: Uint8Array;
+}
+
+/** Grid cells captured under one BOB instance before a blit (Sprint 6a). */
+export interface SavedGridBackground {
+  readonly register: CellRegister;
+  readonly cells: ReadonlyArray<{ row: number; col: number; cell: import("../buffer/cell").GridCell }>;
+}
+
+/** Opt-in blit behaviour (Sprint 6a). */
+export interface BobBlitOptions {
+  /** Capture each visible BOB's current background before painting it. */
+  saveBackground?: boolean;
+}
+
+/** Optional restore targets for `bobOff` (Sprint 6a). */
+export interface BobOffTargets {
+  pixelBuffer?: PixelBuffer;
+  bufWidthPx?: number;
+  bufHeightPx?: number;
+  grid?: GridBuffer;
+  register?: CellRegister;
+}
+
+/** Timing options for `step` (Sprint 6a). */
+export interface BobStepOptions {
+  /**
+   * Fixed simulation step in milliseconds. When set, `step` accumulates
+   * elapsed time and only advances simulation in whole fixed steps, so
+   * velocity-per-step is frame-rate independent. Animation pacing advances
+   * by simulated time only. Default (unset) preserves the legacy behaviour:
+   * velocity applies once per `step` call and animation uses `deltaMs`.
+   */
+  fixedStepMs?: number;
 }
 
 export interface BobInstance {
@@ -67,6 +136,13 @@ export interface BobInstance {
   visible: boolean;
   /** Optional custom collision box in dots. Defaults to full frame dimensions. */
   collisionBox?: DotRect;
+  /**
+   * Blit order (Sprint 6a): lower paints first, higher paints over. Ties keep
+   * first-placement order. Defaults to 0; must be an integer when set.
+   */
+  zIndex: number;
+  /** Bank of the definition this instance was placed from, when any. */
+  readonly bankId?: string | number;
 }
 
 export interface BobCollisionEvent {
@@ -80,14 +156,80 @@ export const MAX_BOB_DIMENSION_DOTS = MAX_BOB_DIMENSION_PX / DOT_PX; // 32 dots
 export const MAX_BOB_RAM_BYTES = 128 * 1024; // 128 KB
 export const MAX_BOB_GIF_BYTES = 60 * 1024; // 60 KB
 
+/** Sprite-bank format revision (Sprint 6a). Banks carry this version. */
+export const SPRITE_BANK_VERSION = 1 as const;
+
+/**
+ * Build a versioned sprite bank, tagging every definition with the bank id.
+ * Definitions already tagged with a different bank are refused.
+ */
+export function createSpriteBank(
+  id: string | number,
+  definitions: BobDefinition[],
+): SpriteBank {
+  for (const def of definitions) {
+    if (def.bankId !== undefined && def.bankId !== id) {
+      throw new Error(
+        `BOB '${def.id}' belongs to bank '${def.bankId}', not '${id}'; refusing to re-tag`,
+      );
+    }
+  }
+  return {
+    id,
+    version: SPRITE_BANK_VERSION,
+    definitions: definitions.map((def) =>
+      def.bankId === id ? def : { ...def, bankId: id },
+    ),
+  };
+}
+
 export class BobBlitter {
   private definitions = new Map<string | number, BobDefinition>();
   private instances = new Map<string | number, BobInstance>();
+  private banks = new Map<string | number, SpriteBank>();
+  private savedPixelBackgrounds = new Map<string | number, SavedPixelBackground>();
+  private savedGridBackgrounds = new Map<string | number, SavedGridBackground>();
+  private fixedStepAccumulatorMs = 0;
 
   /**
-   * Register a new BOB animation asset.
+   * Register a versioned sprite bank and all of its definitions (Sprint 6a).
+   * Definitions are validated exactly as `defineBob` validates them; a bank
+   * that fails validation is not registered.
    */
-  defineBob(def: BobDefinition): void {
+  defineBank(bank: SpriteBank): SpriteBank {
+    if (bank.version !== SPRITE_BANK_VERSION) {
+      throw new Error(
+        `Sprite bank '${bank.id}' has unsupported version ${String(bank.version)} (expected ${SPRITE_BANK_VERSION})`,
+      );
+    }
+    for (const def of bank.definitions) {
+      if (def.bankId !== undefined && def.bankId !== bank.id) {
+        throw new Error(
+          `BOB '${def.id}' belongs to bank '${def.bankId}', not '${bank.id}'; refusing to register in bank '${bank.id}'`,
+        );
+      }
+    }
+    // Validate before mutating any state (the bank itself is allowed).
+    for (const def of bank.definitions) this.validateDefinition(def, bank.id);
+    this.banks.set(bank.id, bank);
+    for (const def of bank.definitions) this.definitions.set(def.id, def);
+    return bank;
+  }
+
+  getBank(id: string | number): SpriteBank | undefined {
+    return this.banks.get(id);
+  }
+
+  listBanks(): SpriteBank[] {
+    return Array.from(this.banks.values());
+  }
+
+  /** Definitions belonging to a bank, in registration order. */
+  listBankDefinitions(bankId: string | number): BobDefinition[] {
+    return Array.from(this.definitions.values()).filter((def) => def.bankId === bankId);
+  }
+
+  private validateDefinition(def: BobDefinition, registeringBankId?: string | number): void {
     if (
       def.widthDots > MAX_BOB_DIMENSION_DOTS ||
       def.heightDots > MAX_BOB_DIMENSION_DOTS
@@ -105,6 +247,22 @@ export class BobBlitter {
         `BOB '${def.id}' RAM footprint (${memory.ramBytes} bytes) exceeds maximum budget (${MAX_BOB_RAM_BYTES} bytes)`,
       );
     }
+    if (
+      def.bankId !== undefined &&
+      def.bankId !== registeringBankId &&
+      !this.banks.has(def.bankId)
+    ) {
+      throw new Error(
+        `BOB '${def.id}' belongs to unregistered sprite bank '${def.bankId}'. Call defineBank() first.`,
+      );
+    }
+  }
+
+  /**
+   * Register a new BOB animation asset.
+   */
+  defineBob(def: BobDefinition): void {
+    this.validateDefinition(def);
     this.definitions.set(def.id, def);
   }
 
@@ -125,7 +283,11 @@ export class BobBlitter {
     xDots: number,
     yDots: number,
     frame?: number,
+    opts?: { zIndex?: number },
   ): BobInstance {
+    if (opts?.zIndex !== undefined && !Number.isInteger(opts.zIndex)) {
+      throw new Error(`BOB '${id}' zIndex must be an integer, got ${opts.zIndex}`);
+    }
     let instance = this.instances.get(id);
     if (!instance) {
       const def = this.definitions.get(id);
@@ -144,6 +306,8 @@ export class BobBlitter {
         activeFrame: frame !== undefined ? frame % def.frames.length : 0,
         elapsedMs: 0,
         visible: true,
+        zIndex: opts?.zIndex ?? 0,
+        ...(def.bankId !== undefined ? { bankId: def.bankId } : {}),
       };
       this.instances.set(id, instance);
     } else {
@@ -152,23 +316,41 @@ export class BobBlitter {
       if (frame !== undefined) {
         instance.activeFrame = frame % instance.def.frames.length;
       }
+      if (opts?.zIndex !== undefined) instance.zIndex = opts.zIndex;
       instance.visible = true;
     }
     return instance;
   }
 
   /**
-   * Hide a BOB (AMOS BOB OFF id).
+   * Hide a BOB (AMOS BOB OFF id). When restore targets are supplied, any
+   * background saved by `blitTo*Buffer(..., { saveBackground: true })` is
+   * restored first — per-instance background-save with the documented
+   * overlap artifact: overlapping BOBs restore in reverse blit order, so a
+   * still-visible BOB under a restored one keeps its saved background.
    */
-  bobOff(id: string | number): void {
+  bobOff(id: string | number, targets?: BobOffTargets): void {
     const inst = this.instances.get(id);
     if (inst) {
+      if (targets?.pixelBuffer && targets.bufWidthPx && targets.bufHeightPx) {
+        this.restorePixelBackground(id, targets.pixelBuffer, targets.bufWidthPx, targets.bufHeightPx);
+      }
+      if (targets?.grid) {
+        this.restoreGridBackground(id, targets.grid, targets.register ?? SQUARE_CELL);
+      }
       inst.visible = false;
     }
   }
 
   removeBob(id: string | number): boolean {
+    this.savedPixelBackgrounds.delete(id);
+    this.savedGridBackgrounds.delete(id);
     return this.instances.delete(id);
+  }
+
+  /** Instances in blit order: ascending `zIndex`, ties keep placement order. */
+  private orderedInstances(): BobInstance[] {
+    return Array.from(this.instances.values()).slice().sort((a, b) => a.zIndex - b.zIndex);
   }
 
   getInstance(id: string | number): BobInstance | undefined {
@@ -177,6 +359,88 @@ export class BobBlitter {
 
   listInstances(): BobInstance[] {
     return Array.from(this.instances.values());
+  }
+
+  private savePixelBackground(
+    inst: BobInstance,
+    buffer: PixelBuffer,
+    bufWidthPx: number,
+    bufHeightPx: number,
+  ): void {
+    const frame = inst.def.frames[inst.activeFrame];
+    const originXPx = Math.max(0, dotsToPx(inst.x));
+    const originYPx = Math.max(0, dotsToPx(inst.y));
+    const endXPx = Math.min(bufWidthPx, dotsToPx(inst.x + (frame?.widthDots ?? inst.def.widthDots)));
+    const endYPx = Math.min(bufHeightPx, dotsToPx(inst.y + (frame?.heightDots ?? inst.def.heightDots)));
+    const widthPx = Math.max(0, endXPx - originXPx);
+    const heightPx = Math.max(0, endYPx - originYPx);
+    const pixels = new Uint8Array(widthPx * heightPx);
+    for (let y = 0; y < heightPx; y++) {
+      for (let x = 0; x < widthPx; x++) {
+        pixels[y * widthPx + x] = buffer[(originYPx + y) * bufWidthPx + (originXPx + x)];
+      }
+    }
+    this.savedPixelBackgrounds.set(inst.id, { originXPx, originYPx, widthPx, heightPx, pixels });
+  }
+
+  private saveGridBackground(inst: BobInstance, grid: GridBuffer, reg: CellRegister): void {
+    const frame = inst.def.frames[inst.activeFrame];
+    const dotW = registerDotsW(reg);
+    const dotH = registerDotsH(reg);
+    const numRows = grid.length;
+    const numCols = grid[0]?.length ?? 0;
+    const seen = new Map<string, { row: number; col: number; cell: import("../buffer/cell").GridCell }>();
+    for (let dy = 0; dy < (frame?.heightDots ?? 0); dy++) {
+      for (let dx = 0; dx < (frame?.widthDots ?? 0); dx++) {
+        const cellCol = Math.floor((inst.x + dx) / dotW);
+        const cellRow = Math.floor((inst.y + dy) / dotH);
+        if (cellRow >= 0 && cellRow < numRows && cellCol >= 0 && cellCol < numCols) {
+          const key = `${cellRow},${cellCol}`;
+          if (!seen.has(key)) seen.set(key, { row: cellRow, col: cellCol, cell: { ...grid[cellRow][cellCol] } });
+        }
+      }
+    }
+    this.savedGridBackgrounds.set(inst.id, { register: reg, cells: Array.from(seen.values()) });
+  }
+
+  /** Restore a pixel background saved by `saveBackground`; returns whether one existed. */
+  restorePixelBackground(
+    id: string | number,
+    buffer: PixelBuffer,
+    bufWidthPx: number,
+    bufHeightPx: number,
+  ): boolean {
+    const saved = this.savedPixelBackgrounds.get(id);
+    if (!saved) return false;
+    for (let y = 0; y < saved.heightPx; y++) {
+      const targetY = saved.originYPx + y;
+      if (targetY < 0 || targetY >= bufHeightPx) continue;
+      for (let x = 0; x < saved.widthPx; x++) {
+        const targetX = saved.originXPx + x;
+        if (targetX < 0 || targetX >= bufWidthPx) continue;
+        buffer[targetY * bufWidthPx + targetX] = saved.pixels[y * saved.widthPx + x];
+      }
+    }
+    this.savedPixelBackgrounds.delete(id);
+    return true;
+  }
+
+  /** Restore a grid background saved by `saveBackground`; returns whether one existed. */
+  restoreGridBackground(id: string | number, grid: GridBuffer, reg: CellRegister = SQUARE_CELL): boolean {
+    const saved = this.savedGridBackgrounds.get(id);
+    if (!saved || saved.register !== reg) return false;
+    for (const { row, col, cell } of saved.cells) {
+      if (row >= 0 && row < grid.length && col >= 0 && col < (grid[row]?.length ?? 0)) {
+        grid[row][col] = { ...cell };
+      }
+    }
+    this.savedGridBackgrounds.delete(id);
+    return true;
+  }
+
+  /** Whether a pixel and/or grid background is currently saved for this BOB. */
+  hasSavedBackground(id: string | number): boolean {
+    return this.savedPixelBackgrounds.has(id) || this.savedGridBackgrounds.has(id);
   }
 
   setVelocity(id: string | number, vx: number, vy: number): void {
@@ -189,6 +453,13 @@ export class BobBlitter {
 
   /**
    * Advance animation frames and physics step over dot lattice.
+   *
+   * Timing split (Sprint 6a): CPU time is engine/capsule-owned and never
+   * read here; simulation advances by `step` calls (velocity is dots per
+   * step); presentation pacing (`deltaMs`, optionally accumulated through
+   * `fixedStepMs`) only paces animation frames. The default preserves the
+   * legacy behaviour exactly: one velocity application per call, animation
+   * driven by `deltaMs`, so existing callers are unaffected.
    */
   step(
     deltaMs: number,
@@ -199,43 +470,57 @@ export class BobBlitter {
       maxDotY: number;
       bounce?: boolean;
     },
+    options?: BobStepOptions,
   ): void {
+    const fixedStepMs = options?.fixedStepMs;
+    if (fixedStepMs !== undefined && !(fixedStepMs > 0)) {
+      throw new Error(`fixedStepMs must be positive, got ${fixedStepMs}`);
+    }
+    let simulatedMs = deltaMs;
+    let simSteps = 1;
+    if (fixedStepMs !== undefined) {
+      this.fixedStepAccumulatorMs += deltaMs;
+      simSteps = Math.floor(this.fixedStepAccumulatorMs / fixedStepMs);
+      simulatedMs = simSteps * fixedStepMs;
+      this.fixedStepAccumulatorMs -= simulatedMs;
+    }
     for (const inst of this.instances.values()) {
       if (!inst.visible) continue;
 
-      // Update position
-      inst.x += inst.vx;
-      inst.y += inst.vy;
-
-      // Check bounds
-      if (bounds) {
-        const w = inst.def.widthDots;
-        const h = inst.def.heightDots;
-        if (inst.x < bounds.minDotX) {
-          inst.x = bounds.minDotX;
-          if (bounds.bounce) inst.vx = -inst.vx;
-        } else if (inst.x + w > bounds.maxDotX) {
-          inst.x = bounds.maxDotX - w;
-          if (bounds.bounce) inst.vx = -inst.vx;
-        }
-
-        if (inst.y < bounds.minDotY) {
-          inst.y = bounds.minDotY;
-          if (bounds.bounce) inst.vy = -inst.vy;
-        } else if (inst.y + h > bounds.maxDotY) {
-          inst.y = bounds.maxDotY - h;
-          if (bounds.bounce) inst.vy = -inst.vy;
+      // Update position (once per simulated step)
+      for (let s = 0; s < simSteps; s++) {
+        inst.x += inst.vx;
+        inst.y += inst.vy;
+        if (bounds) {
+          const w = inst.def.widthDots;
+          const h = inst.def.heightDots;
+          if (inst.x < bounds.minDotX) {
+            inst.x = bounds.minDotX;
+            if (bounds.bounce) inst.vx = -inst.vx;
+          } else if (inst.x + w > bounds.maxDotX) {
+            inst.x = bounds.maxDotX - w;
+            if (bounds.bounce) inst.vx = -inst.vx;
+          }
+          if (inst.y < bounds.minDotY) {
+            inst.y = bounds.minDotY;
+            if (bounds.bounce) inst.vy = -inst.vy;
+          } else if (inst.y + h > bounds.maxDotY) {
+            inst.y = bounds.maxDotY - h;
+            if (bounds.bounce) inst.vy = -inst.vy;
+          }
         }
       }
 
-      // Advance animation frame
+      // Advance animation frame by simulated time
       if (inst.def.frames.length > 1) {
-        inst.elapsedMs += deltaMs;
-        const currentFrameDuration =
+        inst.elapsedMs += simulatedMs;
+        let currentFrameDuration =
           inst.def.frames[inst.activeFrame]?.durationMs ?? 83;
-        while (inst.elapsedMs >= currentFrameDuration) {
+        while (inst.elapsedMs >= currentFrameDuration && currentFrameDuration > 0) {
           inst.elapsedMs -= currentFrameDuration;
           inst.activeFrame = (inst.activeFrame + 1) % inst.def.frames.length;
+          currentFrameDuration =
+            inst.def.frames[inst.activeFrame]?.durationMs ?? 83;
         }
       }
     }
@@ -295,13 +580,17 @@ export class BobBlitter {
     buffer: PixelBuffer,
     bufWidthPx: number,
     bufHeightPx: number,
+    options?: BobBlitOptions,
   ): void {
     const transparentIdx = 0;
-    for (const inst of this.instances.values()) {
+    for (const inst of this.orderedInstances()) {
       if (!inst.visible) continue;
 
       const frame = inst.def.frames[inst.activeFrame];
       if (!frame) continue;
+      if (options?.saveBackground) {
+        this.savePixelBackground(inst, buffer, bufWidthPx, bufHeightPx);
+      }
 
       const trans = inst.def.transparentIndex ?? transparentIdx;
       const originXpx = dotsToPx(inst.x);
@@ -336,17 +625,21 @@ export class BobBlitter {
   blitToGridBuffer(
     grid: GridBuffer,
     reg: CellRegister = SQUARE_CELL,
+    options?: BobBlitOptions,
   ): void {
     const dotW = registerDotsW(reg);
     const dotH = registerDotsH(reg);
     const numRows = grid.length;
     const numCols = grid[0]?.length ?? 0;
 
-    for (const inst of this.instances.values()) {
+    for (const inst of this.orderedInstances()) {
       if (!inst.visible) continue;
 
       const frame = inst.def.frames[inst.activeFrame];
       if (!frame) continue;
+      if (options?.saveBackground) {
+        this.saveGridBackground(inst, grid, reg);
+      }
 
       const trans = inst.def.transparentIndex ?? 0;
 
@@ -392,11 +685,15 @@ export class BobBlitter {
 
   clear(): void {
     this.instances.clear();
+    this.savedPixelBackgrounds.clear();
+    this.savedGridBackgrounds.clear();
+    this.fixedStepAccumulatorMs = 0;
   }
 
   reset(): void {
-    this.instances.clear();
+    this.clear();
     this.definitions.clear();
+    this.banks.clear();
   }
 }
 

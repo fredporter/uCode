@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BobBlitter,
   createBobFromAscii,
+  createSpriteBank,
+  SPRITE_BANK_VERSION,
   MAX_BOB_DIMENSION_DOTS,
   MAX_BOB_RAM_BYTES,
 } from "../src/coordinates/bob";
@@ -192,5 +194,107 @@ describe("GridCore BOB (Blitter Object) Engine over 4×4 Dot Lattice", () => {
     // Cell (1, 1) should now have the blitted character stamp with color 5
     expect(grid[1][1].char).toBe("▣");
     expect(grid[1][1].fg).toBe(5);
+  });
+
+  it("registers versioned sprite banks and rejects unregistered banks (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    const hero = createBobFromAscii(1, [["11", "11"]], { "1": 1 });
+    const gem = createBobFromAscii(2, [["22", "22"]], { "2": 2 });
+    const bank = createSpriteBank("main", [hero, gem]);
+    expect(bank.version).toBe(SPRITE_BANK_VERSION);
+    expect(bank.definitions.every((d) => d.bankId === "main")).toBe(true);
+
+    blitter.defineBank(bank);
+    expect(blitter.getBank("main")).toBe(bank);
+    expect(blitter.listBankDefinitions("main").map((d) => d.id)).toEqual([1, 2]);
+    expect(blitter.bob(1, 0, 0).bankId).toBe("main");
+
+    // A definition tagged with an unknown bank is refused.
+    const stray = { ...createBobFromAscii(3, [["33"]], { "3": 3 }), bankId: "ghost" };
+    expect(() => blitter.defineBob(stray)).toThrow(/unregistered sprite bank/);
+    // Re-tagging into a different bank via the factory is refused.
+    expect(() => createSpriteBank("other", [hero])).not.toThrow(); // untagged original is fine
+    expect(() => createSpriteBank("other", bank.definitions)).toThrow(/refusing to re-tag/);
+  });
+
+  it("blits in zIndex order with placement-order tie-breaking (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    blitter.defineBob(createBobFromAscii("low", [["11"]], { "1": 3 }));
+    blitter.defineBob(createBobFromAscii("high", [["22"]], { "2": 5 }));
+    // Place high first; zIndex must still win over placement order.
+    blitter.bob("high", 0, 0, 0, { zIndex: 10 });
+    blitter.bob("low", 0, 0, 0, { zIndex: -1 });
+
+    const pxBuffer = createPixelBuffer(0, 16, 16);
+    blitter.blitToPixelBuffer(pxBuffer, 16, 16);
+    expect(getPixel(pxBuffer, 0, 0, 16, 16)).toBe(5);
+
+    // Non-integer zIndex is refused.
+    expect(() => blitter.bob("low", 0, 0, 0, { zIndex: 1.5 })).toThrow(/zIndex must be an integer/);
+  });
+
+  it("saves and restores pixel backgrounds per instance (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    blitter.defineBob(createBobFromAscii("box", [["11", "11"]], { "1": 7 }));
+    blitter.bob("box", 1, 1);
+
+    const pxBuffer = createPixelBuffer(9, 16, 16);
+    blitter.blitToPixelBuffer(pxBuffer, 16, 16, { saveBackground: true });
+    expect(getPixel(pxBuffer, 4, 4, 16, 16)).toBe(7);
+    expect(blitter.hasSavedBackground("box")).toBe(true);
+
+    blitter.bobOff("box", { pixelBuffer: pxBuffer, bufWidthPx: 16, bufHeightPx: 16 });
+    expect(getPixel(pxBuffer, 4, 4, 16, 16)).toBe(9);
+    expect(blitter.hasSavedBackground("box")).toBe(false);
+  });
+
+  it("saves and restores grid backgrounds per instance (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    blitter.defineBob(createBobFromAscii("ship", [["11", "11"]], { "1": 5 }));
+    blitter.bob("ship", 2, 2);
+
+    const grid = createBuffer(10, 10);
+    grid[1][1].char = "X";
+    grid[1][1].fg = 2;
+    blitter.blitToGridBuffer(grid, SQUARE_CELL, { saveBackground: true });
+    expect(grid[1][1].char).toBe("▣");
+
+    blitter.bobOff("ship", { grid, register: SQUARE_CELL });
+    expect(grid[1][1].char).toBe("X");
+    expect(grid[1][1].fg).toBe(2);
+  });
+
+  it("clips negative-origin blits without throwing (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    blitter.defineBob(createBobFromAscii("edge", [["11", "11"]], { "1": 4 }));
+    blitter.bob("edge", -1, -1);
+    const pxBuffer = createPixelBuffer(0, 16, 16);
+    expect(() => blitter.blitToPixelBuffer(pxBuffer, 16, 16)).not.toThrow();
+    // Only dot (1,1) of the 2x2 lands inside the buffer, at pixels (0..3, 0..3).
+    expect(getPixel(pxBuffer, 0, 0, 16, 16)).toBe(4);
+    expect(getPixel(pxBuffer, 5, 0, 16, 16)).toBe(0);
+  });
+
+  it("accumulates fixed-step simulation deterministically (Sprint 6a)", () => {
+    const blitter = new BobBlitter();
+    const def = createBobFromAscii("hero", [["1"], ["2"]], { "1": 1, "2": 2 }, 100);
+    blitter.defineBob(def);
+    const inst = blitter.bob("hero", 0, 0, 0);
+    blitter.setVelocity("hero", 2, 0);
+
+    // 30ms < one 50ms fixed step: no simulation, no animation.
+    blitter.step(30, undefined, { fixedStepMs: 50 });
+    expect(inst.x).toBe(0);
+    expect(inst.activeFrame).toBe(0);
+    // +30ms completes one 50ms step: one velocity application, 50ms animation.
+    blitter.step(30, undefined, { fixedStepMs: 50 });
+    expect(inst.x).toBe(2);
+    expect(inst.activeFrame).toBe(0);
+    // +100ms = two more steps; accumulated animation now crosses 100ms.
+    blitter.step(100, undefined, { fixedStepMs: 50 });
+    expect(inst.x).toBe(6);
+    expect(inst.activeFrame).toBe(1);
+
+    expect(() => blitter.step(10, undefined, { fixedStepMs: 0 })).toThrow(/fixedStepMs must be positive/);
   });
 });
