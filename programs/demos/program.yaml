@@ -17,3 +17,4 @@ skin:
     - teletext-classic
     - terminal-green
 description: "Reference demonstration of Blitter Objects (BOBs) moving over the sovereign 4×4 dot lattice with edge bouncing and bounding-box collision detection."
+evidence_note: "Sprint 6a caveat: 'verified' here rests on the Python parser test (tests/test_bob_blitter.py) — the BOB lines are not native BBC BASIC statements and were never engine-run. Native proof is the skip-gated sprite-smoke fixture pending Depot D2."

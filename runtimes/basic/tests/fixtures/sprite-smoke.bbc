@@ -1,0 +1,28 @@
+REM uCode Sprint 6a native-first sprite smoke fixture
+REM Pure BBC BASIC: no gfxlib/imglib dependency. Computes sprite/BOB
+REM state and AABB collision in PROCs, writes a cwd-relative marker
+REM (session cwd, never a host path), then QUITs.
+REM Runs only against a pinned Depot BBCSDL + basrun (D2); the host
+REM test is skip-gated until then.
+sprite_x% = 10
+sprite_y% = 15
+sprite_w% = 4
+sprite_h% = 4
+hero_x% = 60
+hero_y% = 30
+vel_x% = 2
+DEF PROC_step
+  sprite_x% += vel_x%
+ENDPROC
+PROC_step
+PROC_step
+DEF FN_collides(x1%, y1%, w1%, h1%, x2%, y2%, w2%, h2%)
+  = (x1% < x2% + w2%) AND (x2% < x1% + w1%) AND (y1% < y2% + h2%) AND (y2% < y1% + h1%)
+ENDPROC
+hit% = FN_collides(sprite_x%, sprite_y%, sprite_w%, sprite_h%, hero_x%, hero_y%, sprite_w%, sprite_h%)
+REM After two steps sprite is at x=14, still clear of hero at x=60.
+out%=OPENOUT("ucode-bbcsdl-sprite-smoke.txt")
+PRINT#out%, "SPRITE_SMOKE_OK x=" + STR$(sprite_x%) + " y=" + STR$(sprite_y%)
+IF hit% THEN PRINT#out%, "COLLIDE" ELSE PRINT#out%, "NO_COLLIDE"
+CLOSE#out%
+QUIT
