@@ -52,6 +52,16 @@ export interface TerminalTransportHandlers {
   onStateChange?: (state: TerminalConnectionState) => void;
 }
 
+export interface TerminalReconnectOptions {
+  /** Maximum automatic reconnect attempts after an unexpected close (default 5). */
+  maxAttempts?: number;
+  /** Base delay in ms; grows linearly per attempt (default 1000). */
+  baseDelayMs?: number;
+}
+
+const DEFAULT_RECONNECT_ATTEMPTS = 5;
+const DEFAULT_RECONNECT_BASE_MS = 1000;
+
 /** Minimal structural WebSocket surface (satisfied by the browser WebSocket). */
 export interface TerminalSocketLike {
   send(data: string): void;
@@ -71,6 +81,12 @@ export interface TerminalTransportOptions {
   rows?: number;
   socketFactory?: TerminalSocketFactory;
   handlers?: TerminalTransportHandlers;
+  /**
+   * Bounded automatic reconnect after an unexpected transport close
+   * (Sprint B0 disconnect recovery): re-attaches with the same session id.
+   * Omit or pass `false` to disable. Default: 5 attempts, 1s base delay.
+   */
+  reconnect?: TerminalReconnectOptions | false;
 }
 
 function defaultSocketFactory(url: string): TerminalSocketLike {
@@ -91,6 +107,11 @@ export class TerminalTransport {
   private cols: number;
   private rows: number;
   private stopped = false;
+  private reconnectMaxAttempts: number;
+  private reconnectBaseDelayMs: number;
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
 
   constructor(options: TerminalTransportOptions) {
     this.url = options.url;
@@ -99,6 +120,11 @@ export class TerminalTransport {
     this.rows = options.rows ?? 27;
     this.socketFactory = options.socketFactory ?? defaultSocketFactory;
     this.handlers = options.handlers ?? {};
+    const reconnect = options.reconnect;
+    this.reconnectMaxAttempts =
+      reconnect === false ? 0 : (reconnect?.maxAttempts ?? DEFAULT_RECONNECT_ATTEMPTS);
+    this.reconnectBaseDelayMs =
+      reconnect === false ? DEFAULT_RECONNECT_BASE_MS : (reconnect?.baseDelayMs ?? DEFAULT_RECONNECT_BASE_MS);
   }
 
   getState(): TerminalConnectionState { return this.state; }
@@ -124,22 +150,50 @@ export class TerminalTransport {
   }
 
   connect(): void {
-    if (this.socket && this.state !== "closed" && this.state !== "error") return;
+    if (this.socket && this.state !== "closed" && this.state !== "error" && this.state !== "stopped") return;
     this.stopped = false;
+    this.disposed = false;
+    this.clearReconnectTimer();
     this.setState("connecting");
     const socket = this.socketFactory(this.connectUrl());
     this.socket = socket;
     socket.onopen = () => {};
     socket.onmessage = (event) => this.handleMessage(event.data);
     socket.onclose = () => {
+      this.socket = null;
       if (this.stopped) this.setState("stopped");
       else if (this.state !== "error") this.setState("closed");
-      this.socket = null;
+      this.scheduleReconnect();
     };
     socket.onerror = () => {
       this.setState("error");
       this.handlers.onError?.("Terminal connection error");
     };
+  }
+
+  /**
+   * Bounded automatic recovery (B0): after an unexpected close, retry with
+   * the same session id a bounded number of times. A `ready` message resets
+   * the budget. Intentional close (stop/disconnect) never retries.
+   */
+  private scheduleReconnect(): void {
+    if (this.disposed || this.stopped || this.reconnectMaxAttempts <= 0) return;
+    if (this.reconnectAttempts >= this.reconnectMaxAttempts) return;
+    this.reconnectAttempts += 1;
+    const delay = this.reconnectBaseDelayMs * this.reconnectAttempts;
+    this.clearReconnectTimer();
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.disposed || this.stopped) return;
+      this.connect();
+    }, delay);
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
   }
 
   private handleMessage(raw: unknown): void {
@@ -151,6 +205,7 @@ export class TerminalTransport {
       if (typeof ready.sessionId === "string" && ready.sessionId) this.sessionId = ready.sessionId;
       if (typeof ready.cols === "number") this.cols = ready.cols;
       if (typeof ready.rows === "number") this.rows = ready.rows;
+      this.reconnectAttempts = 0;
       this.setState("ready");
       this.handlers.onReady?.(ready);
     } else if (message.type === "output") {
@@ -180,6 +235,8 @@ export class TerminalTransport {
   }
 
   stop(): void {
+    this.disposed = true;
+    this.clearReconnectTimer();
     if (this.socket && this.state === "ready") this.socket.send(JSON.stringify({ type: "stop" }));
     this.stopped = true;
     this.socket?.close(1000, "Terminal stopped");
@@ -190,6 +247,8 @@ export class TerminalTransport {
   restart(): boolean { return this.send({ type: "restart" }); }
 
   disconnect(): void {
+    this.disposed = true;
+    this.clearReconnectTimer();
     this.socket?.close(1000, "Terminal transport closed");
     this.socket = null;
     if (this.state === "ready" || this.state === "connecting") this.setState("closed");

@@ -135,6 +135,65 @@ describe("TerminalTransport", () => {
     expect(transport.input("x")).toBe(true);
   });
 
+  it("B0: unexpected close auto-reconnects with the same session id and resumes", async () => {
+    const sockets: FakeSocket[] = [];
+    const states: string[] = [];
+    const transport = new TerminalTransport({
+      url: "ws://localhost/ws", sessionId: "session-host-0001", cols: 48, rows: 27,
+      socketFactory: (url) => { const s = new FakeSocket(url); sockets.push(s); return s; },
+      handlers: { onStateChange: (s) => states.push(s) },
+      reconnect: { maxAttempts: 3, baseDelayMs: 1 },
+    });
+    transport.connect();
+    sockets[0].emit({ type: "ready", sessionId: "session-host-0001", cols: 48, rows: 27 });
+    expect(transport.getState()).toBe("ready");
+    // Transport drops without an intentional close: bounded auto-recovery.
+    sockets[0].onclose?.({ code: 1006 });
+    expect(transport.getState()).toBe("closed");
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(sockets).toHaveLength(2);
+    expect(sockets[1].url).toContain("session=session-host-0001");
+    sockets[1].emit({ type: "ready", sessionId: "session-host-0001", resumed: true, replayed: true, cols: 48, rows: 27 });
+    expect(transport.getState()).toBe("ready");
+    expect(transport.input("x")).toBe(true);
+    transport.disconnect();
+  });
+
+  it("B0: auto-reconnect is bounded and stops after maxAttempts", async () => {
+    const sockets: FakeSocket[] = [];
+    const transport = new TerminalTransport({
+      url: "ws://localhost/ws", sessionId: "session-host-0001",
+      socketFactory: (url) => { const s = new FakeSocket(url); sockets.push(s); return s; },
+      reconnect: { maxAttempts: 2, baseDelayMs: 1 },
+    });
+    transport.connect();
+    sockets[0].onclose?.({ code: 1006 });
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(sockets).toHaveLength(2);
+    sockets[1].onclose?.({ code: 1006 });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(sockets).toHaveLength(3);
+    sockets[2].onclose?.({ code: 1006 });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(sockets).toHaveLength(3); // budget exhausted: no further attempts
+    transport.disconnect();
+  });
+
+  it("B0: intentional stop/disconnect never auto-reconnects", async () => {
+    const sockets: FakeSocket[] = [];
+    const transport = new TerminalTransport({
+      url: "ws://localhost/ws", sessionId: "session-host-0001",
+      socketFactory: (url) => { const s = new FakeSocket(url); sockets.push(s); return s; },
+      reconnect: { maxAttempts: 3, baseDelayMs: 1 },
+    });
+    transport.connect();
+    sockets[0].emit({ type: "ready", sessionId: "session-host-0001", cols: 48, rows: 27 });
+    transport.stop();
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(sockets).toHaveLength(1);
+    expect(transport.getState()).toBe("stopped");
+  });
+
   it("adopts the server-issued session id when none was supplied", () => {
     const sockets: FakeSocket[] = [];
     const transport = new TerminalTransport({
