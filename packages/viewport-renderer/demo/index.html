@@ -57,7 +57,7 @@
 <div id="app"></div>
 
 <div class="help-text">
-  <strong>Tabs:</strong> <code>terminal</code> (48x27 square 16:9; unified shell PTY when a WebSocket URL is configured, local mock otherwise) |
+  <strong>Tabs:</strong> <code>terminal</code> (48x27 square 16:9; unified shell PTY at the same-origin /api/terminal/runtime/ws served by ucode_runtime.terminal_server, local mock otherwise) |
   <code>teletext</code> (CEEFAX reader) |
   <code>pixel</code> (24x24 pixel editor) |
   <code>grid</code> (character editor) |
@@ -79,7 +79,12 @@
   if (!TabHost) {
     app.textContent = 'Bundles not found. Run "npm run build" in packages/viewport-renderer first.';
   } else {
-    var host = new TabHost({ target: app, width: 960, height: 600 });
+    // Sprint B0: the Terminal tab connects to the same-origin unified PTY
+    // (python3 -m ucode_runtime.terminal_server). No manual runtime selector
+    // and no developer-only env wiring: the URL derives from this page.
+    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    var terminalWsUrl = proto + '//' + location.host + '/api/terminal/runtime/ws';
+    var host = new TabHost({ target: app, width: 960, height: 600, terminalWsUrl: terminalWsUrl });
     globalThis.host = host;
   }
 </script>

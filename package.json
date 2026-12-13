@@ -11,6 +11,7 @@
   "scripts": {
     "build": "npm run -ws build",
     "test": "npm run -ws test",
-    "serve:embed": "./scripts/serve-dist.sh"
+    "serve:embed": "./scripts/serve-dist.sh",
+    "serve:terminal": "python3 -m ucode_runtime.terminal_server"
   }
 }

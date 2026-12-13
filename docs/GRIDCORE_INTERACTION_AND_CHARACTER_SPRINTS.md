@@ -35,6 +35,35 @@ compatibility.
 
 ## Sprint B0 — Backend and Terminal closure
 
+**Status (2026-12-13, in-repo closure):** Complete for the in-repo command
+surface. The unified shell-first PTY already landed in Sprint 2
+(`terminal_runtime.py` + `interpreter_session.py`: one persistent shell per
+session id, raw-stream protocol, backlog replay, bounded registry; the
+pinned Depot Console `resolve_console_executable` per host profile —
+darwin-arm64 today — is hash-verified at resolve time; `basic`/`bbcbasic`
+are injected for zsh and bash, `QUIT` returns to the shell, and a missing
+engine degrades to the shell `basic()` 127 stub instead of refusing the
+socket). B0 closed the remaining gaps: (B0-1) a standalone host
+`python3 -m ucode_runtime.terminal_server` composes the existing registrars
+(terminal WS + runtime info + depot status) and serves the demo page, so
+the exit sequence needs no developer-only environment wiring; (B0-2)
+dedicated text capture in `TerminalWidget` — `input`-event forwarding for
+touch/virtual keyboards, IME commit forwarding (the old ASCII-only paste
+gate silently dropped non-ASCII IME text), backward-delete via
+`deleteContentBackward`, and wheel scrollback; (B0-3) bounded automatic
+reconnect in `TerminalTransport` (same session id, `ready` resets the
+budget, intentional stop/disconnect never retries); (B0-4) the demo page
+derives the same-origin WS URL from `location` — no manual runtime selector
+anywhere in the path. Acceptance evidence in-repo: the Python WS
+integration tests (`test_terminal_runtime.py`,
+`test_terminal_server.py` — real shell → `basic` → statement → `QUIT` →
+shell over a real socket with a fake engine, plus the real-engine
+lifecycle probe) and `scripts/probe_terminal_runtime.py` against a running
+standalone server; the widget/transport suites cover key bytes, resize,
+scrollback, reconnect and state. A human clicking through the served page
+remains a manual confirmation, not an automated browser gate (no browser
+harness runs in this checkout — same caveat as F5).
+
 **Goal:** establish one dependable command surface before frontend expansion.
 
 - One shell PTY and WebSocket; no manual runtime selector.
