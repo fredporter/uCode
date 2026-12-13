@@ -289,14 +289,57 @@ uCode1 includes a BBC BASIC interpreter compatible with the BBC Micro
 
 ### AMOS Sprite & BOB Extensions
 
-uCode1 includes an AMOS-to-BBCSDL compatibility shim (`core_py/bbc/amos_shim.bbc`) that provides Amiga-style sprite, BOB (Blitter Object), collision, and multimedia commands for retro game development.
+uCode1 ships an AMOS-to-BBBCSDL compatibility shim (`runtimes/basic/core_py/bbc/amos_shim.bbc`) as an **optional library on top of native BBCSDL** — Sprint 6a single-sourced it there and deleted the former duplicate under `runtimes/amos/shim/`. **Honesty caveat:** the shim's `gfxlib`/`imglib`/`audiolib` procedure calls are unverified until a pinned Depot library bundle lands (packaging decision D2); treat the AMOS surface as an unproven scaffold, not a working claim. The GridCore BOB engine is the sprite/BOB authority (versioned banks, z-order, background-save, fixed-step clock).
 
-**Usage:** `INSTALL "core_py/bbc/amos_shim.bbc"`
+**Usage:** `INSTALL "runtimes/basic/core_py/bbc/amos_shim.bbc"` — BBC BASIC has no `SPRITE`/`BOB` *statements*; these are `PROC_*` calls:
 
 #### Sprite Commands
 
 | Command | Syntax | Description |
 |---------|--------|-------------|
+| `PROC_sprite` | `PROC_sprite(id%, x%, y%, bank%)` | Place a hardware sprite (AMOS-style) |
+| `PROC_move` | `PROC_move(id%, x%, y%, steps%)` | Animate sprite movement over N steps |
+| `PROC_autopath` | `PROC_autopath(id%, x%, y%)` | Linear path to (x, y) |
+
+#### BOB Commands (Blitter Objects)
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `PROC_bob` | `PROC_bob(id%, x%, y%, frame%)` | Place a BOB showing frame% (dot lattice) |
+| `PROC_bob_off` | `PROC_bob_off(id%)` | Hide a BOB |
+| `PROC_bob_update` | `PROC_bob_update` | Update all BOB animations |
+
+#### Collision Detection
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `FN_coll` | `FN_coll(id1, id2)` | Returns TRUE if two sprites collide |
+| `FN_zone` | `FN_zone(id, x1, y1, x2, y2)` | Returns TRUE if sprite is within zone |
+
+#### Sound & Screen
+
+Sprint 6a renamed the sound wrappers `PROC_sound_amos` / `PROC_music_amos` so they cannot shadow BBC BASIC's native `SOUND` statement:
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `PROC_sound_amos` | `PROC_sound_amos(ch%, vol%, pitch%, dur%)` | Play a sound effect (audiolib, unverified) |
+| `PROC_music_amos` | `PROC_music_amos(filename$)` | Play background music (audiolib, unverified) |
+| `PROC_music_off` | `PROC_music_off` | Stop background music |
+| `PROC_screen` | `PROC_screen(mode%)` | Set screen mode (0=320x256 8-bit, 1=640x512 2-colour, 2=640x512 4-colour, 3=640x512 16-colour, 13=320x256 32-bit) |
+| `PROC_wait` | `PROC_wait(frames%)` | Wait for N frames (50Hz = 20ms per frame) |
+
+#### Example
+
+```basic
+10 INSTALL "runtimes/basic/core_py/bbc/amos_shim.bbc"
+20 MODE 1
+30 PROC_sprite(1, 100, 50, 1)
+40 PROC_move(1, 300, 200, 10)
+50 IF FN_coll(1, 2) THEN PRINT "Hit!"
+60 PROC_sound_amos(1, 100, 200, 50)
+```
+
+---------|--------|-------------|
 | `SPRITE` | `SPRITE id, x, y, bank` | Create or move a hardware sprite (16px, AMOS-style) |
 | `MOVE` | `MOVE id, x, y, steps` | Animate sprite movement over N steps |
 | `AUTOPATH` | `AUTOPATH id, x, y` | Set automatic pathfinding for sprite |

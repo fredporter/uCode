@@ -27,3 +27,15 @@ Supported / unsupported boundary:
   the exact default library set (`gfxlib`/`imglib`/`mode7lib`/…), and
   frame/grid/audio capture, native pointer/touch/controller/resize for SDL
   (capabilities stay `false`; deferred with the frame bridge).
+
+## Sprint 6a sprite/BOB contract (2026-12-13)
+
+The enhanced 2D contract half (Sprint 6a) is implemented in GridCore
+(`coordinates/bob.ts`) with Python parity (`ucode_runtime/bob_blitter.py`):
+versioned sprite banks, `zIndex` blit order, per-instance background
+save/restore, AABB collision, clipping, and the CPU/simulation/presentation
+timing split (`fixedStepMs` accumulator; CPU time stays engine-owned). The
+AMOS shim is single-sourced at `runtimes/basic/core_py/bbc/amos_shim.bbc`
+with an honest unverified caveat. Native SDL proof (frame bridge, GIF/hardware
+sprites, native pointer/touch/controller/resize) is Sprint 6b, gated on D2;
+see `docs/BBCSDL_SESSION_PROTOCOL.md` § "Sprint 6a input/timing mapping".

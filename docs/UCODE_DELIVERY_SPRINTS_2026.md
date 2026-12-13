@@ -315,6 +315,43 @@ outside this checkpoint; platform-fallback labelling stays the interim state.
 - Separate CPU, simulation, and presentation timing.
 - Keyboard, touch, and controller mappings.
 
+**Implementation checkpoint (2026-12-13, Sprint 6a contract pass):** the
+engine contract half is complete; the native-engine half (6b) is deferred
+until Depot D2 provides pinned SDL + `basrun` + library bundles.
+
+- **6a-1 Engine (`coordinates/bob.ts`, Python mirror):** versioned sprite
+  banks (`SPRITE_BANK_VERSION=1`, `createSpriteBank`/`defineBank`), per-instance
+  `zIndex` blit order `(zIndex, insertion)`, per-instance background
+  save/restore on pixel + grid blits (documented overlap artifact), AABB-only
+  collision, negative-origin clipping, and a timing split — CPU time is
+  engine-owned and never read here; simulation is `step`-driven; `deltaMs`
+  paces presentation, with an opt-in `fixedStepMs` accumulator. Legacy
+  per-step velocity remains the default.
+- **6a-2 Convergence:** Python `bob()` now raises on undefined BOBs (matching
+  TS; the `bob_parade` parser fixture defines its BOBs first). The viewport
+  renderer's `DOT_PX` re-exports GridCore's single authority and
+  `SpriteAnimator` gained a presentation `update(deltaMs)` clock.
+- **6a-3 Interchange:** `uvox/2` gains additive optional `bobs[].bankId` and
+  `bobPlacements[].zIndex` (specVersion stays 1; absent fields unchanged).
+  The `uCode2` JSON schema drift (sprite `width`/`height`, missing
+  `bobPlacements`) is fixed.
+- **6a-4 Shim single-source:** canonical `runtimes/basic/core_py/bbc/amos_shim.bbc`
+  (duplicate deleted); header states true `PROC_*` syntax, frame-indexed
+  BOB signature, and the `gfxlib`/`imglib` unverified caveat; sound wrappers
+  renamed `PROC_sound_amos`/`PROC_music_amos` to avoid shadowing native
+  `SOUND`. Both user-guide copies synced.
+- **6a-5 Native-first source example:** `runtimes/basic/tests/fixtures/sprite-smoke.bbc`
+  (pure BASIC, no `gfxlib` dependency) with a skip-gated test — skipped,
+  never passed, until D2. `bob_parade`'s `verified` status is caveated as
+  parser-verified (its `BOB` lines are not native BBC BASIC statements).
+- **Board order:** 6a precedes 6b; `[c2e2d]`-6b and Sprint 8 wait on
+  `[e35fe]`/`[381b5]` + D2. Cite sprint cards by ID, not colliding titles.
+
+**Not proven by Sprint 6a:** real SDL frame capture or native
+pointer/touch/controller/resize, GIF BOBs or hardware sprites, pixel-perfect
+mask collision, CPU-speed control, or any AMOS surface running. Those are
+6b, gated on the Depot SDL artifacts.
+
 ## Sprint 7 — Software Library and first capsule
 
 **Goal:** Let a non-developer discover, verify, configure, and launch a title.

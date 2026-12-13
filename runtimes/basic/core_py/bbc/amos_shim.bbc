@@ -1,17 +1,27 @@
 REM ============================================================
-REM amos_shim.bbc — AMOS to BBCSDL Command Mapping
+REM amos_shim.bbc — AMOS to BBCSDL Command Mapping (Sprint 6a)
 REM ============================================================
+REM Canonical home: runtimes/basic/core_py/bbc/amos_shim.bbc.
+REM (The former duplicate in runtimes/amos/shim/ was deleted in
+REM Sprint 6a S6-6; this copy is the single source.)
 REM
 REM Maps AMOS-style sprite, BOB, collision, and sound commands
 REM to BBCSDL's built-in libraries (gfxlib, imglib, audiolib).
 REM
-REM Usage:
+REM HONESTY CAVEAT: the PROC_gfx_* / PROC_imglib_* / PROC_audiolib_*
+REM routines below call library procedures that are NOT defined in
+REM this repository and have never run against a pinned Depot
+REM library bundle (packaging decision D2). Until that bundle is
+REM verified, treat this shim as an unproven scaffold: do not claim
+REM the AMOS surface works. Native BBCSDL first, shim second.
+REM
+REM BBC BASIC has no SPRITE/BOB *statements* — these are PROC calls:
 REM   INSTALL "amos_shim.bbc"
-REM   SPRITE 1, 100, 50, 1
-REM   BOB 1, 200, 100, "animation.gif"
-REM   MOVE 1, 300, 200, 10
-REM   IF =COLL(1, 2) THEN PRINT "Hit!"
-REM   SOUND 1, 100, 200, 50
+REM   PROC_sprite(1, 100, 50, 1)
+REM   PROC_bob(1, 200, 100, 0)        REM frame index, not a GIF path
+REM   PROC_move(1, 300, 200, 10)
+REM   IF FN_coll(1, 2) THEN PRINT "Hit!"
+REM   PROC_sound_amos(1, 100, 200, 50)
 REM
 REM ============================================================
 
@@ -82,17 +92,18 @@ DEF PROC_autopath(id%, x%, y%)
 ENDPROC
 
 REM ============================================================
-REM BOB Commands (Blitter Objects — GIF animations)
+REM BOB Commands (Blitter Objects — frame-indexed animations)
 REM ============================================================
+REM Sprint 6a: the BOB signature matches the GridCore/Python BOB
+REM contract — (id, x_dots, y_dots, frame%). GIF loading is the
+REM separate, still-ungated PROC_imglib_load_animation path above
+REM (unverified until the Depot bundle, D2).
 
-REM BOB id, x, y, gif_file$
-REM Creates a BOB from an animated GIF
-DEF PROC_bob(id%, x%, y%, gif_file$)
-  REM Load animated GIF
-  PROC_imglib_load_animation(id%, gif_file$)
-  
-  REM Display at position
-  PROC_imglib_display(id%, x%, y%)
+REM PROC_bob id, x_dots, y_dots, frame%
+REM Places a BOB at a dot-lattice position showing frame%.
+DEF PROC_bob(id%, x%, y%, frame%)
+  REM Frame-indexed display via the image library (unverified, D2)
+  PROC_imglib_display_frame(id%, x%, y%, frame%)
 ENDPROC
 
 REM BOB_OFF id
@@ -127,16 +138,19 @@ DEF FN_zone(id%, x1%, y1%, x2%, y2%)
 REM ============================================================
 REM Sound Commands
 REM ============================================================
+REM Sprint 6a: renamed PROC_sound -> PROC_sound_amos and PROC_music ->
+REM PROC_music_amos so they cannot silently shadow BBC BASIC's native
+REM SOUND statement or audiolib's own PROC_music when INSTALLed.
 
-REM SOUND channel, volume, pitch, duration
-REM Plays a sound effect
-DEF PROC_sound(ch%, vol%, pitch%, dur%)
+REM PROC_sound_amos channel, volume, pitch, duration
+REM Plays a sound effect via audiolib (unverified, D2)
+DEF PROC_sound_amos(ch%, vol%, pitch%, dur%)
   PROC_audiolib_play(ch%, vol%, pitch%, dur%)
 ENDPROC
 
-REM MUSIC filename$
-REM Plays background music
-DEF PROC_music(filename$)
+REM PROC_music_amos filename$
+REM Plays background music via audiolib (unverified, D2)
+DEF PROC_music_amos(filename$)
   PROC_audiolib_play_file(filename$)
 ENDPROC
 
@@ -185,7 +199,8 @@ REM Returns random number (BBCSDL already has RND, but AMOS uses RND(range))
 DEF FN_rnd(range%)
   = RND(range%)
 
-PRINT "AMOS Shim initialised. Commands available:"
-PRINT "  SPRITE, MOVE, AUTOPATH, BOB, BOB_OFF, BOB_UPDATE"
-PRINT "  =COLL, =ZONE, SOUND, MUSIC, MUSIC_OFF"
-PRINT "  SCREEN, WAIT, CLS, =RND"
+PRINT "AMOS Shim initialised (unverified scaffold, Sprint 6a). PROCs available:"
+PRINT "  PROC_sprite, PROC_move, PROC_autopath, PROC_bob, PROC_bob_off, PROC_bob_update"
+PRINT "  FN_coll, FN_zone, PROC_sound_amos, PROC_music_amos, PROC_music_off"
+PRINT "  PROC_screen, PROC_wait, PROC_cls, FN_rnd"
+PRINT "  NOTE: gfxlib/imglib/audiolib procs unverified until Depot bundle (D2)"

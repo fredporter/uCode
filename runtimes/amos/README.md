@@ -1,32 +1,27 @@
-# uCode2 — ProseUI
+# runtimes/amos — uCode 1 AMOS-compatibility lane
 
-**Beautiful GFM markdown learning environment.**
+**Sprint 6a:** this directory is the AMOS-compatibility lane for the uCode 1
+enhanced 2D runtime. It holds no runtime code of its own: the single-source
+AMOS shim is `runtimes/basic/core_py/bbc/amos_shim.bbc` (the former duplicate
+in `shim/` was deleted in Sprint 6a S6-6 — one source, per `AGENTS.md`).
+The GridCore BOB engine (`packages/gridcore/src/coordinates/bob.ts`, mirrored
+by `ucode_runtime/bob_blitter.py`) is the sprite/BOB authority; the shim is an
+optional, still-unverified library on top of native BBCSDL (its
+`gfxlib`/`imglib`/`audiolib` calls await a pinned Depot bundle, D2).
 
-uCode2 is a thin shim that provides the **ProseUI** surface — a full-featured markdown editor, document viewer, and learning environment. The canonical source lives in [uConnect](https://github.com/uDosGo/uConnect).
+## What This Directory Provides
 
-## What This Repo Provides
-
-- `bin/ucode2-binder` — CLI entry point that launches ProseUI
-- *(AMOS shim moved to uCode1 `core_py/bbc/amos_shim.bbc`)*
+- The AMOS-compatibility lane for uCode 1 (this README; see the shim header
+  in `runtimes/basic/core_py/bbc/amos_shim.bbc` for the honest caveat).
+- Legacy `ucode2` packaging remnants (`bin/`, `pyproject.toml`) predating
+  Sprint 6a; they are not the uCode 2 ProseUI surface (that lives in the
+  `uCode2/` workspace and uConnect).
 
 ## Architecture
 
-uCode2 is intentionally thin — it's a **pointer repo** that delegates to uConnect's ProseUI surface:
-
-```
-uCode2 (this repo)
-  └── thin shim → uConnect/ui/src/surfaces/proseui/
-```
-
-## Quick Start
-
-```bash
-# Install
-pip install ucode2
-
-# Launch ProseUI
-ucode2
-```
+uCode 1 BBC BASIC (native BBCSDL first)
+  + optional amos_shim.bbc (PROC library, core_py/bbc)
+  + GridCore BOB authority (banks / z-order / background-save / clock)
 
 ## License
 
@@ -34,11 +29,8 @@ MIT — see [LICENSE](LICENSE).
 
 ## Part of uDos Ecosystem
 
-uCode2 is part of the [uDosGo](https://github.com/uDosGo) open-source ecosystem:
-
-- **uCode1** — Grid/Cell foundation, BBC BASIC, Teletext
-- **uCode2** — ProseUI markdown learning (you are here)
-- **uServer** — Always-on local hosting (intranet)
+- **uCode1** — Grid/Cell foundation, BBC BASIC, Teletext, sprites/BOBs
+- **uCode2** — ProseUI markdown learning (separate workspace)
 - **uConnect** — UI Hub, Snackbar, surfaces, USX design system
 
 All uCode1 + uCode2 remain **open source forever** — no cloud, no payment, no tracking.

@@ -172,6 +172,28 @@ stdout is optional diagnostic output, not the canonical 40x25 display. A frame
 or VDU-state adapter is required before visual runtime compatibility is marked
 complete.
 
+### Sprint 6a input/timing mapping (no adapter code)
+
+SDL `capabilities` stay honest: `frame`, `pointer`, `touch`, `controller`
+and `resize` are `false`, and there are no `sprites`/`bob` capability keys
+until the frame bridge exists (Sprint 6b, after Depot D2). Non-keyboard
+SDL `input()` and `resize()` still raise. The intended mappings, recorded
+so 6b has a contract to implement (no adapter is claimed here):
+
+| Channel | Mapping |
+|---|---|
+| `keyboard` | BASIC input text (existing SDL stdin path) |
+| `pointer` / `touch` | dot coordinates via GridCore `actionFromPoint` (`interaction/bindings.ts`), including touch coarse-expansion |
+| `controller` | synthetic bindings via `actionFromControllerButton` → `GridAction` (no live Gamepad polling) |
+| `capsule` sessions | key-equivalent mapping (`session_runtime.py` `CapsuleConsoleSession.input`) until a title provides a native connector |
+
+Timing split (Sprint 6a, `coordinates/bob.ts`): CPU time is
+engine/capsule-owned and never read by the BOB engine; simulation advances
+by `step` calls (velocity is dots per step; opt-in `fixedStepMs`
+accumulator); presentation pacing (`deltaMs`) only advances animation.
+The AMOS shim (`runtimes/basic/core_py/bbc/amos_shim.bbc`) is the single
+source; its `gfxlib`/`imglib` calls remain unverified until D2.
+
 ### Sprint 1 checkpoint (2026-12-11, bounded pass S3)
 
 The real-engine acceptance fixture is
