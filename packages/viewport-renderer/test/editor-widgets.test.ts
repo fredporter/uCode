@@ -286,6 +286,20 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('renders a non-24x24 pixel store at its own dimensions (Sprint 4 residual)', () => {
+    // A 4x2 store must preview as 4x2, not the default 24x24: PixelWidget
+    // previously converted the buffer without passing editor dimensions.
+    const store = new SurfaceStore({ pixelWidth: 4, pixelHeight: 2 })
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const layout = widget.getViewport().getLayout()!
+    expect(layout.width / layout.height).toBeCloseTo(4 / 2)
+    // The far corner cell is reachable and paints into the 4-wide buffer.
+    const canvas = asFake(widget.getElement()).findAll(el => el.tagName === 'canvas')[0]
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 3, 1))
+    expect(store.pixelEditor.buffer[1 * 4 + 3]).not.toBe(0)
+    widget.destroy()
+  })
+
   it('flood-fills a region with the Grid Fill tool', () => {
     const store = new SurfaceStore({ cols: 4, rows: 2 })
     store.gridEditor.placeCharacter(1, 0, 'X')

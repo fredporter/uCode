@@ -361,7 +361,7 @@ export class PixelWidget {
     if (document.activeElement !== this.durationInput) {
       this.durationInput.value = String(frame.durationMs)
     }
-    const buffer = pixelBufferToGridBuffer(editor.buffer)
+    const buffer = pixelBufferToGridBuffer(editor.buffer, editor.width, editor.height)
     if (this.onionSkin) {
       const previous = store.pixelAnimation.previous()
       if (previous) {
