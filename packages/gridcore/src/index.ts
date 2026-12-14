@@ -24,4 +24,5 @@ export * from "./terminal";
 export * from "./types";
 export * from "./viewport/calculator";
 export * from "./world";
+export * from "./release-freeze";
 export * from "./uvox";
