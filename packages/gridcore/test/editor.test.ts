@@ -187,4 +187,100 @@ describe('GridEditor', () => {
     expect(e.buffer[0][0].char).toBe(' ')
     expect(e.buffer[0][1].char).toBe(' ')
   })
+
+  it('moves a selection as one undo step, transparent cells included (Pixel parity)', () => {
+    const buf = createBuffer(6, 4)
+    buf[0][0] = createBufferCell('A', 2, 1)
+    buf[0][1] = createBufferCell('B', 3, 0)
+    // A transparent cell (space, bg 0) inside the selection: paste/stamp
+    // would skip it (overlayBuffer rule); a move must carry it exactly.
+    buf[1][0] = createBufferCell(' ', 7, 0)
+    buf[1][1] = createBufferCell('C', 4, 2)
+    // Destination cell under the transparent slot must be erased by the move.
+    buf[2][3] = createBufferCell('Z', 5, 6)
+    const e = new GridEditor(buf)
+    e.select(0, 0, 2, 2)
+    e.moveSelection(3, 2)
+    expect(e.getSelection()).toEqual({ x: 3, y: 2, w: 2, h: 2 })
+    expect(e.buffer[0][0].char).toBe(' ')
+    expect(e.buffer[0][1].char).toBe(' ')
+    expect(e.buffer[1][0].char).toBe(' ')
+    expect(e.buffer[1][1].char).toBe(' ')
+    expect(e.buffer[2][3]).toMatchObject({ char: 'A', fg: 2, bg: 1 })
+    expect(e.buffer[2][4]).toMatchObject({ char: 'B', fg: 3, bg: 0 })
+    expect(e.buffer[3][3]).toMatchObject({ char: ' ', fg: 7, bg: 0 })
+    expect(e.buffer[3][4]).toMatchObject({ char: 'C', fg: 4, bg: 2 })
+    expect(e.hasClipboard).toBe(false)
+    expect(e.dirty).toBe(true)
+    // One undo restores the source and the destination exactly.
+    e.undo()
+    expect(e.buffer[0][0].char).toBe('A')
+    expect(e.buffer[3][4].char).toBe(' ')
+    expect(e.buffer[2][3]).toMatchObject({ char: 'Z', fg: 5, bg: 6 })
+    expect(e.dirty).toBe(false)
+    // Redo replays the move (selection follows the buffer again).
+    e.redo()
+    expect(e.buffer[2][3].char).toBe('A')
+    // Selection is not part of the snapshot: undoing a move does not drag
+    // it back (same as PixelEditor); it stays at the moved rect.
+    expect(e.getSelection()).toEqual({ x: 3, y: 2, w: 2, h: 2 })
+  })
+
+  it('moves are no-ops (no undo step) with no selection, zero delta, or clamped-to-origin target', () => {
+    const e = new GridEditor(createBuffer(5, 3))
+    e.placeCharacter(0, 0, 'A')
+    e.moveSelection(1, 1)
+    e.undo()
+    expect(e.buffer[0][0].char).toBe(' ')
+    expect(e.canUndo).toBe(false)
+
+    e.placeCharacter(0, 0, 'A')
+    e.markSaved()
+    e.select(0, 0, 2, 1)
+    e.moveSelection(0, 0)
+    expect(e.dirty).toBe(false)
+    // Clamped back to the origin: still no new history, so undo reaches
+    // straight past the saved placement to the blank document.
+    e.moveSelection(-5, -5)
+    expect(e.dirty).toBe(false)
+    e.undo()
+    expect(e.buffer[0][0].char).toBe(' ')
+    expect(e.canUndo).toBe(false)
+  })
+
+  it('clamps a move so the selection rect stays fully in bounds (Pixel parity)', () => {
+    const buf = createBuffer(5, 3)
+    buf[0][0] = createBufferCell('A')
+    buf[0][1] = createBufferCell('B')
+    const e = new GridEditor(buf)
+    e.select(0, 0, 2, 1)
+    e.moveSelection(99, 99)
+    expect(e.getSelection()).toEqual({ x: 3, y: 2, w: 2, h: 1 })
+    expect(e.buffer[2][3].char).toBe('A')
+    expect(e.buffer[2][4].char).toBe('B')
+    e.moveSelection(-99, -99)
+    expect(e.getSelection()).toEqual({ x: 0, y: 0, w: 2, h: 1 })
+    expect(e.buffer[0][0].char).toBe('A')
+  })
+
+  it('clears the selection region with the default blank cell (Delete-with-Select model)', () => {
+    const buf = createBuffer(5, 3)
+    buf[1][1] = createBufferCell('A', 2, 1)
+    buf[1][2] = createBufferCell('B', 3, 4, true)
+    const e = new GridEditor(buf)
+    expect(e.clearSelectionRegion()).toBe(false)
+    expect(e.canUndo).toBe(false)
+    e.select(1, 1, 2, 1)
+    expect(e.clearSelectionRegion()).toBe(true)
+    expect(e.buffer[1][1]).toEqual(createBufferCell())
+    expect(e.buffer[1][2]).toEqual(createBufferCell())
+    expect(e.dirty).toBe(true)
+    e.undo()
+    expect(e.buffer[1][1]).toMatchObject({ char: 'A', fg: 2, bg: 1 })
+    e.redo()
+    expect(e.buffer[1][2].char).toBe(' ')
+    // An explicit patch still applies (LayerComposer.fillLayerRegion parity).
+    e.clearSelectionRegion({ char: '.', fg: 6 })
+    expect(e.buffer[1][1]).toMatchObject({ char: '.', fg: 6 })
+  })
 })

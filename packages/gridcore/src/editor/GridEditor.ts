@@ -312,6 +312,50 @@ export class GridEditor {
     this.stamp(this.clipboard, x, y)
   }
 
+  /**
+   * Fill the current selection with a patch (one undo step; e.g. Delete with
+   * Select armed), mirroring LayerComposer.clearLayerSelectionRegion's
+   * createBufferCell() default. No selection is a no-op (no history).
+   */
+  clearSelectionRegion(patch: Partial<BufferCell> = createBufferCell()): boolean {
+    if (!this.selection) return false
+    const { x, y, w, h } = this.selection
+    this.fillRegion(x, y, w, h, patch)
+    return true
+  }
+
+  /**
+   * Move the selection by (dx, dy), clamped so the rect stays fully in
+   * bounds (PixelEditor.moveSelection parity): crop the selection, clear
+   * the source rect, write every cropped cell at the target — including
+   * transparent (' ', bg 0) cells, which overlayBuffer/paste would skip —
+   * then follow with the selection. One commit/undo step; no selection,
+   * a zero delta, or a target clamped back to the origin is a no-op
+   * (no history, no dirty). The internal clipboard is left untouched,
+   * unlike cut().
+   */
+  moveSelection(dx: number, dy: number): void {
+    if (!this.selection || (dx === 0 && dy === 0)) return
+    const { x, y, w, h } = this.selection
+    const targetX = Math.max(0, Math.min(this.cols - w, x + dx))
+    const targetY = Math.max(0, Math.min(this.rows - h, y + dy))
+    if (targetX === x && targetY === y) return
+    const region = cropBuffer(this.state, x, y, w, h)
+    this.commit()
+    for (let row = 0; row < h; row++) {
+      for (let col = 0; col < w; col++) {
+        this.state[y + row][x + col] = createBufferCell()
+      }
+    }
+    for (let row = 0; row < h; row++) {
+      for (let col = 0; col < w; col++) {
+        this.state[targetY + row][targetX + col] = { ...region[row][col] }
+      }
+    }
+    this.selection = { x: targetX, y: targetY, w, h }
+    this.notify()
+  }
+
   // ── history ────────────────────────────────────────────────────
 
   undo(): void {
