@@ -385,6 +385,58 @@
       ]
     },
     {
+      "id": "tile-fixture",
+      "title": "Tile Fixture",
+      "summary": "The Sprint 8 enhanced legacy vertical slice: a lawful CC0 tile level running behind the pinned tile-emulator capsule adapter, with fingerprinted media/LENS and original/corrected/enhanced SKINs.",
+      "year": 2026,
+      "platform": "uCode pinned tile emulator",
+      "status": "enhanced",
+      "edition": "1.0.0",
+      "missingCapabilities": [],
+      "nextOwner": "Fred Porter / uCode maintainer",
+      "treatment": "enhanced",
+      "runtime": "pinned-tile-emulator",
+      "capsule": "programs/tile-fixture/capsule.yaml",
+      "entry": "programs/tile-fixture/src/level1.tiles",
+      "evidence": "programs/tile-fixture/evidence/compatibility.json",
+      "learning": [],
+      "mediaPolicy": "catalogue-owned",
+      "media": {
+        "edition": "Tile Fixture 1.0.0 (uCode-authored CC0 level1.tiles, 10x6)",
+        "acceptedExtensions": [
+          ".tiles"
+        ],
+        "checksums": [
+          "0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce"
+        ],
+        "licenceNotice": "The fixture media is uCode-authored under CC0-1.0 and redistributable by the catalogue. Commercial legacy media remains user-supplied and is never bundled."
+      },
+      "lens": {
+        "coverage": "world-extracted",
+        "connector": "programs/tile-fixture/lens/tile_fixture.lens.yaml"
+      },
+      "skins": [
+        {
+          "id": "original",
+          "path": "programs/tile-fixture/skin/original.skin.yaml"
+        },
+        {
+          "id": "corrected",
+          "path": "programs/tile-fixture/skin/corrected.skin.yaml"
+        },
+        {
+          "id": "enhanced",
+          "path": "programs/tile-fixture/skin/enhanced.skin.yaml"
+        }
+      ],
+      "controls": [
+        "keyboard",
+        "pointer",
+        "touch-equivalent",
+        "gamepad"
+      ]
+    },
+    {
       "id": "amiga",
       "title": "Amiga (spike)",
       "summary": "Sprint 9 Amiga emulator/core research spike; no core is pinned and no media is distributed. Kickstart and disk media are user-supplied only.",
