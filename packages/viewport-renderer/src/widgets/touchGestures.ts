@@ -124,3 +124,30 @@ export function attachTouchGestures(
     },
   }
 }
+
+/**
+ * Shared accessible sizing for toolbar controls (Sprint F5 CP4).
+ *
+ * Every widget toolbar sizes its buttons through this one helper so the
+ * coarse-pointer minimum (44px, `MIN_COARSE_TARGET_PX`) and the
+ * keyboard-visible focus outline (`FOCUS_VISIBLE_STYLE`) are applied
+ * identically. Callers pass the coarse state their viewport resolved;
+ * fine-pointer layout is left untouched.
+ */
+export function sizeControlsForPointer(
+  controls: readonly HTMLElement[] | null | undefined,
+  coarsePointer: boolean,
+): void {
+  if (!controls || !Array.isArray(controls)) return
+  for (const control of controls) {
+    const style = control.style as unknown as Record<string, string>
+    if (coarsePointer) {
+      style.minWidth = '44px'
+      style.minHeight = '44px'
+    }
+    style.outlineStyle = 'solid'
+    style.outlineWidth = '2px'
+    style.outlineColor = 'CanvasText'
+    style.outlineOffset = '2px'
+  }
+}

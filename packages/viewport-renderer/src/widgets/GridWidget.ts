@@ -1,6 +1,6 @@
 import { actionFromKey, bufferToGrid, cursorAccessibleText, firstGrapheme, liveStatusAttributes, segmentGraphemes, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
-import { attachTouchGestures, type TouchGestureBinding } from './touchGestures'
+import { attachTouchGestures, sizeControlsForPointer, type TouchGestureBinding } from './touchGestures'
 
 export interface GridWidgetOptions {
   store: SurfaceStore
@@ -11,6 +11,8 @@ export interface GridWidgetOptions {
   fg?: number
   bg?: number
   motionPreference?: 'auto' | 'reduced' | 'no-preference'
+  pointerPreference?: 'auto' | 'coarse' | 'fine'
+  forcedColors?: 'auto' | 'active' | 'none'
 }
 
 /**
@@ -106,6 +108,7 @@ export class GridWidget {
     for (let colour = 0; colour < 8; colour++) {
       const swatch = document.createElement('button')
       swatch.textContent = String(colour)
+      swatch.setAttribute('aria-label', `Colour ${colour}`)
       swatch.addEventListener('click', () => {
         this.fg = colour
         this.tool = 'place'
@@ -158,7 +161,13 @@ export class GridWidget {
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
       motionPreference: options.motionPreference,
+      pointerPreference: options.pointerPreference,
+      forcedColors: options.forcedColors,
     })
+    sizeControlsForPointer(
+      (typeof this.root.querySelectorAll === 'function' ? Array.from(this.root.querySelectorAll('button, input, select')) : []),
+      this.viewport.isCoarsePointer(),
+    )
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
     canvas.tabIndex = 0

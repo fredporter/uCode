@@ -3,6 +3,10 @@ import {
   calculateViewportLayout,
   charToPattern,
   clampViewportZoom,
+  focusOutlineColor,
+  forcedColourColors,
+  mediaPrefersCoarsePointer,
+  mediaPrefersForcedColors,
   mediaPrefersReducedMotion,
   resolveMotionPolicy,
   getViewportCells,
@@ -189,6 +193,28 @@ export class CanvasViewport extends ViewportWidget {
     return this.motionPolicy().reducedMotion
   }
 
+  /** Resolved coarse-pointer state for this viewport (F5 CP4). */
+  isCoarsePointer(): boolean {
+    const pref = this.options.pointerPreference ?? 'auto'
+    if (pref === 'coarse') return true
+    if (pref === 'fine') return false
+    const media = typeof globalThis !== 'undefined'
+      ? (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia?.('(pointer: coarse)')
+      : undefined
+    return mediaPrefersCoarsePointer(() => media ?? null)
+  }
+
+  /** Resolved forced-colour scheme for this viewport (F5 CP4). */
+  forcedColourScheme(): 'none' | 'active' {
+    const pref = this.options.forcedColors ?? 'auto'
+    if (pref === 'active') return 'active'
+    if (pref === 'none') return 'none'
+    const media = typeof globalThis !== 'undefined'
+      ? (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia?.('(forced-colors: active)')
+      : undefined
+    return mediaPrefersForcedColors(() => media ?? null) ? 'active' : 'none'
+  }
+
   private ensureBlink(grid: Grid): void {
     if (!this.motionPolicy().allowBlinkTimer) {
       if (this.blinkTimer) { clearInterval(this.blinkTimer); this.blinkTimer = null }
@@ -247,7 +273,8 @@ export class CanvasViewport extends ViewportWidget {
       const char = cell.char ?? ' '
       const baseFg = palette[Math.max(0, Math.min(cell.fg ?? 7, palette.length - 1))]
       const baseBg = palette[Math.max(0, Math.min(cell.bg ?? 0, palette.length - 1))]
-      const { fg, bg } = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
+      const resolved = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
+      const { fg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
 
       const x = cell.x * 24
       const y = cell.y * 24
@@ -281,11 +308,12 @@ export class CanvasViewport extends ViewportWidget {
 
     // Focus/pressed outlines (F2 S3): lattice dots -> cell px, stroked in
     // content space so pan/zoom keep the outline glued to its region.
-    const strokeOverlay = (rect: ViewportOverlayRect, lineScale: number): void => {
+    const scheme = this.forcedColourScheme()
+    const strokeOverlay = (rect: ViewportOverlayRect, pressed: boolean, lineScale: number): void => {
       this.context.save()
       this.context.translate(metrics.offsetX, metrics.offsetY)
       this.context.scale(metrics.scale, metrics.scale)
-      this.context.strokeStyle = rect.color ?? 'rgba(255,255,255,0.95)'
+      this.context.strokeStyle = rect.color ?? focusOutlineColor(scheme, pressed)
       this.context.lineWidth = lineScale
       this.context.strokeRect(
         (rect.x / 3) * CANVAS_CELL_PX,
@@ -295,13 +323,8 @@ export class CanvasViewport extends ViewportWidget {
       )
       this.context.restore()
     }
-    if (this.focusRect) strokeOverlay(this.focusRect, 2)
-    if (this.pressedRect) {
-      const pressed = this.pressedRect.color
-        ? this.pressedRect
-        : { ...this.pressedRect, color: 'rgba(255,255,0,0.95)' }
-      strokeOverlay(pressed, 3)
-    }
+    if (this.focusRect) strokeOverlay(this.focusRect, false, 2)
+    if (this.pressedRect) strokeOverlay(this.pressedRect, true, 3)
 
     if (this.options.showGridlines) {
       // Rendering-only overlay: strokes cell borders without touching the buffer.

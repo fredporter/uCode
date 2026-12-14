@@ -8,7 +8,7 @@ import {
   type SurfaceStore,
 } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
-import { attachTouchGestures, type TouchGestureBinding } from './touchGestures'
+import { attachTouchGestures, sizeControlsForPointer, type TouchGestureBinding } from './touchGestures'
 
 export interface LayerWidgetOptions {
   store: SurfaceStore
@@ -18,6 +18,8 @@ export interface LayerWidgetOptions {
   fg?: number
   bg?: number
   motionPreference?: 'auto' | 'reduced' | 'no-preference'
+  pointerPreference?: 'auto' | 'coarse' | 'fine'
+  forcedColors?: 'auto' | 'active' | 'none'
 }
 
 const BLEND_MODES: BlendMode[] = ['normal', 'multiply', 'screen', 'overlay']
@@ -169,6 +171,7 @@ export class LayerWidget {
     for (let colour = 0; colour < 8; colour++) {
       const swatch = document.createElement('button')
       swatch.textContent = String(colour)
+      swatch.setAttribute('aria-label', `Colour ${colour}`)
       swatch.addEventListener('click', () => {
         this.fg = colour
         this.tool = 'paint'
@@ -193,7 +196,13 @@ export class LayerWidget {
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
       motionPreference: options.motionPreference,
+      pointerPreference: options.pointerPreference,
+      forcedColors: options.forcedColors,
     })
+    sizeControlsForPointer(
+      (typeof this.root.querySelectorAll === 'function' ? Array.from(this.root.querySelectorAll('button, input, select')) : []),
+      this.viewport.isCoarsePointer(),
+    )
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
     canvas.tabIndex = 0
@@ -368,14 +377,20 @@ export class LayerWidget {
     row.style.alignItems = 'center'
     const select = document.createElement('button')
     select.textContent = `${layer.name}${store.getSelectedLayerId() === layer.id ? ' ●' : ' ○'}`
+    select.setAttribute('aria-label', `Select layer ${layer.name}`)
+    select.setAttribute('aria-pressed', store.getSelectedLayerId() === layer.id ? 'true' : 'false')
     select.addEventListener('click', () => store.setSelectedLayerId(layer.id))
     row.appendChild(select)
     const visibility = document.createElement('button')
     visibility.textContent = layer.visible ? '👁' : '—'
+    visibility.setAttribute('aria-label', `${layer.visible ? 'Hide' : 'Show'} layer ${layer.name}`)
+    visibility.setAttribute('aria-pressed', layer.visible ? 'true' : 'false')
     visibility.addEventListener('click', () => store.layerComposer.setLayerVisibility(layer.id, !layer.visible))
     row.appendChild(visibility)
     const lock = document.createElement('button')
     lock.textContent = layer.locked ? '🔒' : '🔓'
+    lock.setAttribute('aria-label', `${layer.locked ? 'Unlock' : 'Lock'} layer ${layer.name}`)
+    lock.setAttribute('aria-pressed', layer.locked ? 'true' : 'false')
     lock.addEventListener('click', () => {
       if (layer.locked) store.layerComposer.unlockLayer(layer.id)
       else store.layerComposer.lockLayer(layer.id)

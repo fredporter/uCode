@@ -1,6 +1,6 @@
 import { actionFromKey, bufferToGrid, cursorAccessibleText, liveStatusAttributes, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
-import { attachTouchGestures, type TouchGestureBinding } from './touchGestures'
+import { attachTouchGestures, sizeControlsForPointer, type TouchGestureBinding } from './touchGestures'
 
 export interface PixelWidgetOptions {
   store: SurfaceStore
@@ -8,6 +8,8 @@ export interface PixelWidgetOptions {
   height: number
   colour?: number
   motionPreference?: 'auto' | 'reduced' | 'no-preference'
+  pointerPreference?: 'auto' | 'coarse' | 'fine'
+  forcedColors?: 'auto' | 'active' | 'none'
 }
 
 /**
@@ -121,6 +123,7 @@ export class PixelWidget {
     for (let colour = 0; colour < 8; colour++) {
       const swatch = document.createElement('button')
       swatch.textContent = String(colour)
+      swatch.setAttribute('aria-label', `Colour ${colour}`)
       swatch.addEventListener('click', () => {
         store.pixelEditor.setColor(colour)
         this.tool = 'paint'
@@ -132,7 +135,13 @@ export class PixelWidget {
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
       palette: 'teletext', font: 'teletext50', showGridlines: true,
       motionPreference: options.motionPreference,
+      pointerPreference: options.pointerPreference,
+      forcedColors: options.forcedColors,
     })
+    sizeControlsForPointer(
+      (typeof this.root.querySelectorAll === 'function' ? Array.from(this.root.querySelectorAll('button, input, select')) : []),
+      this.viewport.isCoarsePointer(),
+    )
     const canvas = this.viewport.getElement()
     canvas.style.touchAction = 'none'
     canvas.tabIndex = 0

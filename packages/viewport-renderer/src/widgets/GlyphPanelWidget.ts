@@ -50,6 +50,7 @@ export class GlyphPanelWidget {
     header.style.gap = '4px'
     const search = document.createElement('input')
     search.placeholder = 'Search glyphs, names, uCode IDs…'
+    search.setAttribute('aria-label', 'Search glyphs, names and uCode IDs')
     search.addEventListener('input', () => {
       this.query = search.value
       this.refresh(store)
@@ -67,6 +68,8 @@ export class GlyphPanelWidget {
       const chip = document.createElement('button')
       chip.textContent = kind === 'all' ? 'All' : kind
       chip.title = kind === 'all' ? 'Show every kind' : `Filter to ${kind}`
+      chip.setAttribute('aria-label', kind === 'all' ? 'Show every kind' : `Filter to ${kind}`)
+      chip.setAttribute('aria-pressed', this.kind === kind ? 'true' : 'false')
       chip.addEventListener('click', () => {
         this.kind = kind
         this.refresh(store)
@@ -130,6 +133,7 @@ export class GlyphPanelWidget {
     const chip = document.createElement('button')
     chip.textContent = `${entry.preview} ${this.badge(entry)}`
     chip.title = `${entry.label} · ${entry.kind} · ${entry.rendering} · ${entry.id}`
+    chip.setAttribute('aria-label', `${entry.label}, ${entry.kind}, ${entry.rendering}`)
     chip.addEventListener('click', () => {
       store.setCataloguePick(entry.id)
       const picked = this.entries.find(item => item.id === entry.id)

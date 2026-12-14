@@ -44,6 +44,28 @@ export function mediaPrefersReducedMotion(
   }
 }
 
+/** Whether a media query (or test double) reports a coarse pointer. */
+export function mediaPrefersCoarsePointer(
+  get: () => { matches: boolean } | null | undefined,
+): boolean {
+  try {
+    return get()?.matches === true
+  } catch {
+    return false
+  }
+}
+
+/** Whether a media query (or test double) reports forced colours. */
+export function mediaPrefersForcedColors(
+  get: () => { matches: boolean } | null | undefined,
+): boolean {
+  try {
+    return get()?.matches === true
+  } catch {
+    return false
+  }
+}
+
 export type LiveStatusPoliteness = 'polite' | 'assertive'
 
 /** Accessible name for a semantic region, optionally with cursor/selection context. */

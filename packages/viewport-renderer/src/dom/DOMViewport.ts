@@ -1,4 +1,13 @@
-import { getViewportCells, type Cell, type Grid, type Viewport } from '@udos/gridcore'
+import {
+  forcedColourColors,
+  getViewportCells,
+  mediaPrefersForcedColors,
+  mediaPrefersReducedMotion,
+  resolveMotionPolicy,
+  type Cell,
+  type Grid,
+  type Viewport,
+} from '@udos/gridcore'
 import { getPalette } from '../palette/usx'
 import { resolveDisplayColors } from '../palette/display'
 import { ViewportWidget, type CanvasViewportOptions } from '../core/ViewportWidget'
@@ -7,7 +16,11 @@ let blinkStyleInjected = false
 function ensureBlinkStyle(): void {
   if (blinkStyleInjected || typeof document === 'undefined') return
   const style = document.createElement('style')
-  style.textContent = '@keyframes ucode-blink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0.15 } }'
+  // Reduced motion stills the blink (safe-flash, F5): the media query lives
+  // in the injected CSS so every DOM cell obeys it without per-cell JS.
+  style.textContent =
+    '@keyframes ucode-blink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0.15 } }' +
+    '@media (prefers-reduced-motion: reduce) { .ucode-blink { animation: none !important; opacity: 1 } }'
   document.head.appendChild(style)
   blinkStyleInjected = true
 }
@@ -56,6 +69,29 @@ export class DOMViewport extends ViewportWidget {
     this.root.remove()
   }
 
+  /** Resolved motion policy for this viewport (F5 safe-flash contract). */
+  motionPolicy() {
+    const media = typeof globalThis !== 'undefined'
+      ? (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia?.('(prefers-reduced-motion: reduce)')
+      : undefined
+    return resolveMotionPolicy(this.options.motionPreference ?? 'auto', mediaPrefersReducedMotion(() => media ?? null))
+  }
+
+  isReducedMotion(): boolean {
+    return this.motionPolicy().reducedMotion
+  }
+
+  /** Resolved forced-colour scheme for this viewport (F5 CP4). */
+  forcedColourScheme(): 'none' | 'active' {
+    const pref = this.options.forcedColors ?? 'auto'
+    if (pref === 'active') return 'active'
+    if (pref === 'none') return 'none'
+    const media = typeof globalThis !== 'undefined'
+      ? (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia?.('(forced-colors: active)')
+      : undefined
+    return mediaPrefersForcedColors(() => media ?? null) ? 'active' : 'none'
+  }
+
   private drawGrid(grid: Grid): void {
     const viewport: Viewport = {
       cols: grid.cols,
@@ -77,7 +113,8 @@ export class DOMViewport extends ViewportWidget {
       const char = cell.char ?? ' '
       const baseFg = palette[Math.max(0, Math.min(cell.fg ?? 7, palette.length - 1))]
       const baseBg = palette[Math.max(0, Math.min(cell.bg ?? 0, palette.length - 1))]
-      const { fg, bg } = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
+      const resolved = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
+      const { fg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
 
       node.textContent = char === ' ' ? '\u00a0' : char
       node.style.width = cellSize
@@ -90,8 +127,9 @@ export class DOMViewport extends ViewportWidget {
       node.style.color = fg
       node.style.backgroundColor = bg
       node.style.fontWeight = cell.bold ? 'bold' : 'normal'
-      if (cell.blink) {
+      if (cell.blink && this.motionPolicy().allowBlinkTimer) {
         ensureBlinkStyle()
+        node.className = 'ucode-blink'
         node.style.animation = 'ucode-blink 1s step-start infinite'
       }
       this.root.appendChild(node)

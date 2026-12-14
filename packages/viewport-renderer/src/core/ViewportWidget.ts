@@ -15,6 +15,18 @@ export interface CanvasViewportOptions {
    * host `prefers-reduced-motion` media query when one is available.
    */
   motionPreference?: 'auto' | 'reduced' | 'no-preference'
+  /**
+   * Pointer kind (F5 CP4): `coarse` sizes every toolbar control to the
+   * shared 44px minimum via `coarseTargetSize`. Default `auto` follows the
+   * host `(pointer: coarse)` media query when one is available.
+   */
+  pointerPreference?: 'auto' | 'coarse' | 'fine'
+  /**
+   * Forced-colour scheme (F5 CP4): `active` routes fg/bg through the shared
+   * forced-colour mapping and outlines focus in `Highlight`. Default `auto`
+   * follows the host `(forced-colors: active)` media query.
+   */
+  forcedColors?: 'auto' | 'active' | 'none'
   /** Show cell gridlines (editor surfaces; rendering-only, buffer untouched). */
   showGridlines?: boolean
   crtEffects?: {

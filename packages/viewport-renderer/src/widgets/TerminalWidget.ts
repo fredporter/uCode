@@ -216,7 +216,9 @@ export class TerminalWidget extends ViewportWidget {
         case 'PageDown': pd(); this.surface.scrollDown(10); return true
         case 'Escape': return send('\x1b')
         default:
-          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) return send(e.key)
+          // Grapheme-safe (F5 CP4): send one whole cluster, not one UTF-16
+          // code unit — a ZWJ emoji or combined accent must not arrive split.
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && segmentGraphemes(e.key).length === 1) return send(e.key)
           return false
       }
     }
