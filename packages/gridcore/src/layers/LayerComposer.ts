@@ -536,7 +536,7 @@ export class LayerComposer {
    * undo step. Out-of-bounds seeds, locked/missing layers and no-op fills
    * (patch already matches the seed) return false with no history entry.
    */
-  floodFillLayer(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]>): boolean {
+  floodFillLayer(layerId: string, x: number, y: number, patch: Partial<GridBuffer[number][number]>, counter?: WorkCounter): boolean {
     const layer = this.layers.find(entry => entry.id === layerId)
     if (!layer || layer.locked || y < 0 || y >= layer.buffer.length || x < 0 || x >= (layer.buffer[y]?.length ?? 0)) {
       return false
@@ -547,6 +547,7 @@ export class LayerComposer {
       cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
       cell.mosaic === seed.mosaic && cell.width === seed.width
     if (same({ ...seed, ...patch })) return false
+    const budget = counter ?? workCounterFor('paintStroke')
     this.commit()
     const stack: [number, number][] = [[x, y]]
     const visited = new Set<string>()
@@ -555,6 +556,7 @@ export class LayerComposer {
       const key = `${cx},${cy}`
       if (visited.has(key)) continue
       visited.add(key)
+      budget.charge(1)
       if (cy < 0 || cy >= layer.buffer.length || cx < 0 || cx >= (layer.buffer[cy]?.length ?? 0)) continue
       if (!same(layer.buffer[cy][cx])) continue
       layer.buffer[cy][cx] = { ...layer.buffer[cy][cx], ...patch }

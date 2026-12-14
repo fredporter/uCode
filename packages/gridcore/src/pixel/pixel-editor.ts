@@ -10,6 +10,8 @@ import {
   type PixelBuffer,
   type PixelColor,
 } from "./pixel-buffer";
+import type { WorkCounter } from "../interaction/performance";
+import { workCounterFor } from "../interaction/performance";
 
 /** Undo-history cap, at parity with GridEditor and LayerComposer (100 steps). */
 export const MAX_PIXEL_HISTORY = 100;
@@ -219,12 +221,19 @@ export class PixelEditor {
     this.notify();
   }
 
-  /** Flood-fill the connected region at (x, y) with the current colour. */
-  floodFill(x: number, y: number, color?: PixelColor): void {
+  /**
+   * Flood-fill the connected region at (x, y) with the current colour.
+   * Charges the `paintStroke` budget per visited cell (Macro D); if a tight
+   * budget is exceeded the fill throws mid-stroke — hosts that need atomic
+   * refusal should pass a counter sized to the canvas they intend to fill.
+   * The default budget (1e6) covers every persistence-legal canvas whole.
+   */
+  floodFill(x: number, y: number, color?: PixelColor, counter?: WorkCounter): void {
     if (x < 0 || y < 0 || x >= this._width || y >= this._height) return;
     const target = this.data[y * this._width + x];
     const fill = color ?? this.color;
     if (target === fill) return;
+    const budget = counter ?? workCounterFor('paintStroke');
     this.commit();
     const stack: [number, number][] = [[x, y]];
     const visited = new Set<number>();
@@ -233,6 +242,7 @@ export class PixelEditor {
       const key = cy * this._width + cx;
       if (visited.has(key)) continue;
       visited.add(key);
+      budget.charge(1);
       if (cx < 0 || cx >= this._width || cy < 0 || cy >= this._height) continue;
       if (this.data[key] !== target) continue;
       this.data[key] = fill;

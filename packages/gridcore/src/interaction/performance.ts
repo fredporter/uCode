@@ -1,12 +1,20 @@
 /**
- * Deterministic performance budgets (Sprint F5 / Macro D).
+ * Deterministic performance budgets (Sprint F5, frozen in Macro D).
  *
  * Wall-clock milliseconds are host-dependent and flaky in CI, so budgets here
  * bound *work* — cell visits, region tests, composition steps — which is the
  * quantity the editors actually control. Each budget is a pure counter:
- * operations increment it and `assertWithinBudget` throws before unbounded
- * work happens. Hosts may additionally time phases, but the gate is these
- * counters.
+ * operations increment it and the budget throws before unbounded work
+ * happens (see {@link WorkCounter.charge}). Hosts may additionally time
+ * phases, but the gate is these counters.
+ *
+ * Every budget is wired into its production operation (Macro D CP1):
+ * `catalogueSearch` → `searchCharacterCatalogue`, `hitTesting` →
+ * `hitTestGridRegions`, `layerComposition` → `LayerComposer.compose`,
+ * `paintStroke` → the Grid/Pixel/Layer stroke writers, `atlasResolution` →
+ * `characterToPixels`, `animationTiming` → `PixelAnimation.frameIndexAt`.
+ * An explicit counter may be supplied by a host that wants to observe or
+ * tighten a budget; omitting one always charges the shared default.
  */
 
 export interface WorkBudget {
@@ -28,6 +36,8 @@ export const PERFORMANCE_BUDGETS = {
   layerComposition: { name: 'layer composition', maxUnits: 6_000_000 } satisfies WorkBudget,
   /** Atlas pixel resolution: glyph lookups per render pass. */
   atlasResolution: { name: 'atlas resolution', maxUnits: 1_000_000 } satisfies WorkBudget,
+  /** Animation timing: frame visits per playback evaluation (Macro D). */
+  animationTiming: { name: 'animation timing', maxUnits: 10_000 } satisfies WorkBudget,
 } as const
 
 export type PerformanceBudgetName = keyof typeof PERFORMANCE_BUDGETS

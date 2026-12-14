@@ -1,4 +1,6 @@
 import { clonePixelBuffer, createPixelBuffer, type PixelBuffer } from './pixel-buffer'
+import type { WorkCounter } from '../interaction/performance'
+import { workCounterFor } from '../interaction/performance'
 
 export interface PixelFrame {
   id: string
@@ -63,11 +65,18 @@ export class PixelAnimation {
     this.frames[this.activeIndex] = { ...this.frames[this.activeIndex], durationMs: Math.max(16, Math.round(durationMs)) }
   }
 
-  frameIndexAt(elapsedMs: number): number {
-    const total = this.frames.reduce((sum, frame) => sum + frame.durationMs, 0)
+  /**
+   * Frame index at `elapsedMs` (wraps by total cycle duration). Charges the
+   * `animationTiming` budget per frame examined (Macro D) — one reduce pass
+   * plus one walk pass, bounded by the frame count persistence admits.
+   */
+  frameIndexAt(elapsedMs: number, counter?: WorkCounter): number {
+    const budget = counter ?? workCounterFor('animationTiming')
+    const total = this.frames.reduce((sum, frame) => { budget.charge(1); return sum + frame.durationMs }, 0)
     if (total <= 0) return 0
     let cursor = ((elapsedMs % total) + total) % total
     for (let index = 0; index < this.frames.length; index++) {
+      budget.charge(1)
       cursor -= this.frames[index].durationMs
       if (cursor < 0) return index
     }

@@ -250,7 +250,11 @@ export interface CharacterPixels {
  * teletext mosaics, which are procedural — `characterToMosaic` resolves
  * those) rather than inventing host-dependent pixels.
  */
-export function characterToPixels(entry: CharacterCatalogueEntry): CharacterPixels | null {
+export function characterToPixels(entry: CharacterCatalogueEntry, counter?: WorkCounter): CharacterPixels | null {
+  // One atlas lookup per call (Macro D `atlasResolution` budget). The bitmap
+  // fast path still counts: a render pass resolving N entries charges N.
+  const budget = counter ?? workCounterFor('atlasResolution')
+  budget.charge(1)
   if (entry.bitmap) {
     return { width: entry.bitmap.width, height: entry.bitmap.height, color: false, pixels: [...entry.bitmap.pixels], source: 'bitmap' }
   }

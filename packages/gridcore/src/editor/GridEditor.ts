@@ -6,6 +6,8 @@ import {
 } from '../buffer/cell'
 import { cropBuffer, overlayBuffer, resizeBuffer } from '../buffer/transform'
 import { segmentGraphemes } from '../characters/grapheme'
+import type { WorkCounter } from '../interaction/performance'
+import { workCounterFor } from '../interaction/performance'
 
 /** First grapheme cluster of a string ('' when empty) — ZWJ/modifier sequences stay intact. */
 export function firstGrapheme(text: string): string {
@@ -107,11 +109,17 @@ export class GridEditor {
     this.notify()
   }
 
-  /** Write a string left-to-right, one grapheme cluster per cell, as one undoable transaction. */
-  placeText(x: number, y: number, text: string, fg?: number, bg?: number): void {
+  /**
+   * Write a string left-to-right, one grapheme cluster per cell, as one undoable transaction.
+   * Charges the `paintStroke` budget once per grapheme attempted (Macro D);
+   * the optional trailing `counter` lets a host observe or tighten it.
+   */
+  placeText(x: number, y: number, text: string, fg?: number, bg?: number, counter?: WorkCounter): void {
     if (y < 0 || y >= this.rows) return
     const graphemes = segmentGraphemes(text)
     if (!graphemes.length) return
+    const budget = counter ?? workCounterFor('paintStroke')
+    budget.charge(graphemes.length)
     this.commit()
     graphemes.forEach((grapheme, index) => {
       const cx = x + index
@@ -175,7 +183,11 @@ export class GridEditor {
 
   // ── region operations ──────────────────────────────────────────
 
-  fillRegion(x: number, y: number, w: number, h: number, patch: Partial<BufferCell>): void {
+  fillRegion(x: number, y: number, w: number, h: number, patch: Partial<BufferCell>, counter?: WorkCounter): void {
+    const budget = counter ?? workCounterFor('paintStroke')
+    // Charge by the requested area before writing, so an oversized fill is
+    // refused whole rather than half-painted. Non-positive areas are no-ops.
+    if (w > 0 && h > 0) budget.charge(w * h)
     this.commit()
     for (let dy = 0; dy < h; dy++) {
       for (let dx = 0; dx < w; dx++) {
@@ -226,7 +238,7 @@ export class GridEditor {
    * patch (mirrors PixelEditor.floodFill). Equality is on the full cell
    * (char + fg + bg + flags), so a solid region fills as one transaction.
    */
-  floodFill(x: number, y: number, patch: Partial<BufferCell>): void {
+  floodFill(x: number, y: number, patch: Partial<BufferCell>, counter?: WorkCounter): void {
     if (!this.inBounds(x, y)) return
     const seed = { ...this.state[y][x] }
     const same = (cell: BufferCell) =>
@@ -234,6 +246,7 @@ export class GridEditor {
       cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
       cell.mosaic === seed.mosaic && cell.width === seed.width
     if (same({ ...seed, ...patch })) return
+    const budget = counter ?? workCounterFor('paintStroke')
     this.commit()
     const stack: [number, number][] = [[x, y]]
     const visited = new Set<string>()
@@ -242,6 +255,7 @@ export class GridEditor {
       const key = `${cx},${cy}`
       if (visited.has(key)) continue
       visited.add(key)
+      budget.charge(1)
       if (!this.inBounds(cx, cy)) continue
       if (!same(this.state[cy][cx])) continue
       this.state[cy][cx] = { ...this.state[cy][cx], ...patch }
