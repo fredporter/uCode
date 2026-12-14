@@ -220,6 +220,36 @@ def _validate_teletext_overrides(overrides: Any, diags: List[Diagnostic]) -> Non
                 diags.append(_error(f"{base}/{key}", f"{key} must be a boolean"))
 
 
+def _validate_edition_consistency(data: Dict[str, Any], diags: List[Diagnostic]) -> None:
+    """Cross-check a manifest's top-level ``edition`` against its candidates.
+
+    ``compatible_editions`` is the authoritative match list; the optional
+    top-level ``edition`` string is a convenience label some manifests carry
+    (e.g. the golden LENS fixture). When both are present they must agree —
+    a top-level edition that is not among the declared candidates matches
+    nothing, and the launch gate would refuse it for reasons the label
+    contradicts. Reported paths are JSON-pointer style, like every other
+    diagnostic here.
+    """
+    declared = data.get("compatible_editions")
+    top_level = data.get("edition")
+    if not isinstance(declared, list) or not declared or not isinstance(top_level, str) or not top_level:
+        return
+    candidates = [
+        entry.get("edition")
+        for entry in declared
+        if isinstance(entry, dict) and isinstance(entry.get("edition"), str)
+    ]
+    if top_level not in candidates:
+        diags.append(
+            _error(
+                "/edition",
+                f"edition {top_level!r} is not among compatible_editions "
+                f"{candidates!r}; the top-level label must name a declared compatible edition",
+            )
+        )
+
+
 def _validate_permissions(permissions: Any, diags: List[Diagnostic], base: str = "/permissions") -> None:
     if permissions is None:
         return
@@ -391,6 +421,7 @@ def validate_skin(data: Any) -> ValidationResult:
                     diags.append(_error(f"/sounds/{name}", "sound path must be a string"))
 
     _validate_compatible_editions(data.get("compatible_editions"), diags)
+    _validate_edition_consistency(data, diags)
     _validate_permissions(data.get("permissions"), diags)
 
     return ValidationResult(not any(d.level == "error" for d in diags), diags)
@@ -438,6 +469,7 @@ def validate_lens(data: Any) -> ValidationResult:
             diags.append(_error("/extractor/kind", "kind is not a recognised extractor kind"))
 
     _validate_compatible_editions(data.get("compatible_editions"), diags)
+    _validate_edition_consistency(data, diags)
     _validate_permissions(data.get("permissions"), diags)
 
     output = data.get("output")

@@ -151,6 +151,35 @@ def test_policy_reports_every_oversized_field() -> None:
     assert {d.path for d in violations} == {"/permissions/max_memory_mb", "/permissions/timeout_sec"}
 
 
+def test_top_level_edition_must_be_a_declared_candidate() -> None:
+    """Version-matching consistency: the ``edition`` label must agree.
+
+    ``compatible_editions`` is authoritative; a top-level ``edition`` naming
+    something outside it contradicts the launch gate's own matching, so it is
+    a validation error at ``/edition``. Absent either field stays valid.
+    """
+    base = {
+        "format": "ucode-lens/1",
+        "id": "demo",
+        "name": "Demo",
+        "version": "1.0",
+        "coverage": "state-observed",
+        "extractor": {"module": "demo_lens"},
+        "compatible_editions": [{"edition": "demo-1.0", "version": "1.0"}],
+    }
+    agreeing = {**base, "edition": "demo-1.0"}
+    assert validate_lens(agreeing).valid is True
+
+    disagreeing = {**base, "edition": "other-2.0"}
+    result = validate_lens(disagreeing)
+    assert result.valid is False
+    assert "/edition" in {d.path for d in result.errors()}
+    assert any("not among compatible_editions" in d.message for d in result.errors())
+
+    unlabelled = dict(base)
+    assert validate_lens(unlabelled).valid is True
+
+
 def test_shape_validation_still_accepts_what_policy_refuses() -> None:
     # The deliberate split: a huge-but-well-formed grant is a *valid* manifest
     # right up until the policy ceiling refuses to honour it.
