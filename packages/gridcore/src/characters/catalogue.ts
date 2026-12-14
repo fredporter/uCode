@@ -6,6 +6,8 @@ import { ICON_ATLAS } from '../seeds/icon-atlas'
 import { CURATED_BOBS, CURATED_SPRITES, curatedBobFrames, curatedSpriteBitmap } from '../seeds/curated-packs'
 import { toGrapheme } from './grapheme'
 import type { CharacterAssetKind, GlyphRef, MosaicPattern } from './types'
+import type { WorkCounter } from '../interaction/performance'
+import { workCounterFor } from '../interaction/performance'
 
 export type CharacterCatalogueCategory = CharacterAssetKind | 'all'
 export type CharacterRegister = 'square' | 'reading'
@@ -198,9 +200,15 @@ export interface CharacterCatalogueQuery {
   limit?: number
 }
 
-export function searchCharacterCatalogue(catalogue: readonly CharacterCatalogueEntry[], query: CharacterCatalogueQuery = {}): CharacterCatalogueEntry[] {
+export function searchCharacterCatalogue(
+  catalogue: readonly CharacterCatalogueEntry[],
+  query: CharacterCatalogueQuery = {},
+  counter?: WorkCounter,
+): CharacterCatalogueEntry[] {
+  const budget = counter ?? workCounterFor('catalogueSearch')
   const needle = query.text?.trim().toLocaleLowerCase() ?? ''
   return catalogue.filter((item) => {
+    budget.charge(1)
     if (query.category && query.category !== 'all' && item.kind !== query.category) return false
     if (query.register && !item.registers.includes(query.register)) return false
     if (!needle) return true

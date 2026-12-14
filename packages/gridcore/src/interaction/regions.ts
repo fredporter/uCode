@@ -1,4 +1,6 @@
 import type { GridAction, GridMoveDirection, LatticePoint } from "./actions";
+import type { WorkCounter } from "./performance";
+import { workCounterFor } from "./performance";
 
 export interface LatticeRect {
   x: number;
@@ -50,19 +52,23 @@ export function hitTestGridRegions(
   regions: readonly GridRegion[],
   point: LatticePoint,
   coarseExpansion = 0,
+  counter?: WorkCounter,
 ): GridRegion | null {
+  const budget = counter ?? workCounterFor('hitTesting')
   return (
     regions
-      .filter(
-        (region) =>
+      .filter((region) => {
+        budget.charge(1)
+        return (
           !region.disabled &&
           containsLatticePoint(
             coarseExpansion
               ? expandLatticeRect(region.bounds, coarseExpansion)
               : region.bounds,
             point,
-          ),
-      )
+          )
+        );
+      })
       .sort(
         (a, b) =>
           (b.zIndex ?? 0) - (a.zIndex ?? 0) ||

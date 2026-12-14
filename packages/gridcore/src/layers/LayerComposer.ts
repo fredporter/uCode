@@ -1,6 +1,8 @@
 import { cloneBuffer, createBuffer, createBufferCell, type GridBuffer } from '../buffer/cell'
 import { cropBuffer, overlayBuffer } from '../buffer/transform'
 import type { GridSelection } from '../editor/GridEditor'
+import type { WorkCounter } from '../interaction/performance'
+import { workCounterFor } from '../interaction/performance'
 
 export interface EncodedGridCell {
   c: string
@@ -111,11 +113,12 @@ function blendIndex(base: number, top: number, mode: BlendMode): number {
   return top
 }
 
-function overlayComposedLayer(base: GridBuffer, layer: ComposedLayer): GridBuffer {
+function overlayComposedLayer(base: GridBuffer, layer: ComposedLayer, counter?: WorkCounter): GridBuffer {
   const out = cloneBuffer(base)
   const threshold = Math.round(layer.opacity * 4)
   for (let y = 0; y < Math.min(out.length, layer.buffer.length); y++) {
     for (let x = 0; x < Math.min(out[y]?.length ?? 0, layer.buffer[y].length); x++) {
+      counter?.charge(1)
       const top = layer.buffer[y][x]
       if (top.char === ' ' && top.bg === 0) continue
       if (threshold < 4 && BAYER_2X2[(y % 2) * 2 + (x % 2)] >= threshold) continue
@@ -491,12 +494,14 @@ export class LayerComposer {
    * Mixed-size layers are clipped/exposed deterministically against the first
    * layer's dimensions (see {@link composeSize}).
    */
-  compose(): GridBuffer {
+  compose(counter?: WorkCounter): GridBuffer {
+    const budget = counter ?? workCounterFor('layerComposition')
     const { cols, rows } = this.composeSize()
+    budget.charge(cols * rows)
     const visible = this.layers.filter(layer => layer.visible).sort((a, b) => a.zIndex - b.zIndex)
     if (visible.length === 0) return createBuffer(cols, rows)
     let out = createBuffer(cols, rows)
-    for (const layer of visible) out = overlayComposedLayer(out, layer)
+    for (const layer of visible) out = overlayComposedLayer(out, layer, budget)
     return out
   }
 
