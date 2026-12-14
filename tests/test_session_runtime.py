@@ -178,13 +178,44 @@ def test_unknown_capsule_is_rejected_without_accepting_a_host_path() -> None:
     assert replies[0]["message"] == "Unknown capsule: ../../private-file"
 
 
-def test_configured_capsule_cannot_bypass_verification() -> None:
+def test_configured_capsule_cannot_bypass_verification(tmp_path: Path, monkeypatch) -> None:
+    # Hermetic fixture: a launchable-status title whose evidence is not
+    # recorded must still refuse to launch. Keeping this off the live
+    # catalogue means promoting a real title (as Sprint 7 CP1 did for
+    # eamon) cannot silently retire this guard.
+    import ucode_runtime.software_library as software_library
+
+    library = tmp_path / "library"
+    programs = tmp_path / "programs"
+    library.mkdir()
+    programs.mkdir()
+    (programs / "unverified.bbc").write_text("PRINT 1\n", encoding="utf-8")
+    (library / "catalogue.json").write_text(
+        json.dumps(
+            {
+                "format": "ucode-library/1",
+                "titles": [
+                    {
+                        "id": "unverified",
+                        "status": "configured",
+                        "runtime": "bbc-console",
+                        "entry": "programs/unverified.bbc",
+                        "mediaPolicy": "catalogue-owned",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(software_library, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(software_library, "CATALOGUE_PATH", library / "catalogue.json")
+
     _, replies = run(
         {
             "protocol": PROTOCOL,
             "type": "start",
             "session": "capsule",
-            "titleId": "eamon",
+            "titleId": "unverified",
         }
     )
     assert replies[0]["code"] == "unsupported_operation"
