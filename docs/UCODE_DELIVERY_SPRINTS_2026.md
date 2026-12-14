@@ -435,6 +435,47 @@ closed with replayed evidence —
 - Demonstrate save/restore, controls, state inspection, learning mode, and
   deterministic replay.
 
+**Implementation checkpoint (2026-12-13, S8 CP1–CP3):** the in-repo slice is
+complete, on the lawful-fixture route the goal allows —
+
+- **CP1 pinned adapter + fixture:** `ucode_runtime/tile_emulator.py` is the
+  first pinned emulator capsule adapter: a deterministic tile machine
+  (10×6, dig/collect/locked-exit rules, no clock/RNG) running the CC0-1.0
+  fixture media `programs/tile-fixture/src/level1.tiles`, behind the full
+  capsule lifecycle (`probe`/`verify`/`start`/`input`/`pause`/`resume`/
+  `snapshot`/`restore`/`status`/`stop`). The engine is pinned by the
+  SHA-256 of its source in `programs/tile-fixture/capsule.yaml`, the same
+  way the Depot BBC Console digest pins the console engine; the Library
+  launch predicate (`pinned-tile-emulator`) refuses launch on a stale pin.
+- **CP2 fingerprinting + SKINs:** media (`0d6cdab3…`) and the
+  `world-extracted` LENS connector (`programs/tile-fixture/lens/`,
+  extractor kind `emulator-memory-map`) carry the media SHA-256 in their
+  `compatible_editions`; all three SKIN levels validate as `ucode-skin/1`
+  and fingerprint the same edition (`original` 1:1 preserved presentation,
+  `corrected` palette/aspect framing + HUD as the catalogue default,
+  `enhanced` high-contrast counters/hints, opt-in). Rendering is pure and
+  reversible: `original_presentation` always recovers the stored map from
+  the same LENS state. Evidence:
+  `programs/tile-fixture/evidence/compatibility.json` records the replayed
+  solve (13 moves, final snapshot `8f72b928…`, score 39).
+- **CP3 catalogue + contract tests:** `tile-fixture` is catalogued as
+  `enhanced` / `catalogue-owned` with `missingCapabilities: []` (eight
+  launchable titles now: seven verified BBC BASIC + this enhanced slice).
+  `tests/test_tile_fixture_capsule.py` proves verify/launch agreement,
+  stale-pin and tamper refusal, LENS/SKIN validation and fingerprints,
+  controls (dig/collect/wall-block), state inspection, learning-mode hints,
+  save/restore round-trip and deterministic replay against the evidence
+  hashes; `tests/test_tile_emulator_adapter.py` pins the adapter itself.
+
+**Not claimed by Sprint 8:** any commercial title running in an emulator.
+No BBC Micro/Amiga emulator binary, ROM set or proprietary media exists on
+the authoring host (see the Sprint 9 probes in
+`programs/elite/research/probes.py` and `programs/amiga/probe.py`), so
+`elite` and `amiga` stay research records; the playable vertical slice is
+the lawful fixture. Pointer/gamepad mappings are declared but only the
+keyboard/command path is engine-proven; presentation is text-from-LENS, not
+an SDL framebuffer, audio or video capture.
+
 ## Sprint 9 — Elite and Amiga research capsules
 
 **Goal:** Validate harder engines without overclaiming compatibility.
