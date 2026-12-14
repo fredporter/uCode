@@ -283,4 +283,35 @@ describe('GridEditor', () => {
     e.clearSelectionRegion({ char: '.', fg: 6 })
     expect(e.buffer[1][1]).toMatchObject({ char: '.', fg: 6 })
   })
+
+  it('stamps a tile brush (overlayBuffer skip rule) as one undo step (Sprint 5 tile-brush proof)', () => {
+    const e = new GridEditor(createBuffer(5, 4))
+    e.placeCharacter(1, 2, 'X')
+    // 2×2 tile (top-left at (1,1)): 'A', 'B' / transparent, 'C'. The
+    // transparent {' ', bg: 0} cell is skipped by overlayBuffer, so the
+    // destination 'X' underneath survives; opaque cells overwrite fully.
+    const tile: ReturnType<typeof createBuffer> = [
+      [createBufferCell('A', 2, 1), createBufferCell('B', 3, 0)],
+      [createBufferCell(' ', 7, 0), createBufferCell('C', 4, 2)],
+    ]
+    e.stamp(tile, 1, 1)
+    expect(e.buffer[1][1]).toMatchObject({ char: 'A', fg: 2, bg: 1 })
+    expect(e.buffer[1][2]).toMatchObject({ char: 'B', fg: 3, bg: 0 })
+    expect(e.buffer[2][1].char).toBe('X')
+    expect(e.buffer[2][2]).toMatchObject({ char: 'C', fg: 4, bg: 2 })
+    expect(e.buffer[0][0].char).toBe(' ')
+    e.undo()
+    expect(e.buffer[1][1].char).toBe(' ')
+    expect(e.buffer[2][1].char).toBe('X')
+    expect(e.buffer[2][2].char).toBe(' ')
+    e.redo()
+    expect(e.buffer[1][1].char).toBe('A')
+    // The tile buffer passed in is not mutated or aliased by the stamp.
+    expect(tile[1][0]).toMatchObject({ char: ' ', fg: 7, bg: 0 })
+    // A space with a non-zero bg is opaque, and off-edge cells clip.
+    e.stamp([[createBufferCell(' ', 7, 5)]], 0, 3)
+    expect(e.buffer[3][0]).toMatchObject({ char: ' ', fg: 7, bg: 5 })
+    e.stamp(tile, 4, 3)
+    expect(e.buffer[3][4].char).toBe('A')
+  })
 })
