@@ -20,8 +20,18 @@ export class PixelWidget {
   private viewport: CanvasViewport
   private frameLabel: HTMLSpanElement
   private statusEl: HTMLSpanElement
-  private tool: 'paint' | 'erase' | 'fill' | 'pick' = 'paint'
+  private tool: 'paint' | 'erase' | 'fill' | 'pick' | 'select' = 'paint'
   private dragging = false
+  private dragStart: { x: number; y: number } | null = null
+  private dirtyEl: HTMLSpanElement
+  private undoButton: HTMLButtonElement
+  private redoButton: HTMLButtonElement
+  private toolButtons = new Map<string, HTMLButtonElement>()
+  private labelEl: HTMLSpanElement
+  private durationInput: HTMLInputElement
+  private playButton: HTMLButtonElement
+  private onionSkinButton: HTMLButtonElement
+  private onionSkin = true
   private playing = false
   private playTimer: ReturnType<typeof setInterval> | null = null
   private playStartedAt = 0
@@ -49,12 +59,27 @@ export class PixelWidget {
       toolbar.appendChild(button)
       return button
     }
-    makeButton('Paint', () => { this.tool = 'paint' })
-    makeButton('Erase', () => { this.tool = 'erase' })
-    makeButton('Fill', () => { this.tool = 'fill' })
-    makeButton('Pick', () => { this.tool = 'pick' })
-    makeButton('Undo', () => store.pixelEditor.undo())
-    makeButton('Redo', () => store.pixelEditor.redo())
+    const makeToolButton = (label: string, tool: 'paint' | 'erase' | 'fill' | 'pick' | 'select') => {
+      const button = makeButton(label, () => { this.tool = tool; this.refresh(store) })
+      this.toolButtons.set(label, button)
+      return button
+    }
+    makeToolButton('Paint', 'paint')
+    makeToolButton('Erase', 'erase')
+    makeToolButton('Fill', 'fill')
+    makeToolButton('Pick', 'pick')
+    makeToolButton('Select', 'select')
+    makeButton('Copy', () => { store.pixelEditor.copy(); this.refresh(store) })
+    makeButton('Cut', () => { store.pixelEditor.cut(); this.refresh(store) })
+    makeButton('Paste', () => { store.pixelEditor.paste(this.cursor.x, this.cursor.y); this.refresh(store) })
+    makeButton('Flip H', () => { store.pixelEditor.flipSelection(true); this.refresh(store) })
+    makeButton('Flip V', () => { store.pixelEditor.flipSelection(false); this.refresh(store) })
+    makeButton('Rotate CW', () => { store.pixelEditor.rotateSelection(true); this.refresh(store) })
+    makeButton('Rotate CCW', () => { store.pixelEditor.rotateSelection(false); this.refresh(store) })
+    makeButton('Move selection', () => this.moveSelection(store))
+    this.onionSkinButton = makeButton('Onion skin', () => { this.onionSkin = !this.onionSkin; this.refresh(store) })
+    this.undoButton = makeButton('Undo', () => store.pixelEditor.undo())
+    this.redoButton = makeButton('Redo', () => store.pixelEditor.redo())
     makeButton('Clear', () => store.pixelEditor.clear())
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
@@ -69,7 +94,25 @@ export class PixelWidget {
     toolbar.appendChild(this.statusEl)
     makeButton('◀ Prev', () => { store.setActivePixelFrame(store.pixelAnimation.active - 1); this.refresh(store) })
     makeButton('Next ▶', () => { store.setActivePixelFrame(store.pixelAnimation.active + 1); this.refresh(store) })
-    makeButton('▶ Play', () => this.togglePlay(store))
+    this.playButton = makeButton('▶ Play', () => this.togglePlay(store))
+    const durationInput = document.createElement('input')
+    durationInput.placeholder = 'Frame ms e.g. 120'
+    durationInput.title = 'Per-frame duration in milliseconds (Enter applies)'
+    durationInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      event.stopPropagation()
+      const ms = Number(durationInput.value)
+      if (Number.isFinite(ms) && ms > 0) store.pixelAnimation.setDuration(ms)
+      durationInput.value = ''
+      this.refresh(store)
+    })
+    toolbar.appendChild(durationInput)
+    this.durationInput = durationInput
+    this.dirtyEl = document.createElement('span')
+    this.dirtyEl.setAttribute('data-role', 'dirty')
+    toolbar.appendChild(this.dirtyEl)
+    this.labelEl = document.createElement('span')
+    toolbar.appendChild(this.labelEl)
     const colourRow = document.createElement('div')
     colourRow.style.display = 'flex'
     colourRow.style.gap = '2px'
@@ -128,7 +171,14 @@ export class PixelWidget {
         this.applyToolAtCursor(store)
         event.preventDefault()
       } else if (action.action.type === 'erase') {
-        editor.erase(this.cursor.x, this.cursor.y)
+        if (this.tool === 'select') {
+          const sel = editor.getSelection()
+          if (sel) {
+            editor.beginStroke()
+            for (let y = sel.y; y < sel.y + sel.height; y++) for (let x = sel.x; x < sel.x + sel.width; x++) editor.erase(x, y)
+            editor.endStroke()
+          }
+        } else editor.erase(this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'undo') {
         editor.undo()
@@ -153,9 +203,19 @@ export class PixelWidget {
     canvas.addEventListener('keydown', this.keydownHandler)
   }
 
+  /** Move the selection so its top-left lands on the keyboard cursor. */
+  private moveSelection(store: SurfaceStore): void {
+    const editor = store.pixelEditor
+    const sel = editor.getSelection()
+    if (!sel) return
+    editor.moveSelection(this.cursor.x - sel.x, this.cursor.y - sel.y)
+    this.refresh(store)
+  }
+
   private applyToolAtCursor(store: SurfaceStore): void {
     const { x, y } = this.cursor
-    if (this.tool === 'fill') store.pixelEditor.floodFill(x, y)
+    if (this.tool === 'select') store.pixelEditor.select(x, y, 1, 1)
+    else if (this.tool === 'fill') store.pixelEditor.floodFill(x, y)
     else if (this.tool === 'erase') store.pixelEditor.erase(x, y)
     else if (this.tool === 'pick') {
       const picked = store.pixelEditor.pick(x, y)
@@ -173,28 +233,41 @@ export class PixelWidget {
       const rect = canvas.getBoundingClientRect()
       const cell = this.viewport.pointToCell(event.clientX - rect.left, event.clientY - rect.top)
       if (!cell) return
-      if (this.tool === 'fill') store.pixelEditor.floodFill(cell.x, cell.y)
+      if (this.tool === 'select') {
+        const editor = store.pixelEditor
+        if (this.dragStart) {
+          editor.select(
+            Math.min(this.dragStart.x, cell.x),
+            Math.min(this.dragStart.y, cell.y),
+            Math.abs(cell.x - this.dragStart.x) + 1,
+            Math.abs(cell.y - this.dragStart.y) + 1,
+          )
+        } else {
+          editor.select(cell.x, cell.y, 1, 1)
+        }
+      }
+      else if (this.tool === 'fill') store.pixelEditor.floodFill(cell.x, cell.y)
       else if (this.tool === 'erase') store.pixelEditor.erase(cell.x, cell.y)
       else if (this.tool === 'pick') {
         const picked = store.pixelEditor.pick(cell.x, cell.y)
         if (picked !== null) store.pixelEditor.setColor(picked)
       } else store.pixelEditor.paint(cell.x, cell.y)
+      this.refresh(store)
     }
     canvas.addEventListener('pointerdown', (event) => {
       this.dragging = true
+      const rect = canvas.getBoundingClientRect()
+      this.dragStart = this.viewport.pointToCell(event.clientX - rect.left, event.clientY - rect.top) ?? null
       store.pixelEditor.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       handle(event)
-      if (this.tool !== 'fill' && this.tool !== 'pick') {
-        // Keep the stroke open so the drag coalesces into one undo step;
-        // it closes on pointerup/pointercancel below.
-      } else {
+      if (this.tool === 'fill' || this.tool === 'pick' || this.tool === 'select') {
         store.pixelEditor.endStroke()
       }
     })
     canvas.addEventListener('pointermove', (event) => { if (this.dragging) handle(event) })
-    canvas.addEventListener('pointerup', () => { this.dragging = false; store.pixelEditor.endStroke() })
-    canvas.addEventListener('pointercancel', () => { this.dragging = false; store.pixelEditor.endStroke() })
+    canvas.addEventListener('pointerup', () => { this.dragging = false; this.dragStart = null; store.pixelEditor.endStroke(); this.refresh(store) })
+    canvas.addEventListener('pointercancel', () => { this.dragging = false; this.dragStart = null; store.pixelEditor.endStroke(); this.refresh(store) })
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault()
       const rect = canvas.getBoundingClientRect()
@@ -218,8 +291,12 @@ export class PixelWidget {
       this.playing = false
       if (this.playTimer) clearInterval(this.playTimer)
       this.playTimer = null
+      this.playButton.textContent = '▶ Play'
+      this.playButton.setAttribute('aria-pressed', 'false')
       return
     }
+    this.playButton.textContent = '⏸ Pause'
+    this.playButton.setAttribute('aria-pressed', 'true')
     this.playing = true
     this.playStartedAt = Date.now()
     this.playTimer = setInterval(() => {
@@ -228,21 +305,54 @@ export class PixelWidget {
     }, 50)
   }
 
+  /** Test hook: is the previous-frame onion skin currently shown? */
+  isOnionSkinVisible(): boolean { return this.onionSkin }
+
   /** Re-render from the store, overlaying the previous frame as an onion skin. */
   refresh(store: SurfaceStore): void {
-    this.frameLabel.textContent = `Frame ${store.pixelAnimation.active + 1}/${store.pixelAnimation.length}`
-    const buffer = pixelBufferToGridBuffer(store.pixelEditor.buffer)
-    const previous = store.pixelAnimation.previous()
-    if (previous) {
-      previous.pixels.forEach((colour, index) => {
-        if (colour === 0) return
-        const x = index % store.pixelEditor.width
-        const y = Math.floor(index / store.pixelEditor.width)
-        if (buffer[y]?.[x] && buffer[y][x].char === ' ' && buffer[y][x].bg === 0) {
-          buffer[y][x] = { ...buffer[y][x], char: '░', fg: colour, bg: 0 }
-        }
-      })
+    const frame = store.pixelAnimation.current()
+    this.frameLabel.textContent = `Frame ${store.pixelAnimation.active + 1}/${store.pixelAnimation.length} · ${frame.durationMs} ms`
+    const editor = store.pixelEditor
+    ;(this.undoButton as unknown as { disabled: boolean }).disabled = !editor.canUndo
+    ;(this.redoButton as unknown as { disabled: boolean }).disabled = !editor.canRedo
+    this.dirtyEl.textContent = store.dirty ? '● modified' : 'saved'
+    const sel = editor.getSelection()
+    this.labelEl.textContent = sel
+      ? `Selection ${sel.width}×${sel.height} at ${sel.x},${sel.y}`
+      : 'No selection'
+    this.onionSkinButton.setAttribute('aria-pressed', this.onionSkin ? 'true' : 'false')
+    this.onionSkinButton.style.fontWeight = this.onionSkin ? 'bold' : 'normal'
+    for (const [label, button] of this.toolButtons) {
+      const active = (label === 'Paint' && this.tool === 'paint')
+        || (label === 'Erase' && this.tool === 'erase')
+        || (label === 'Fill' && this.tool === 'fill')
+        || (label === 'Pick' && this.tool === 'pick')
+        || (label === 'Select' && this.tool === 'select')
+      button.setAttribute('aria-pressed', active ? 'true' : 'false')
+      button.style.fontWeight = active ? 'bold' : 'normal'
     }
+    // Show the current frame's duration unless the user is mid-edit.
+    if (document.activeElement !== this.durationInput) {
+      this.durationInput.value = String(frame.durationMs)
+    }
+    const buffer = pixelBufferToGridBuffer(editor.buffer)
+    if (this.onionSkin) {
+      const previous = store.pixelAnimation.previous()
+      if (previous) {
+        previous.pixels.forEach((colour, index) => {
+          if (colour === 0) return
+          const x = index % editor.width
+          const y = Math.floor(index / editor.width)
+          if (buffer[y]?.[x] && buffer[y][x].char === ' ' && buffer[y][x].bg === 0) {
+            buffer[y][x] = { ...buffer[y][x], char: '░', fg: colour, bg: 0 }
+          }
+        })
+      }
+    }
+    // Visible selection (or keyboard cursor) before render so it draws in-pass.
+    this.viewport.setFocusRect(sel
+      ? { x: sel.x * 3, y: sel.y * 5, width: sel.width * 3, height: sel.height * 5 }
+      : { x: this.cursor.x * 3, y: this.cursor.y * 5, width: 3, height: 5 })
     this.viewport.render(bufferToGrid(buffer))
   }
 

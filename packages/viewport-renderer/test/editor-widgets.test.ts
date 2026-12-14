@@ -632,6 +632,66 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('drives Pixel selection transforms, duration and onion-skin toggle from the widget (F3)', () => {
+    const store = new SurfaceStore()
+    store.pixelEditor.paint(0, 0, 2)
+    store.pixelEditor.paint(1, 0, 3)
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    // Rectangular drag selection with visible feedback.
+    root.findByText('Select')?.click()
+    expect(root.findByText('Select')?.attrs['aria-pressed']).toBe('true')
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 1, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 1, 0))
+    expect(store.pixelEditor.getSelection()).toEqual({ x: 0, y: 0, width: 2, height: 1 })
+    expect(widget.getViewport().getFocusRect()).toEqual({ x: 0, y: 0, width: 6, height: 5 })
+    // Flip H is reversible through the toolbar.
+    root.findByText('Flip H')?.click()
+    expect([store.pixelEditor.buffer[0], store.pixelEditor.buffer[1]]).toEqual([3, 2])
+    root.findByText('Flip V')?.click()
+    expect([store.pixelEditor.buffer[0], store.pixelEditor.buffer[1]]).toEqual([3, 2])
+    // Rotate swaps the selection box (2×1 → 1×2).
+    root.findByText('Rotate CW')?.click()
+    expect(store.pixelEditor.getSelection()).toMatchObject({ width: 1, height: 2 })
+    expect([store.pixelEditor.buffer[0], store.pixelEditor.buffer[24]]).toEqual([3, 2])
+    // Move selection lands the rect on the keyboard cursor (2,1).
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowDown' })
+    root.findByText('Move selection')?.click()
+    expect(store.pixelEditor.getSelection()).toMatchObject({ x: 2, y: 1 })
+    expect(store.pixelEditor.buffer[1 * 24 + 2]).toBe(3)
+    // Clipboard through the toolbar: Cut then Paste at the cursor (2,1).
+    root.findByText('Cut')?.click()
+    expect(store.pixelEditor.buffer[1 * 24 + 2]).toBe(0)
+    root.findByText('Paste')?.click()
+    expect(store.pixelEditor.buffer[1 * 24 + 2]).toBe(3)
+    // Per-frame duration input applies and shows in the frame label.
+    const duration = root.findAll(el => el.tagName === 'input' && el.placeholder.includes('Frame ms'))[0]
+    expect(duration).toBeTruthy()
+    duration!.value = '250'
+    duration!.dispatch('keydown', { key: 'Enter' })
+    expect(store.pixelAnimation.current().durationMs).toBe(250)
+    expect(root.findAll(el => el.textContent.includes('Frame 1/1'))[0]?.textContent).toContain('250 ms')
+    // Onion-skin toggle flips state and aria-pressed.
+    expect(widget.isOnionSkinVisible()).toBe(true)
+    root.findByText('Onion skin')?.click()
+    expect(widget.isOnionSkinVisible()).toBe(false)
+    expect(root.findByText('Onion skin')?.attrs['aria-pressed']).toBe('false')
+    // Undo/redo affordances + dirty reflect the editor document.
+    const dirty = root.findAll(el => el.attrs['data-role'] === 'dirty')[0]
+    expect(dirty?.textContent).toBe('● modified')
+    expect((root.findByText('Undo') as unknown as { disabled?: boolean })?.disabled).toBe(false)
+    // Play toggle flips its label (and back), no timer leak into the store.
+    root.findByText('▶ Play')?.click()
+    expect(root.findByText('⏸ Pause')?.attrs['aria-pressed']).toBe('true')
+    root.findByText('⏸ Pause')?.click()
+    expect(root.findByText('▶ Play')).toBeTruthy()
+    widget.destroy()
+  })
+
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
     const store = new SurfaceStore()
     const panel = new GlyphPanelWidget({ store })
