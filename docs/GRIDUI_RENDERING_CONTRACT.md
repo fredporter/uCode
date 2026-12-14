@@ -62,7 +62,7 @@ Both fonts share a **4×4 device-pixel dot lattice** (4 = gcd(8,12) = gcd(8,20))
 
 | Tab          | Grid                                        | Font                        | Cell mode                      | Frame                                                       |
 | ------------ | ------------------------------------------- | --------------------------- | ------------------------------ | ----------------------------------------------------------- |
-| **Terminal** | 42×27 (40×25 content + 1-cell black margin) | `pressstart2p`              | square 8×8                     | C64 dark-blue bezel (4% pad); continuous block-cursor blink |
+| **Terminal** | 48×27 (D3 square 16:9; was 42×27 here, superseded — Sprint 2 T5 audit) | `pressstart2p` (host font today) | square 8×8                     | C64 dark-blue bezel (4% pad); continuous block-cursor blink |
 | **Teletext** | 74×25                                       | `bedstead`                  | native + `fit-exact`           | 16:9, black border                                          |
 | **Grid**     | 40×25                                       | `bedstead`                  | native                         | editor                                                      |
 | **Layer**    | 40×25                                       | `bedstead`                  | native                         | editor                                                      |
@@ -110,6 +110,25 @@ type GridBuffer = GridCell[][];
 `font`, `palette`, `gridlines`, `square-cells`, `fit-exact`, `fit-container`.
 Methods: `setBuffer(buf)`, `clear()`, `refit()`. Events: `cell-click`,
 `cell-hover`. Re-fits to its container via `ResizeObserver`.
+
+## Terminal rendering audit note (Sprint 2 T5, 2026-12-14)
+
+The shipped Terminal path is `TabHost` → `TerminalWidget` → `DOMViewport`:
+fixed-size DOM spans (`gridTemplateColumns/Rows` from the surface dims,
+one span per cell, explicit `gridColumnStart`/`gridRowStart`), so the
+zero-gap construction holds at cell level (no gaps between spans; each
+span carries its own fg/bg). Glyphs render in the host font
+(`Press Start 2P` via CSS when available) — the baked terminal atlas
+(`seeds/terminal-pixels.ts`) is **not** consumed by this path, and
+`DOMViewport` never calls `fillText`. Atlas-first bitmap Terminal
+rendering stays deferred to a successor card, gated on the same
+tall/square geometry decision as the Teletext atlas-first residual
+(crosswalk Sprint 3); this card closes at model/grid-golden level (F2
+exit precedent). The live Terminal geometry is 48×27 per Delivery
+Sprint 2 decision D3 (see the table above); the Python PTY's 40×25 is
+its pre-resize winsize, driven to 48×27 by the first client `resize`.
+
+---
 
 ## Verification
 

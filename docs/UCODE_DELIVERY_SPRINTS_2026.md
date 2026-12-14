@@ -171,6 +171,19 @@ pixel matrix → F5/uCore harness, SDL frame bridge, full VDU semantics,
 uCore host mounting/TS parity) — each needs its own out-of-repo or
 engine-bound round, so no Sprint 2 claim is made for them here.
 
+**Residual audit (2026-12-14, `[63722]`):** a bounded truth-up against
+the T7 completion claim — geometry single-sourced at D3 48×27 (surface
+default, transport mirror, `TERMINAL_COLS/ROWS`; 80×24 kept as
+`LEGACY_TERMINAL_*` opt-in; Python 40×25 annotated pre-resize), the
+local `defaultDispatcher` keep-and-labelled as a canned local demo (T1
+verb inventory; retire/wire remains the `[e35fe]` narrow residual),
+double-width deferred probe-only (no `dw` field; VDU 28/29 arity-safe
+skip pinned by test), blink proven end-to-end (SGR 5 → cell → DOM
+`.ucode-blink`), rendering-contract 42×27 row corrected to 48×27, and a
+live demo acceptance run (48×27: shell → `basic` → `PRINT 6*7` → `42` →
+`QUIT` → shell). No Sprint 2 claim changes; the deferred list stands
+unchanged.
+
 
 ## Sprint 3 — Modern Teletext reader and graphics
 
