@@ -147,20 +147,27 @@ the agreed desktop and narrow sizes.
 
 - [ ] Round-trip a project from Pixel asset through Grid composition into a
       Layer world without flattening metadata.
-- [ ] Validate project, animation, layer-stack, catalogue, and `uvox/2`
-      persistence and migration fixtures.
-- [ ] Add corrupted, unsupported-version, partial, and oversized input errors.
+- [x] Validate project, animation, layer-stack, catalogue, and `uvox/2`
+      persistence and migration fixtures. *(Macro D CP3:
+      `persistence-matrix.test.ts`, 14 tests.)*
+- [x] Add corrupted, unsupported-version, partial, and oversized input errors.
+      *(Macro D CP3: every persisted GridCore format rejects before
+      allocation with a named error.)*
 - [x] Reject malformed and oversized Layer project documents before allocation.
-- [ ] Test representative BBC BASIC, MODE 7, Teletext, sprite, and imported
-      retro assets.
-- [ ] Establish budgets for atlas load/search, paint latency, hit testing,
-      layer composition, large maps, and animation timing.
+- [x] Test representative BBC BASIC, MODE 7, Teletext, sprite, and imported
+      retro assets. *(Macro D CP2: `compatibility-fixtures.test.ts` —
+      GridCore-side contracts; real-engine execution stays Workstream 1.)*
+- [x] Establish budgets for atlas load/search, paint latency, hit testing,
+      layer composition, large maps, and animation timing. *(Macro D CP1:
+      all six budgets wired into production operations.)*
 - [ ] Remove obsolete demonstrations, dead controls, stale compatibility claims,
-      and contradictory active specifications.
-- [ ] Publish the supported/unsupported platform, runtime, input, format, and
-      asset matrix.
-- [ ] Freeze GridCore, `uvox/2`, session, action, asset, and persistence
-      contracts required by Library, LENS, and SKIN.
+      and contradictory active specifications. *(Local-demo dispatcher is
+      labelled and inventoried, not removed; spec truth-ups continue.)*
+- [x] Publish the supported/unsupported platform, runtime, input, format, and
+      asset matrix. *(Macro D CP4: `docs/GRIDCORE_RELEASE_FREEZE.md`.)*
+- [x] Freeze GridCore, `uvox/2`, session, action, asset, and persistence
+      contracts required by Library, LENS, and SKIN. *(Macro D CP4:
+      `src/release-freeze.ts`, `gridcore-1.0.0-freeze.1`.)*
 
 **Gate F:** Clean install/build/test and the full browser/golden matrix pass;
 budgets hold; migrations and errors are verified; no severity-1 or severity-2

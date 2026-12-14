@@ -215,6 +215,31 @@ keyboard/focus checks pass.
 
 ## Macro D — Release certification and freeze
 
+**Status (2026-12-14, Macro D pass over `c1779b9`): Complete for the
+in-repository GridCore scope.** CP1 wired the two previously unwired
+performance budgets into production (`paintStroke` into Grid/Pixel/Layer
+stroke writers, `atlasResolution` into `characterToPixels`) and added the
+`animationTiming` budget to `PixelAnimation.frameIndexAt` — every budget
+is now charged by its real operation and witnessed in
+`performance-budgets.test.ts` (11 tests, incl. a six-buffer 80×96 large-map
+composition). CP2 added deterministic BBC BASIC/MODE 7 compatibility
+fixtures (VDU 17/31 arity, MODE 7 control-code interpretation, classic
+40×25 vs reading 74×25 geometry, exhaustive sextant round-trip) and
+representative retro-asset imports (sextant seed rendering, v1→v3
+layer-map adoption, ASCII sprite banks) in `compatibility-fixtures.test.ts`.
+CP3 completed the persistence corruption/migration matrix
+(`persistence-matrix.test.ts`, 14 tests): every persisted format rejects
+corrupted, unsupported-version, partial and oversized input before
+allocation, and layer-project v1, layer-map v1/v2, world-stack v1–v3 and
+`uvox/1.0` → `uvox/2` migrations are lossless or refused by name. CP4
+froze the contracts in `src/release-freeze.ts`
+(`gridcore-1.0.0-freeze.1`) and published the supported/unsupported matrix
+in `GRIDCORE_RELEASE_FREEZE.md`, with a severity sweep recording zero open
+severity-1/2 GridCore defects. Honest residuals stay outside this
+repository or in later macros and are not claimed here: live-browser/PNG
+screenshot acceptance (Macro C), a real BBC BASIC engine in GridCore
+(Workstream 1 / Depot packaging), and Teletext art in `uCodePlus`.
+
 **Outcome:** GridCore becomes a stable uCode 1 foundation that later work can
 depend on without reopening its fundamentals.
 
