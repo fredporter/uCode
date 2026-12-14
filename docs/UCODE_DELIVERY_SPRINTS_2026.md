@@ -527,6 +527,43 @@ Depot-pinned artefact and user-supplied, fingerprinted media.
 - Catalogue packaging and update rules.
 - Stable semantic runtime-state export for uCode 2.
 
+**Implementation checkpoint (2026-12-14, S10 CP1–CP4):** the connector
+contract predates this round (`394243b` schemas + validator, `e8c4266`
+reconciliation + catalogue wiring, `83ae24f` semantic-state uvox/2 export);
+this pass closes the productisation gaps on top of it —
+
+- **CP1 permission policy (enforcement, not just validation):**
+  `DEFAULT_CONNECTOR_PERMISSIONS` (read_only / no network / 64 MB / 30 s —
+  the exact values the GridSmith `SKIN-Weaver`/`LENS-Craft` SDK emits and
+  `CapsulePermissions` uses) and `PERMISSION_POLICY_CEILING` (scoped_write /
+  network / 256 MB / 120 s) in `ucode_runtime/connector.py`;
+  `normalize_permissions` fills omitted fields to the safe defaults,
+  `check_permissions_policy` reports every field asked beyond the ceiling.
+  The catalogue launch gate (`_connector_failure`) refuses an over-policy
+  connector with a named reason instead of launching it, and `title_detail`
+  reports each connector's effective grant plus `permissionsPolicy` verdict.
+  Every committed connector (9 SKIN + 8 LENS) sweeps inside policy.
+- **CP2 version-matching consistency + schema mirror:**
+  `_validate_edition_consistency` rejects a top-level `edition` label that is
+  not among the declared `compatible_editions` (`/edition`, structured).
+  `tests/test_connector_schema_mirror.py` pins the JSON Schema sources and
+  the hand-written validator to each other (required keys, format constants,
+  coverage enum, permissions vocabulary, regex shapes, numeric ranges) so
+  the two statements of the contract cannot drift apart.
+- **CP3 authoring SDK:** `python3 scripts/check_connectors.py <path|dir>`
+  (or `--all`) runs the validator plus the policy check with JSON-pointer
+  diagnostics and a pass/fail exit code; `docs/CONNECTOR_AUTHORING.md`
+  documents both manifests, version matching, the permission policy, and
+  packaging/update rules for third-party authors.
+- **CP4 closeout:** this checkpoint; the spec's Connector contracts section
+  now states the permission policy alongside the shape reconciliation.
+
+**Not claimed by Sprint 10:** a distribution/store channel for third-party
+connectors (catalogue references stay repository-relative), or enforcement
+inside `pack_capsule` beyond the shared permissions vocabulary (the capsule
+integrity/quarantine gate is unchanged). LENS coverage honesty is still
+asserted, not proven, for research records — the Sprint 9 guards stand.
+
 ## Sprint 11 — uCode 2 handoff
 
 **Goal:** Begin spatial experiments only on frozen uCode 1 contracts.

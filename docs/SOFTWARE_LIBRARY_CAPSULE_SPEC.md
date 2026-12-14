@@ -247,6 +247,32 @@ extraction require real code, so the manifest declares the extractor module and
 class while the `.lens.yaml` carries edition, coverage, permissions, and the
 semantic output shape.
 
+#### Permission policy (Sprint 10 enforcement)
+
+`validate_skin` / `validate_lens` pin the *shape* of a `permissions` block.
+The **policy** check (`check_permissions_policy` in `ucode_runtime/connector.py`)
+enforces the ceiling the Library will actually grant, and the catalogue launch
+gate (`_connector_failure` in `ucode_runtime/software_library.py`) refuses a
+title whose connector asks for more — the grant is never silently trimmed:
+
+| Field | Safe default (omitted) | Ceiling (refused beyond) |
+| --- | --- | --- |
+| `filesystem` | `read_only` | `scoped_write` |
+| `network` | `false` | `true` |
+| `max_memory_mb` | `64` | `256` |
+| `timeout_sec` | `30.0` | `120.0` |
+
+The defaults live in `DEFAULT_CONNECTOR_PERMISSIONS` and are the exact values
+the GridSmith SDK emits (`SKIN-Weaver` / `LENS-Craft`) and `CapsulePermissions`
+uses, so a connector and the capsule it ships inside share one vocabulary.
+Title detail reports each connector's *effective* grant (`permissions`,
+normalised through `normalize_permissions`) plus its policy verdict
+(`permissionsPolicy.withinPolicy` and any violations). Authors validate with
+`python3 scripts/check_connectors.py <path-or-dir>` — see
+`docs/CONNECTOR_AUTHORING.md` for the full authoring guide, including the
+top-level `edition` label consistency rule (`/edition` must name a declared
+`compatible_editions` entry).
+
 ## Compatibility evidence
 
 An edition is catalogue-ready only when it records:
