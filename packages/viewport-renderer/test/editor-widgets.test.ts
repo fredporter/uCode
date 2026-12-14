@@ -300,6 +300,38 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('reflects the active pixel colour on the swatches and the readout (Sprint 4 residual)', () => {
+    const store = new SurfaceStore()
+    store.pixelEditor.setColor(3)
+    const widget = new PixelWidget({ store, width: 600, height: 400 })
+    const root = asFake(widget.getElement())
+    const swatch = (n: number) => root.findAll(el => el.tagName === 'button' && el.textContent === String(n))[0]
+    const readout = () => root.findAll(el => el.attrs['data-role'] === 'active-colour')[0]
+    // Default colour 3 lands on its MODE7 swatch, named with its palette hex.
+    expect(swatch(3)?.attrs['aria-pressed']).toBe('true')
+    expect(swatch(3)?.style.fontWeight).toBe('bold')
+    expect(swatch(3)?.attrs['aria-label']).toContain('Yellow')
+    expect(swatch(3)?.title).toContain('#ffc107')
+    expect(readout()?.textContent).toContain('Colour: 3')
+    expect(readout()?.textContent).toContain('#ffc107')
+    // Picking an 8–31 colour (no swatch exists) still reports its identity.
+    store.pixelEditor.paint(2, 1, 9)
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    root.findByText('Pick')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 2, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 2, 1))
+    expect(store.pixelEditor.getColor()).toBe(9)
+    expect(readout()?.textContent).toContain('Colour: 9')
+    expect(readout()?.textContent).toContain('Pink')
+    expect(readout()?.textContent).toContain('#e83e8c')
+    for (let n = 0; n < 8; n++) expect(swatch(n)?.attrs['aria-pressed']).toBe('false')
+    // Swatch clicks still set the colour and refresh the active state.
+    swatch(5)?.click()
+    expect(store.pixelEditor.getColor()).toBe(5)
+    expect(swatch(5)?.attrs['aria-pressed']).toBe('true')
+    widget.destroy()
+  })
+
   it('flood-fills a region with the Grid Fill tool', () => {
     const store = new SurfaceStore({ cols: 4, rows: 2 })
     store.gridEditor.placeCharacter(1, 0, 'X')

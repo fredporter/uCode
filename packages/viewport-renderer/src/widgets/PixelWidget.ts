@@ -1,4 +1,4 @@
-import { actionFromKey, bufferToGrid, cursorAccessibleText, liveStatusAttributes, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
+import { PALETTE_PIXEL_32, actionFromKey, bufferToGrid, cursorAccessibleText, liveStatusAttributes, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
 import { attachTouchGestures, sizeControlsForPointer, type TouchGestureBinding } from './touchGestures'
 
@@ -30,6 +30,8 @@ export class PixelWidget {
   private undoButton: HTMLButtonElement
   private redoButton: HTMLButtonElement
   private toolButtons = new Map<string, HTMLButtonElement>()
+  private colourSwatches = new Map<number, HTMLButtonElement>()
+  private activeColourEl: HTMLSpanElement | null = null
   private labelEl: HTMLSpanElement
   private durationInput: HTMLInputElement
   private playButton: HTMLButtonElement
@@ -120,16 +122,25 @@ export class PixelWidget {
     const colourRow = document.createElement('div')
     colourRow.style.display = 'flex'
     colourRow.style.gap = '2px'
-    for (let colour = 0; colour < 8; colour++) {
+    // MODE7 8-swatch row (Grid/Layer parity). The active colour is reflected
+    // on every refresh — including a picked 8–31, which has no swatch — via
+    // aria-pressed/font-weight here and the "Colour:" readout below.
+    for (const entry of PALETTE_PIXEL_32.slice(0, 8)) {
       const swatch = document.createElement('button')
-      swatch.textContent = String(colour)
-      swatch.setAttribute('aria-label', `Colour ${colour}`)
+      swatch.textContent = String(entry.index)
+      swatch.setAttribute('aria-label', `Colour ${entry.index}: ${entry.name} (${entry.hex})`)
+      swatch.title = `${entry.name} (${entry.hex})`
       swatch.addEventListener('click', () => {
-        store.pixelEditor.setColor(colour)
+        store.pixelEditor.setColor(entry.index)
         this.tool = 'paint'
+        this.refresh(store)
       })
+      this.colourSwatches.set(entry.index, swatch as HTMLButtonElement)
       colourRow.appendChild(swatch)
     }
+    this.activeColourEl = document.createElement('span')
+    this.activeColourEl.setAttribute('data-role', 'active-colour')
+    colourRow.appendChild(this.activeColourEl)
     this.root.appendChild(colourRow)
     this.viewport = new CanvasViewport({
       width, height, zoom: 1, borderMode: 2, displayMode: 'teletext',
@@ -346,6 +357,20 @@ export class PixelWidget {
     this.labelEl.textContent = sel
       ? `Selection ${sel.width}×${sel.height} at ${sel.x},${sel.y}`
       : 'No selection'
+    // Active colour: no swatch is pressed for a picked 8–31, so the readout
+    // carries its identity (name/hex from the 32-colour palette).
+    const activeColour = editor.getColor()
+    for (const [index, swatch] of this.colourSwatches) {
+      const active = index === activeColour
+      swatch.setAttribute('aria-pressed', active ? 'true' : 'false')
+      swatch.style.fontWeight = active ? 'bold' : 'normal'
+    }
+    if (this.activeColourEl) {
+      const entry = PALETTE_PIXEL_32.find(c => c.index === activeColour)
+      this.activeColourEl.textContent = entry
+        ? `Colour: ${entry.index} ${entry.name} (${entry.hex})`
+        : `Colour: ${activeColour}`
+    }
     this.onionSkinButton.setAttribute('aria-pressed', this.onionSkin ? 'true' : 'false')
     this.onionSkinButton.style.fontWeight = this.onionSkin ? 'bold' : 'normal'
     for (const [label, button] of this.toolButtons) {
