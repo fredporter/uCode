@@ -1,0 +1,67 @@
+# Sprint 8 enhanced legacy vertical slice — pinned emulator capsule.
+#
+# The engine is pinned by the SHA-256 of its source
+# (ucode_runtime/tile_emulator.py), the same way the Depot BBC Console digest
+# pins the console engine. Re-pin this digest (and the LENS/evidence
+# fingerprints) whenever the adapter changes; the Library launch predicate
+# refuses the title until every pin matches again.
+format: ucode-capsule/1
+id: tile-fixture
+title: Tile Fixture
+version: "1.0.0"
+treatment: enhanced
+
+runtime:
+  type: pinned-emulator
+  engine: ucode-tile-machine
+  engine_version: "1.0.0"
+  engineSha256: 32e3f7db7fc2ea8544f3cb902195839cb5edff6eb28c8915d38b377f07745077
+  source: ucode_runtime/tile_emulator.py
+  machine: tile-10x6
+  entry: src/level1.tiles
+
+media:
+  policy: catalogue-owned
+  verification: evidence/compatibility.json
+  sha256: 0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce
+  bytes: 66
+  licence: CC0-1.0
+
+display:
+  source: lens-state
+  register: square
+  aspect: 16:9
+  compatibility_viewport: [320, 256]
+
+input:
+  profile: tile-keyboard
+  keyboard:
+    up: "up"
+    down: "down"
+    left: "left"
+    right: "right"
+    wait: "wait"
+    learn: "learn"
+  pointer: "tap-cell-to-command"
+  touch: equivalent
+  gamepad: optional
+
+lens:
+  connector: lens/tile_fixture.lens.yaml
+  coverage: world-extracted
+
+skin:
+  default: corrected
+  available: [original, corrected, enhanced]
+
+storage:
+  saves: snapshot
+
+resources:
+  network: disabled
+  cpu_profile: deterministic
+  memory_limit: runtime-defined
+
+provenance:
+  source: ucode-authored-fixture
+  redistribution: catalogue-owned

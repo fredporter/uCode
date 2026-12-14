@@ -17,11 +17,20 @@ from ucode_runtime.connector import (
     validate_lens_file,
     validate_skin_file,
 )
+from ucode_runtime.tile_emulator import emulator_fingerprint
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = REPO_ROOT / "library/catalogue.json"
 LAUNCHABLE_STATUSES = {"configured", "verified", "enhanced", "release"}
 MAX_TEXT_ASSET_BYTES = 256_000
+
+# Runtimes the Library can start from the catalogue. ``bbc-console`` launches
+# through the unified Terminal PTY; ``pinned-tile-emulator`` launches through
+# the pinned tile-emulator capsule adapter (Sprint 8), whose engine digest is
+# verified against the capsule record before launch. Any other runtime value
+# (``bbc-emulator``, ``container``, ``amiga-emulator``) names an intended
+# adapter with no pinned engine yet, so the title stays blocked.
+LAUNCHABLE_RUNTIMES = {"bbc-console", "pinned-tile-emulator"}
 
 
 def load_catalogue(path: Path | None = None) -> dict[str, Any]:
@@ -109,6 +118,43 @@ def _connector_failure(item: dict[str, Any]) -> str | None:
     return None
 
 
+def _capsule_engine_failure(item: dict[str, Any]) -> str | None:
+    """Why a pinned-emulator capsule cannot certify its engine, or None.
+
+    Only ``pinned-tile-emulator`` titles carry a ``capsule`` record: its
+    ``runtime.engineSha256`` must match the adapter source fingerprint, the
+    same way the Depot BBC Console digest pins the console engine. A title
+    that claims the pinned runtime without that record (or with a stale
+    digest) is not launchable, so an edited adapter can never silently
+    change what a verified capsule runs.
+    """
+    if str(item.get("runtime", "")) != "pinned-tile-emulator":
+        return None
+    capsule_ref = item.get("capsule")
+    if not capsule_ref:
+        return "Pinned emulator capsule record is not recorded"
+    path = _connector_path(str(capsule_ref))
+    if path is None or not path.is_file():
+        return "Pinned emulator capsule record is unavailable"
+    try:
+        from ucode_runtime.capsule_package import load_yaml_simple
+
+        capsule = load_yaml_simple(path)
+    except (OSError, ValueError, RuntimeError):
+        return "Pinned emulator capsule record could not be read"
+    engine = capsule.get("runtime") if isinstance(capsule.get("runtime"), dict) else {}
+    pinned = str(engine.get("engineSha256", ""))
+    if not pinned:
+        return "Pinned emulator capsule does not record an engine checksum"
+    try:
+        actual = emulator_fingerprint()
+    except OSError:
+        return "Pinned emulator engine is unavailable"
+    if actual.lower() != pinned.lower():
+        return "Emulator engine checksum does not match the capsule record"
+    return None
+
+
 def _verification_failure(item: dict[str, Any]) -> str | None:
     """Why this edition cannot be certified, or None when it can.
 
@@ -119,8 +165,11 @@ def _verification_failure(item: dict[str, Any]) -> str | None:
         return "User-supplied media required"
     if item.get("status") not in LAUNCHABLE_STATUSES:
         return "Edition is not marked launchable"
-    if str(item.get("runtime", "")) != "bbc-console":
+    if str(item.get("runtime", "")) not in LAUNCHABLE_RUNTIMES:
         return f"Runtime '{item.get('runtime', '')}' cannot launch from the Library"
+    capsule_failure = _capsule_engine_failure(item)
+    if capsule_failure:
+        return capsule_failure
     if not _entry_available(item):
         return "Capsule entry is missing"
     connector_failure = _connector_failure(item)
@@ -326,6 +375,19 @@ def launch_plan(title_id: str) -> dict[str, Any]:
             "reason": item.get("launchBlockedReason") or "Capsule is not verified for launch",
         }
     entry = (REPO_ROOT / str(item["entry"])).resolve()
+    if str(item.get("runtime", "")) == "pinned-tile-emulator":
+        # The emulator capsule runs behind the tile-emulator adapter, not the
+        # unified Terminal PTY. The launch plan names the adapter so the host
+        # starts it explicitly; the BBC Console path is unchanged.
+        return {
+            "id": title_id,
+            "launchable": True,
+            "runtime": "pinned-tile-emulator",
+            "adapter": "ucode_runtime/tile_emulator.py",
+            "session": "capsule",
+            "titleId": title_id,
+            "entry": str(entry),
+        }
     return {
         "id": title_id,
         "launchable": True,
