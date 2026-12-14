@@ -149,6 +149,26 @@ describe('CanvasViewport pan/zoom/gridlines', () => {
     }
   })
 
+  it('draws a double-height glyph once over two rows, bottom cell bg-only ([11d1a] S2)', () => {
+    const buf = createBuffer(4, 3)
+    buf[0][0] = { char: 'A', fg: 7, bg: 0, dh: 'top' }
+    buf[1][0] = { char: 'A', fg: 7, bg: 0, dh: 'bottom' }
+    const viewport = new CanvasViewport({
+      width: 240, height: 120, zoom: 1, borderMode: 2,
+      displayMode: 'teletext', palette: 'teletext', font: 'teletext50',
+      motionPreference: 'no-preference',
+    })
+    viewport.render(bufferToGrid(buf))
+    const ctx = (viewport as unknown as {
+      context: { fillText: ReturnType<typeof vi.fn>; scale: ReturnType<typeof vi.fn> }
+    }).context
+    // Exactly one glyph draw for the dh pair, stretched 2x vertically.
+    const aDraws = ctx.fillText.mock.calls.filter((c) => c[0] === 'A')
+    expect(aDraws.length).toBe(1)
+    expect(ctx.scale.mock.calls.some((c) => c[0] === 1 && c[1] === 2)).toBe(true)
+    viewport.destroy()
+  })
+
   it('clamps zoom to the GridCore range', () => {
     const viewport = makeViewport()
     viewport.setZoom(1000)

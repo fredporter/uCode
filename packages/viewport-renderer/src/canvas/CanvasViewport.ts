@@ -291,6 +291,9 @@ export class CanvasViewport extends ViewportWidget {
         continue
       }
       if (char === ' ') continue
+      // Double-height ([11d1a] S2): the top cell draws the glyph stretched
+      // over two rows; the bottom cell is background only.
+      if (cell.dh === 'bottom') continue
 
       const scaleX = cell.width ? cell.width / 24 : 1
       const scaleY = cell.dh ? 2 : 1
