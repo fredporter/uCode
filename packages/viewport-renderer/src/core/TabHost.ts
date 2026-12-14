@@ -175,8 +175,9 @@ export class TabHost {
       displayMode: 'teletext',
       palette: 'teletext',
       font: 'press-start-2p',
-      // D3: exact square-register 16:9 (48x27) default surface.
-      surface: new TerminalSurface({ cols: 48, rows: 27 }),
+      // D3: exact square-register 16:9 default surface (single-sourced
+      // as DEFAULT_TERMINAL_COLS/ROWS in gridcore; Sprint 2 T2).
+      surface: new TerminalSurface(),
       terminalWsUrl: options.terminalWsUrl,
       terminalSessionId: options.terminalSessionId,
       onTeletextNavigate: (page: number) => this.store.navigateToTeletext(page),

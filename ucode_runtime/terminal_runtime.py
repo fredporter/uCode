@@ -21,6 +21,10 @@ from aiohttp import WSMsgType, web
 from .basic_depot import resolve_console_executable
 from .prompt_ownership import PromptOwnership
 
+# Sprint 2 D3: intentional pre-resize winsize. The live client default is
+# the square-register 16:9 surface (48x27, gridcore DEFAULT_TERMINAL_COLS/
+# ROWS); the first client `resize` message drives the PTY to the surface
+# geometry, so these 40x25 values only size the PTY before that lands.
 DEFAULT_COLS = 40
 DEFAULT_ROWS = 25
 DEFAULT_SHELL = os.environ.get("SHELL", "/bin/zsh")

@@ -38,9 +38,20 @@ export type CommandHandler = (
   line: string,
 ) => string | OutputLine[] | Promise<string | OutputLine[]>;
 
+/**
+ * Default Terminal geometry (Delivery Sprint 2 decision D3): the exact
+ * square-register 16:9 surface, 48x27 — the live default consumed by
+ * TabHost, the raw-stream transport, and the demo. The historical 80x24
+ * remains available as an explicit option (`new TerminalSurface({cols:80,
+ * rows:24})`), never as the silent default; see docs/GRIDCORE_DISPLAY_SPRINTS.md
+ * crosswalk row "Sprint 2 — Terminal".
+ */
+export const DEFAULT_TERMINAL_COLS = 48;
+export const DEFAULT_TERMINAL_ROWS = 27;
+
 export interface TerminalSurfaceOptions {
-  cols?: number; // default 80
-  rows?: number; // default 24 (includes 1 prompt row)
+  cols?: number; // default DEFAULT_TERMINAL_COLS (48, decision D3)
+  rows?: number; // default DEFAULT_TERMINAL_ROWS (27; legacy shim prompt row included)
   prompt?: string; // default 'OK>'
   historySize?: number; // default 100
   /** Bounded stream scrollback lines (decision D8). Default 1000. */
@@ -96,8 +107,8 @@ export class TerminalSurface {
   private onChange: (() => void) | null = null;
 
   constructor(options: TerminalSurfaceOptions = {}) {
-    this.cols = options.cols ?? 80;
-    this.rows = options.rows ?? 24;
+    this.cols = options.cols ?? DEFAULT_TERMINAL_COLS;
+    this.rows = options.rows ?? DEFAULT_TERMINAL_ROWS;
     this.prompt = options.prompt ?? "OK>";
     this.maxHistory = options.historySize ?? 100;
     this.maxScrollback = Math.max(1, options.scrollbackSize ?? 1000);

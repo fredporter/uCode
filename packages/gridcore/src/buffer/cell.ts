@@ -29,8 +29,22 @@ export interface GridCell {
 export type BufferCell = GridCell;
 export type GridBuffer = GridCell[][];
 
-export const TERMINAL_COLS = 80;
-export const TERMINAL_ROWS = 24;
+/**
+ * Terminal geometry (Delivery Sprint 2 decision D3): the live default
+ * surface is the exact square-register 16:9, 48x27. The historical 80x24
+ * values survive only as `LEGACY_TERMINAL_COLS`/`LEGACY_TERMINAL_ROWS` for
+ * callers that explicitly opt into the old geometry. The Python PTY's
+ * 40x25 (`ucode_runtime/terminal_runtime.py`) is its intentional
+ * pre-resize winsize per D3 — the client resize drives it to 48x27.
+ */
+export const TERMINAL_COLS = 48;
+export const TERMINAL_ROWS = 27;
+
+/** @deprecated historical 80x24 Terminal geometry; pass explicit
+ * `new TerminalSurface({ cols: 80, rows: 24 })` if still needed. */
+export const LEGACY_TERMINAL_COLS = 80;
+/** @deprecated historical 80x24 Terminal geometry. */
+export const LEGACY_TERMINAL_ROWS = 24;
 
 export function createBufferCell(
   char = " ",

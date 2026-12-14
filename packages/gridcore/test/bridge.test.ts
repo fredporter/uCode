@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RuntimeBridge } from '../src/bridge/runtime-bridge'
+import { LOCAL_DEMO_LABEL, LOCAL_DEMO_VERBS, RuntimeBridge } from '../src/bridge/runtime-bridge'
 import type { TeletextPage } from '../src/teletext/teletext-surface'
 
 const PAGE: TeletextPage = {
@@ -58,6 +58,81 @@ describe('RuntimeBridge', () => {
 
   it('reports in-process mode by default', () => {
     expect(new RuntimeBridge().getMode()).toBe('in-process')
+  })
+
+  // Sprint 2 T1 inventory: the default in-process dispatcher is a canned
+  // LOCAL DEMO (keep-and-label, operator Q3 recommended option). Every
+  // HELP verb must answer with a non-"Unknown command" result, and HELP
+  // itself must carry the local-demo label so canned output is never
+  // mistaken for real runtime output. Real dispatch lives in the remote
+  // PTY (ucode_runtime/terminal_runtime.py) and the process bridge
+  // (gridcore_adapter.py dispatch_command); a mocked-out verb here is a
+  // test failure, not a silent gap.
+  describe('Sprint 2 T1: local-demo dispatcher inventory', () => {
+    // One representative invocation per LOCAL_DEMO_VERBS entry. Verbs with
+    // required arguments get the minimal valid form so the reply is the
+    // verb's real (canned) behaviour, not a usage error.
+    const INVOCATIONS: Record<string, string> = {
+      HELP: 'HELP',
+      BEEP: 'BEEP',
+      RENUM: 'RENUM',
+      GRID: 'GRID',
+      LAYER: 'LAYER',
+      MAP: 'MAP',
+      WORLD: 'WORLD',
+      VAULT: 'VAULT',
+      'VAULT.OPEN': 'VAULT.OPEN notes/tasks.md',
+      'VAULT.LIST': 'VAULT.LIST',
+      CEEFAX: 'CEEFAX',
+      'TELETEXT.PAGE': 'TELETEXT.PAGE 300',
+      'CAPSULE.LIST': 'CAPSULE.LIST',
+      'CAPSULE.GET': 'CAPSULE.GET hero_x',
+      'CAPSULE.RUN': 'CAPSULE.RUN nethack',
+      UVOX: 'UVOX',
+      SKIN: 'SKIN',
+      LENS: 'LENS',
+      QUIT: 'QUIT',
+    }
+
+    it('exports the full verb inventory (HELP order)', () => {
+      expect([...LOCAL_DEMO_VERBS]).toEqual([
+        'HELP', 'BEEP', 'RENUM', 'GRID', 'LAYER', 'MAP', 'WORLD', 'VAULT',
+        'VAULT.OPEN', 'VAULT.LIST', 'CEEFAX', 'TELETEXT.PAGE', 'CAPSULE.LIST',
+        'CAPSULE.GET', 'CAPSULE.RUN', 'UVOX', 'SKIN', 'LENS', 'QUIT',
+      ])
+    })
+
+    it('flags the default bridge as running the local-demo dispatcher', () => {
+      expect(new RuntimeBridge().usesLocalDemoDispatcher()).toBe(true)
+      const injected = new RuntimeBridge({ dispatcher: () => ({ output: 'real' }) })
+      expect(injected.usesLocalDemoDispatcher()).toBe(false)
+    })
+
+    it('HELP labels local-demo mode honestly', async () => {
+      const bridge = new RuntimeBridge()
+      let output: unknown = null
+      bridge.on('command-output', (o) => { output = o })
+      await bridge.sendCommand('HELP')
+      const text = Array.isArray(output) ? output.join('\n') : String(output)
+      expect(text).toContain('local demo')
+      expect(text).toContain(LOCAL_DEMO_LABEL)
+      for (const verb of LOCAL_DEMO_VERBS) expect(text).toContain(verb)
+    })
+
+    it('every inventoried verb maps to a non-canned-failure reply', async () => {
+      const bridge = new RuntimeBridge()
+      const outputs = new Map<string, unknown>()
+      bridge.on('command-output', (o) => { outputs.set('last', o) })
+      for (const verb of LOCAL_DEMO_VERBS) {
+        const invocation = INVOCATIONS[verb]
+        expect(invocation, `missing invocation for ${verb}`).toBeDefined()
+        await bridge.sendCommand(invocation)
+        const out = outputs.get('last')
+        const text = Array.isArray(out) ? out.join('\n') : String(out)
+        expect(text, `${verb} (${invocation}) routed to Unknown command`).not.toContain('Unknown command')
+        expect(text.length, `${verb} produced empty output`).toBeGreaterThan(0)
+      }
+    })
   })
 
   describe('defaultDispatcher BBC BASIC extended syntax', () => {

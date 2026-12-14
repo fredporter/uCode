@@ -24,9 +24,33 @@ export type {
   RuntimeBridgeOptions,
 } from './types'
 
-// ── Default in-process dispatcher ────────────────────────────────
+// ── Default in-process dispatcher (LOCAL DEMO ONLY) ──────────────
+//
+// `defaultDispatcher` is the canned, in-process demo dispatcher used when
+// no live backend is wired: `new TerminalSurface()` local mode, tests, and
+// the websocket/process fallbacks below. Its replies are labelled
+// "(local demo)" in HELP so they can never be mistaken for real runtime
+// output. The real dispatch paths are:
+//   - remote PTY: `ucode_runtime/terminal_runtime.py` (shell-first,
+//     `basic`/`QUIT` cycle) via `TerminalTransport` — the Terminal
+//     widget's single dispatch owner when a WS URL is set; and
+//   - process bridge: `runtimes/basic/bridge/gridcore_adapter.py`
+//     `dispatch_command` (SessionState-backed) via `createProcessBridge`.
+// Retiring or rewiring this mock is Sprint 1 territory ([e35fe] narrow
+// residual); this round only labels it honestly (Sprint 2 T1).
+// Verb inventory is pinned by `test/bridge.test.ts` (`LOCAL_DEMO_VERBS`).
 
-const HELP_TEXT = 'Commands: HELP BEEP RENUM GRID LAYER MAP WORLD VAULT VAULT.OPEN VAULT.LIST CEEFAX TELETEXT.PAGE CAPSULE.LIST CAPSULE.GET CAPSULE.RUN UVOX SKIN LENS QUIT'
+/** Verbs served by the local-demo dispatcher (HELP order). */
+export const LOCAL_DEMO_VERBS = [
+  'HELP', 'BEEP', 'RENUM', 'GRID', 'LAYER', 'MAP', 'WORLD', 'VAULT',
+  'VAULT.OPEN', 'VAULT.LIST', 'CEEFAX', 'TELETEXT.PAGE', 'CAPSULE.LIST',
+  'CAPSULE.GET', 'CAPSULE.RUN', 'UVOX', 'SKIN', 'LENS', 'QUIT',
+] as const;
+
+/** Status line identifying local-demo (canned) dispatch, shown in HELP. */
+export const LOCAL_DEMO_LABEL = 'local demo dispatcher (canned replies; real output via the PTY or process bridge)';
+
+const HELP_TEXT = `Commands (local demo): ${LOCAL_DEMO_VERBS.join(' ')}.\n(${LOCAL_DEMO_LABEL})`;
 
 function defaultDispatcher(command: string): CommandResult {
   const upper = command.toUpperCase().trim()
@@ -244,6 +268,16 @@ export class RuntimeBridge {
   getDispatcher(): CommandDispatcher { return this.dispatcher }
   setDispatcher(dispatcher: CommandDispatcher): void { this.dispatcher = dispatcher }
   getMode(): BridgeMode { return this.mode }
+
+  /**
+   * True while the bridge still runs the canned local-demo dispatcher
+   * (Sprint 2 T1): no injected dispatcher, no process bridge, no live
+   * websocket. Hosts use this to label the Terminal status honestly
+   * ("local demo") instead of implying real runtime output.
+   */
+  usesLocalDemoDispatcher(): boolean {
+    return this.dispatcher === defaultDispatcher && !this.processBridge
+  }
 
   async connectWebSocket(url: string): Promise<void> {
     this.mode = 'websocket'

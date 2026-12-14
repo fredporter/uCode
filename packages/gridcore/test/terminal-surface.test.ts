@@ -1,13 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { TerminalSurface } from '../src/terminal/terminal-surface'
+import {
+  DEFAULT_TERMINAL_COLS,
+  DEFAULT_TERMINAL_ROWS,
+  TerminalSurface,
+} from '../src/terminal/terminal-surface'
+import {
+  TRANSPORT_DEFAULT_COLS,
+  TRANSPORT_DEFAULT_ROWS,
+} from '../src/terminal/terminal-transport'
+import { LEGACY_TERMINAL_COLS, LEGACY_TERMINAL_ROWS, TERMINAL_COLS, TERMINAL_ROWS } from '../src/buffer/cell'
 
 describe('TerminalSurface', () => {
-  it('creates a terminal with default dimensions', () => {
+  it('creates a terminal with the D3 default dimensions (48x27)', () => {
     const term = new TerminalSurface()
-    expect(term.cols).toBe(80)
-    expect(term.rows).toBe(24)
+    expect(term.cols).toBe(48)
+    expect(term.rows).toBe(27)
     expect(term.prompt).toBe('OK>')
     expect(term.getInput()).toBe('')
+  })
+
+  it('Sprint 2 T2: surface, transport, and buffer defaults agree (single source)', () => {
+    expect(DEFAULT_TERMINAL_COLS).toBe(48)
+    expect(DEFAULT_TERMINAL_ROWS).toBe(27)
+    expect(TERMINAL_COLS).toBe(DEFAULT_TERMINAL_COLS)
+    expect(TERMINAL_ROWS).toBe(DEFAULT_TERMINAL_ROWS)
+    expect(TRANSPORT_DEFAULT_COLS).toBe(DEFAULT_TERMINAL_COLS)
+    expect(TRANSPORT_DEFAULT_ROWS).toBe(DEFAULT_TERMINAL_ROWS)
+    // The historical geometry is an explicit opt-in, not the silent default.
+    expect(LEGACY_TERMINAL_COLS).toBe(80)
+    expect(LEGACY_TERMINAL_ROWS).toBe(24)
+    const legacy = new TerminalSurface({ cols: LEGACY_TERMINAL_COLS, rows: LEGACY_TERMINAL_ROWS })
+    expect(legacy.cols).toBe(80)
+    expect(legacy.rows).toBe(24)
   })
 
   it('creates a terminal with custom options', () => {

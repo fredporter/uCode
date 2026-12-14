@@ -74,6 +74,16 @@ export interface TerminalSocketLike {
 
 export type TerminalSocketFactory = (url: string) => TerminalSocketLike;
 
+/**
+ * Default transport geometry, mirrored from the surface (decision D3):
+ * {@link DEFAULT_TERMINAL_COLS}/{@link DEFAULT_TERMINAL_ROWS}. Kept as
+ * literals here so the transport module stays dependency-free of the
+ * surface module's heavier import graph; `terminal-surface.test.ts` pins
+ * the two to the same numbers.
+ */
+export const TRANSPORT_DEFAULT_COLS = 48;
+export const TRANSPORT_DEFAULT_ROWS = 27;
+
 export interface TerminalTransportOptions {
   url: string;
   sessionId?: string;
@@ -116,8 +126,8 @@ export class TerminalTransport {
   constructor(options: TerminalTransportOptions) {
     this.url = options.url;
     this.sessionId = options.sessionId;
-    this.cols = options.cols ?? 48;
-    this.rows = options.rows ?? 27;
+    this.cols = options.cols ?? TRANSPORT_DEFAULT_COLS;
+    this.rows = options.rows ?? TRANSPORT_DEFAULT_ROWS;
     this.socketFactory = options.socketFactory ?? defaultSocketFactory;
     this.handlers = options.handlers ?? {};
     const reconnect = options.reconnect;
