@@ -178,14 +178,48 @@ function defaultDispatcher(command: string): CommandResult {
 // ── RuntimeBridge ─────────────────────────────────────────────────
 
 /**
+ * Status line identifying a bridge that fell back to the local demo because
+ * the live Python process could not be started (Sprint 1 — Runtime bridge:
+ * real dispatch). Shown via `bridge.fallbackReason` / the options result so
+ * a fallback is never mistaken for real runtime output.
+ */
+export const PROCESS_BRIDGE_FALLBACK_LABEL =
+  'local demo dispatcher (Python process bridge unavailable; real output via the PTY or process bridge)';
+
+/**
  * Create a RuntimeBridge wired to a live Python process.
  * Spawns `python gridcore_adapter.py` via PythonProcessBridge and
  * replaces the mock dispatcher with real JSON-RPC dispatch.
+ *
+ * Clean fallback (Sprint 1): if the subprocess cannot be spawned, never
+ * answers a HELP probe, or exits immediately, this resolves to an
+ * in-process bridge on the labelled local-demo dispatcher (never throws)
+ * with `fallbackReason` set and mode `'in-process'`. A live bridge reports
+ * mode `'process'`. Session state (`resetSession`/`getGridState`) is only
+ * meaningful in process mode; `loadTeletextPage` falls through to the
+ * injected loader whenever the process bridge yields no page.
  */
 export async function createProcessBridge(options?: PythonBridgeOptions): Promise<RuntimeBridge> {
   const proc = new PythonProcessBridge(options)
-  const dispatcher = await proc.start()
-  const result = new RuntimeBridge({ dispatcher })
+  let dispatcher: CommandDispatcher | null = null
+  try {
+    dispatcher = await proc.start()
+  } catch {
+    dispatcher = null
+  }
+  if (!dispatcher || !(await proc.ping())) {
+    const reason =
+      'Python process bridge unavailable (failed to start or probe); fell back to the local demo dispatcher.';
+    try { proc.stop() } catch { /* already dead */ }
+    const fallback = new RuntimeBridge()
+    fallback.fallbackReason = reason
+    return fallback
+  }
+  const friendly: CommandDispatcher = async (command: string) => {
+    if (!proc.isReady()) return { output: 'Python runtime not running.' }
+    return dispatcher!(command)
+  };
+  const result = new RuntimeBridge({ dispatcher: friendly, mode: 'process' })
   result.attachProcessBridge(proc)
   return result
 }
@@ -196,11 +230,26 @@ export class RuntimeBridge {
   private teletextLoader: ((page: number) => TeletextPage | Promise<TeletextPage | null> | null) | null
   private processBridge: PythonProcessBridge | null = null
   private listeners: Map<string, Set<(...args: unknown[]) => void>> = new Map()
+  /**
+   * Set only when a process-bridge start fell back to the local demo
+   * (see `createProcessBridge`). Empty string = no fallback occurred.
+   */
+  fallbackReason = ''
 
   constructor(options: RuntimeBridgeOptions = {}) {
-    this.mode = options.mode ?? 'in-process'
+    // Normalise the legacy 'mock' alias and a bare 'process'/'websocket'
+    // request with no backing transport to the honest in-process mode;
+    // `attachProcessBridge` / `connectWebSocket` set the real mode.
+    const requested = options.mode ?? 'in-process'
+    this.mode =
+      requested === 'mock' || requested === 'process' || requested === 'websocket'
+        ? 'in-process'
+        : requested
     this.dispatcher = options.dispatcher ?? defaultDispatcher
     this.teletextLoader = options.teletextLoader ?? null
+    // An explicitly injected dispatcher with mode 'process' is honoured so
+    // `createProcessBridge`'s friendly wrapper reports truthfully.
+    if (options.mode === 'process' && options.dispatcher) this.mode = 'process'
   }
 
   // ── Event system ──
@@ -230,9 +279,18 @@ export class RuntimeBridge {
     }
   }
 
+  /**
+   * Load a teletext page. Priority: live Python `teletext_page` RPC
+   * (process mode) → injected `teletextLoader` → null. A process bridge
+   * that yields no page (unknown route, dead subprocess, RPC error) falls
+   * through to the loader instead of masking it — clean fallback.
+   */
   async loadTeletextPage(pageNumber: number): Promise<TeletextPage | null> {
-    if (this.processBridge) {
-      try { return await this.processBridge.teletextPage(pageNumber) } catch { return null }
+    if (this.processBridge?.isReady()) {
+      try {
+        const page = await this.processBridge.teletextPage(pageNumber)
+        if (page) return page
+      } catch { /* fall through to the injected loader */ }
     }
     if (this.teletextLoader) {
       try { return await this.teletextLoader(pageNumber) } catch { return null }
@@ -259,6 +317,10 @@ export class RuntimeBridge {
   /** Attach a live Python process bridge (used by createProcessBridge). */
   attachProcessBridge(proc: PythonProcessBridge): void {
     this.processBridge = proc
+    this.mode = 'process'
+    this.fallbackReason = ''
+    const dispatcher = proc.getDispatcher()
+    if (dispatcher) this.dispatcher = dispatcher
   }
 
   getProcessBridge(): PythonProcessBridge | null {
@@ -280,6 +342,12 @@ export class RuntimeBridge {
   }
 
   async connectWebSocket(url: string): Promise<void> {
+    // A websocket dispatch owner replaces any process bridge: stop it so
+    // `getMode()`/`usesLocalDemoDispatcher()` never describe two owners.
+    if (this.processBridge) {
+      try { this.processBridge.stop() } catch { /* already dead */ }
+      this.processBridge = null
+    }
     this.mode = 'websocket'
     try {
       const ws = new WebSocket(url)
@@ -302,8 +370,12 @@ export class RuntimeBridge {
         setTimeout(() => reject(new Error('WebSocket connection timeout')), 5000)
       })
     } catch (err) {
+      // Clean fallback: mode returns to in-process on the labelled local
+      // demo dispatcher and the half-open socket is cleared. Never leave
+      // mode='websocket' dangling over a dead socket.
       this.mode = 'in-process'
       this.dispatcher = defaultDispatcher
+      if (this._ws) { try { this._ws.close() } catch { /* ignore */ } this._ws = null }
       throw err
     }
   }
@@ -319,6 +391,7 @@ export class RuntimeBridge {
       this.processBridge.stop()
       this.processBridge = null
     }
+    this.mode = 'in-process'
     this.dispatcher = defaultDispatcher
   }
 

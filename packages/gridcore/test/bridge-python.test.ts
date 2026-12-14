@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { PythonProcessBridge } from '../src/bridge/python-process-bridge'
+import { createProcessBridge } from '../src/bridge/runtime-bridge'
 
 function hasPython(): boolean {
   try {
@@ -47,4 +48,58 @@ describeBridge('PythonProcessBridge (integration)', () => {
 
     proc.stop()
   }, 15000)
+
+  // Sprint 1 acceptance through the public RuntimeBridge surface (not just
+  // PythonProcessBridge directly): createProcessBridge must report process
+  // mode, loadTeletextPage must reach the Python teletext_page RPC, and
+  // session state (GRID SET/GET, resetSession, getGridState) must round-trip
+  // over the single shared SessionState in the subprocess.
+  it('RuntimeBridge via createProcessBridge: real dispatch + teletext RPC + session', async () => {
+    const bridge = await createProcessBridge()
+    try {
+      expect(bridge.getMode()).toBe('process')
+      expect(bridge.usesLocalDemoDispatcher()).toBe(false)
+      expect(bridge.fallbackReason).toBe('')
+
+      const outputs: unknown[] = []
+      const navs: unknown[] = []
+      bridge.on('command-output', (o) => { outputs.push(o) })
+      bridge.on('teletext-navigate', (p) => { navs.push(p) })
+
+      await bridge.sendCommand('HELP')
+      expect(String(outputs.at(-1))).toContain('CEEFax'.toUpperCase())
+      expect(String(outputs.at(-1))).not.toContain('local demo')
+
+      await bridge.sendCommand('GRID SET 3 3 #')
+      expect(String(outputs.at(-1))).toContain("Set (3,3) to '#'")
+      await bridge.sendCommand('GRID GET 3 3')
+      expect(String(outputs.at(-1))).toContain("(3,3) = '#'")
+
+      await bridge.sendCommand('CEEFAX 400')
+      expect(navs.at(-1)).toBe(400)
+
+      const page400 = await bridge.loadTeletextPage(400)
+      expect(page400?.page).toBe(400)
+      expect(page400?.title).toContain('Vault')
+
+      const page100 = await bridge.loadTeletextPage(100)
+      expect(page100?.page).toBe(100)
+      expect(page100?.title).toContain('Main Index')
+
+      // Unknown route: RPC yields null (no loader injected here).
+      expect(await bridge.loadTeletextPage(999)).toBeNull()
+
+      const grid = await bridge.getGridState()
+      expect(grid?.width).toBeGreaterThan(0)
+      expect(grid?.height).toBeGreaterThan(0)
+      expect(grid?.cells[3]?.[3]?.char).toBe('#')
+
+      expect(await bridge.resetSession()).toContain('reset')
+      await bridge.sendCommand('GRID GET 3 3')
+      expect(String(outputs.at(-1))).toContain("(3,3) = ' '")
+    } finally {
+      bridge.stopProcessBridge()
+    }
+    expect(bridge.getMode()).toBe('in-process')
+  }, 20000)
 })

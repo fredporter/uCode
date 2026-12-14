@@ -120,7 +120,36 @@ export class PythonProcessBridge {
 
   /** Check if the bridge is running */
   isReady(): boolean {
-    return this.ready && this.process !== null
+    return this.ready && this.process !== null && this.process.exitCode === null
+  }
+
+  /**
+   * The dispatcher minted by `start()`, without spawning anything.
+   * `RuntimeBridge` uses this to detect a failed start (no dispatcher was
+   * produced) and fall back cleanly instead of holding a dead dispatcher.
+   */
+  getDispatcher(): CommandDispatcher | null {
+    return this.dispatcher
+  }
+
+  /**
+   * Probe the live subprocess with a cheap `session_reset`-free round-trip:
+   * dispatches `HELP` (stateless in the adapter) and reports whether a real
+   * answer came back. A spawned-but-broken interpreter rejects/times out
+   * here, which is what `createProcessBridge`'s clean fallback keys on.
+   * Never throws.
+   */
+  async ping(): Promise<boolean> {
+    // Spawn failures (missing interpreter) surface asynchronously; yield
+    // once so exit/error handlers settle `ready` before the probe.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    if (!this.isReady()) return false
+    try {
+      const result = await this.dispatchCommand('HELP')
+      return typeof result.output === 'string' && result.output.length > 0
+    } catch {
+      return false
+    }
   }
 
   // ── Private helpers ──────────────────────────────────────────

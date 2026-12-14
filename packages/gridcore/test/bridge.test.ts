@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { LOCAL_DEMO_LABEL, LOCAL_DEMO_VERBS, RuntimeBridge } from '../src/bridge/runtime-bridge'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  LOCAL_DEMO_LABEL,
+  LOCAL_DEMO_VERBS,
+  PROCESS_BRIDGE_FALLBACK_LABEL,
+  RuntimeBridge,
+  createProcessBridge,
+} from '../src/bridge/runtime-bridge'
 import type { TeletextPage } from '../src/teletext/teletext-surface'
 
 const PAGE: TeletextPage = {
@@ -58,6 +64,92 @@ describe('RuntimeBridge', () => {
 
   it('reports in-process mode by default', () => {
     expect(new RuntimeBridge().getMode()).toBe('in-process')
+  })
+
+  // Sprint 1 — Runtime bridge: real dispatch. Mode must describe the
+  // backend that actually owns dispatch: process only with a live
+  // subprocess, websocket only while connected, in-process otherwise.
+  // The legacy 'mock' alias and bare transport requests without a
+  // backing transport normalise to in-process.
+  describe('Sprint 1: unified mode + clean fallback', () => {
+    it('normalises legacy/mock modes to in-process', () => {
+      expect(new RuntimeBridge({ mode: 'mock' }).getMode()).toBe('in-process')
+      expect(new RuntimeBridge({ mode: 'process' }).getMode()).toBe('in-process')
+      expect(new RuntimeBridge({ mode: 'websocket' }).getMode()).toBe('in-process')
+      expect(new RuntimeBridge({ mode: 'in-process' }).getMode()).toBe('in-process')
+    })
+
+    it('honours an injected process dispatcher as process mode', () => {
+      const bridge = new RuntimeBridge({
+        mode: 'process',
+        dispatcher: () => ({ output: 'real' }),
+      })
+      expect(bridge.getMode()).toBe('process')
+      expect(bridge.usesLocalDemoDispatcher()).toBe(false)
+    })
+
+    it('attachProcessBridge switches mode to process and clears fallback', () => {
+      const bridge = new RuntimeBridge()
+      bridge.fallbackReason = 'stale'
+      const proc = {
+        isReady: () => true,
+        getDispatcher: () => () => ({ output: 'from python' }),
+        teletextPage: async () => PAGE,
+        resetSession: async () => 'Session reset.',
+        gridState: async () => ({ width: 1, height: 1, cells: [] }),
+        stop: () => {},
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      bridge.attachProcessBridge(proc as any)
+      expect(bridge.getMode()).toBe('process')
+      expect(bridge.fallbackReason).toBe('')
+      expect(bridge.usesLocalDemoDispatcher()).toBe(false)
+    })
+
+    it('stopProcessBridge returns to in-process local demo', () => {
+      const bridge = new RuntimeBridge()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      bridge.attachProcessBridge({
+        isReady: () => true,
+        getDispatcher: () => () => ({ output: 'from python' }),
+        stop: vi.fn(),
+      } as any)
+      bridge.stopProcessBridge()
+      expect(bridge.getMode()).toBe('in-process')
+      expect(bridge.usesLocalDemoDispatcher()).toBe(true)
+      expect(bridge.getProcessBridge()).toBeNull()
+    })
+
+    it('loadTeletextPage prefers the process RPC and falls through to the loader', async () => {
+      const calls: number[] = []
+      const bridge = new RuntimeBridge({ teletextLoader: (n) => { calls.push(n); return PAGE } })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      bridge.attachProcessBridge({
+        isReady: () => true,
+        getDispatcher: () => () => ({ output: 'x' }),
+        // Unknown route: RPC yields no page -> loader must serve it.
+        teletextPage: async () => null,
+        stop: () => {},
+      } as any)
+      expect(await bridge.loadTeletextPage(999)).toBe(PAGE)
+      expect(calls).toEqual([999])
+    })
+
+    it('createProcessBridge falls back cleanly when the interpreter is missing', async () => {
+      const bridge = await createProcessBridge({ python: 'definitely-not-a-python-ucode-xyz' })
+      expect(bridge.getMode()).toBe('in-process')
+      expect(bridge.usesLocalDemoDispatcher()).toBe(true)
+      expect(bridge.fallbackReason).toContain('local demo')
+      expect(PROCESS_BRIDGE_FALLBACK_LABEL).toContain('local demo')
+      // Fallback dispatch is the labelled demo, never a dead RPC.
+      let output: unknown = null
+      bridge.on('command-output', (o) => { output = o })
+      await bridge.sendCommand('HELP')
+      expect(String(output)).toContain('local demo')
+      expect(await bridge.loadTeletextPage(100)).toBeNull()
+      expect(await bridge.getGridState()).toBeNull()
+      expect(await bridge.resetSession()).toContain('No live session')
+    }, 15000)
   })
 
   // Sprint 2 T1 inventory: the default in-process dispatcher is a canned

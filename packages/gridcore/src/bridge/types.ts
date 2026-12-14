@@ -12,7 +12,17 @@
 import type { OutputLine } from '../terminal/terminal-surface'
 import type { TeletextPage } from '../teletext/teletext-surface'
 
-export type BridgeMode = 'in-process' | 'websocket' | 'mock'
+/**
+ * Which backend owns dispatch for a `RuntimeBridge`:
+ * - `'process'` — live Python `gridcore_adapter` subprocess (real dispatch);
+ * - `'websocket'` — JSON-command WebSocket (`connectWebSocket`);
+ * - `'in-process'` — injected dispatcher, or the labelled local-demo
+ *   dispatcher when none is injected;
+ * - `'mock'` — legacy alias kept for compatibility; never assigned by the
+ *   bridge itself (an explicit `mode: 'mock'` option is normalised to
+ *   `'in-process'` in the constructor).
+ */
+export type BridgeMode = 'in-process' | 'websocket' | 'process' | 'mock'
 
 export interface BridgeMessage {
   type: 'command' | 'output' | 'teletext-load' | 'teletext-page' | 'error'
