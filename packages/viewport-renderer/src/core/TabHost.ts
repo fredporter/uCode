@@ -43,7 +43,21 @@ export interface TabHostOptions {
   terminalWsUrl?: string
   /** Host-supplied session id for reconnect across tab switches. */
   terminalSessionId?: string
+  /**
+   * Opt-in localStorage autosave key (Sprint 7 CP2). When set, the host
+   * restores a previously autosaved `ucode-project-v1` document on
+   * construction and writes it back (debounced) whenever the shared store
+   * is dirty. Absent => zero storage access; embedders are unaffected.
+   */
+  persistKey?: string
+  /** Storage seam for tests; defaults to `globalThis.localStorage`. */
+  persistStorage?: Pick<Storage, 'getItem' | 'setItem'>
+  /** Autosave debounce (ms). Defaults to 250; `0` writes synchronously. */
+  persistDebounceMs?: number
 }
+
+/** Maximum autosaved project size accepted/written (1 MiB, Sprint 7 CP2). */
+const MAX_PERSIST_CHARS = 1024 * 1024
 
 /**
  * Embeddable tab host for the five uCode tabs (Terminal, Teletext, Pixel,
@@ -70,8 +84,22 @@ export class TabHost {
   private unsubscribe: () => void
   private lastDragPoint: { x: number; y: number } | null = null
   private fileInput: HTMLInputElement | null = null
+  private readonly persistKey?: string
+  private readonly persistStorage?: Pick<Storage, 'getItem' | 'setItem'>
+  private readonly persistDebounceMs: number
+  private persistTimer: ReturnType<typeof setTimeout> | null = null
+  private restoringPersist = false
+  private lastPersistedTab: string | null = null
+  private keydownListener: (event: KeyboardEvent) => void
 
   constructor(options: TabHostOptions = {}) {
+    this.persistKey = options.persistKey
+    this.persistDebounceMs = options.persistDebounceMs ?? 250
+    if (options.persistStorage) this.persistStorage = options.persistStorage
+    else if (options.persistKey) {
+      try { this.persistStorage = globalThis.localStorage } catch { this.persistStorage = undefined }
+    }
+    this.keydownListener = (event: KeyboardEvent) => this.handleTabShortcut(event)
     this.store = options.store ?? new SurfaceStore()
     const width = options.width ?? 960
     const height = options.height ?? 600
@@ -81,6 +109,8 @@ export class TabHost {
     this.root.style.flexDirection = 'column'
 
     this.tabBar = document.createElement('div')
+    this.tabBar.setAttribute('role', 'tablist')
+    this.tabBar.setAttribute('aria-label', 'uCode tabs')
     this.tabBar.style.display = 'flex'
     this.tabBar.style.gap = '4px'
     this.tabBar.style.padding = '4px'
@@ -117,13 +147,25 @@ export class TabHost {
     this.root.appendChild(this.saveBar)
     this.root.appendChild(this.content)
 
-    for (const tab of TABS) {
+    TABS.forEach((tab, index) => {
       const btn = document.createElement('button')
       btn.textContent = tab
+      btn.setAttribute('role', 'tab')
+      btn.setAttribute('id', `ucode-tab-${tab}`)
+      btn.setAttribute('aria-controls', 'ucode-tab-content')
+      btn.setAttribute('aria-selected', 'false')
+      btn.tabIndex = -1
+      btn.title = `Ctrl/Cmd+${index + 1}`
       btn.addEventListener('click', () => this.store.setActiveTab(tab))
       this.tabBar.appendChild(btn)
       this.buttons.set(tab, btn)
-    }
+    })
+    this.content.setAttribute('role', 'tabpanel')
+    this.content.setAttribute('id', 'ucode-tab-content')
+    // Host-level Ctrl/Cmd+1..5 tab shortcuts (Sprint 7 CP1). Attached to
+    // the root only, so embedders' own key handling outside the host is
+    // not intercepted; removed in destroy().
+    this.root.addEventListener('keydown', this.keydownListener)
 
     this.terminal = new TerminalWidget({
       width,
@@ -158,10 +200,18 @@ export class TabHost {
     this.layer = new LayerWidget({ store: this.store, width, height })
     this.glyphs = new GlyphPanelWidget({ store: this.store })
 
-    this.unsubscribe = this.store.subscribe(() => this.renderActive())
+    // Restore an autosaved project before subscribing/rendering so the
+    // restored document is the first paint and does not re-trigger autosave.
+    const restored = this.restorePersisted()
+    if (!this.persistKey) this.lastPersistedTab = this.store.getActiveTab()
+    this.unsubscribe = this.store.subscribe(() => {
+      this.renderActive()
+      if (!this.restoringPersist) this.schedulePersist()
+    })
 
     if (options.target) options.target.appendChild(this.root)
     this.renderActive()
+    if (restored) this.saveStatus.textContent = 'restored autosave (clean)'
   }
 
   /**
@@ -172,6 +222,9 @@ export class TabHost {
   saveProject(): string {
     const json = JSON.stringify(this.store.serializeProject())
     this.store.markAllSaved()
+    // Explicit file save supersedes the autosave copy: keep the stored
+    // value current so a reload restores exactly what was saved.
+    if (this.persistKey) this.persistNow(json)
     this.saveStatus.textContent = 'saved (clean)'
     this.downloadProject(json)
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -222,6 +275,86 @@ export class TabHost {
     }
   }
 
+  /**
+   * Host-level tab shortcut: Ctrl/Cmd+1..5 selects terminal..layer.
+   * Plain digits are deliberately unused (they collide with Teletext page
+   * entry and Terminal typing). Editing contexts (input/textarea/select/
+   * contentEditable, IME composition) never switch tabs, so text entry and
+   * the editors' own Ctrl chords (undo/copy/…) are untouched.
+   */
+  private handleTabShortcut(event: KeyboardEvent): void {
+    if (event.isComposing) return
+    const target = event.target as HTMLElement | null
+    const tag = target?.tagName ?? ''
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if (target?.isContentEditable) return
+    if (!event.ctrlKey && !event.metaKey) return
+    if (event.altKey) return
+    const index = ['1', '2', '3', '4', '5'].indexOf(event.key)
+    if (index < 0) return
+    const tab = TABS[index]
+    if (!tab) return
+    event.preventDefault()
+    this.store.setActiveTab(tab)
+  }
+
+  /** Restore an autosaved project; any failure leaves the live document untouched. */
+  private restorePersisted(): boolean {
+    if (!this.persistKey || !this.persistStorage) return false
+    let raw: string | null
+    try {
+      raw = this.persistStorage.getItem(this.persistKey)
+    } catch {
+      return false
+    }
+    if (raw === null || raw === '') return false
+    if (raw.length > MAX_PERSIST_CHARS) return false
+    this.restoringPersist = true
+    try {
+      this.store.loadProject(JSON.parse(raw))
+      this.lastPersistedTab = this.store.getActiveTab()
+      return true
+    } catch {
+      return false
+    } finally {
+      this.restoringPersist = false
+    }
+  }
+
+  /**
+   * Debounced autosave: writes the shared project whenever the store is
+   * dirty OR the active tab changed (the project document carries
+   * `activeTab`, so a tab-only change must survive a reload too).
+   */
+  private schedulePersist(): void {
+    if (!this.persistKey || !this.persistStorage) return
+    if (!this.store.dirty && this.store.getActiveTab() === this.lastPersistedTab) return
+    if (this.persistTimer !== null) clearTimeout(this.persistTimer)
+    if (this.persistDebounceMs <= 0) {
+      this.persistTimer = null
+      this.persistNow()
+      return
+    }
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null
+      this.persistNow()
+    }, this.persistDebounceMs)
+  }
+
+  private persistNow(json?: string): void {
+    if (!this.persistKey || !this.persistStorage) return
+    try {
+      const text = json ?? JSON.stringify(this.store.serializeProject())
+      if (text.length > MAX_PERSIST_CHARS) return
+      this.persistStorage.setItem(this.persistKey, text)
+      this.lastPersistedTab = this.store.getActiveTab()
+    } catch {
+      // Quota/security failures must never break editing; keep the live
+      // document untouched and just skip this autosave round.
+      this.saveStatus.textContent = 'autosave unavailable'
+    }
+  }
+
   /** Shared GridAction entry point: pan/zoom/drag forwarded to the active editor viewport. */
   applyGridAction(action: GridAction): void {
     const viewport = this.activeViewport()
@@ -257,6 +390,8 @@ export class TabHost {
 
     for (const [id, btn] of this.buttons) {
       btn.style.fontWeight = id === tab ? 'bold' : 'normal'
+      btn.setAttribute('aria-selected', id === tab ? 'true' : 'false')
+      btn.tabIndex = id === tab ? 0 : -1
     }
 
     if (tab === 'terminal') {
@@ -319,6 +454,13 @@ export class TabHost {
 
   destroy(): void {
     this.unsubscribe()
+    this.root.removeEventListener('keydown', this.keydownListener)
+    if (this.persistTimer !== null) {
+      clearTimeout(this.persistTimer)
+      this.persistTimer = null
+      // Flush a pending autosave so the last edit survives teardown.
+      if (this.persistKey && this.store.dirty) this.persistNow()
+    }
     this.terminal.destroy()
     this.teletext.destroy()
     this.pixel.destroy()

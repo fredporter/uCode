@@ -57,7 +57,10 @@ export class SurfaceStore {
     this.pixelWidth = options.pixelWidth ?? 24
     this.pixelHeight = options.pixelHeight ?? 24
     this.gridEditor = new GridEditor(createBuffer(this._cols, this._rows))
-    this.layerComposer = new LayerComposer()
+    // Carry the document dimensions into the (initially empty) composer so
+    // an empty layer stack serializes with real dims and round-trips
+    // (Sprint 7 CP2 autosave autosaves a fresh store before any layer).
+    this.layerComposer = new LayerComposer({ cols: this._cols, rows: this._rows })
     this.pixelEditor = new PixelEditor(undefined, this.pixelWidth, this.pixelHeight)
     this.pixelAnimation = new PixelAnimation(this.pixelEditor.buffer, this.pixelWidth, this.pixelHeight)
     if (options.seedBaselineLayers) this.seedBaselineLayers()
@@ -382,6 +385,11 @@ export class SurfaceStore {
     this.selectedLayerId = restored.selectedLayerId
     this.cataloguePick = null
     if ((TABS as string[]).includes(activeTab)) this.activeTab = activeTab as TabId
+    // Keep an empty restored composer's remembered dims in sync with the
+    // document so a subsequent save stays byte-identical.
+    if (!this.layerComposer.list().length) {
+      this.layerComposer = new LayerComposer({ cols: this._cols, rows: this._rows })
+    }
     this.wireEditors()
     this.markAllSaved()
   }

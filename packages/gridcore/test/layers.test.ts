@@ -158,7 +158,16 @@ describe('LayerComposer', () => {
   })
 
   it('rejects malformed layered projects', () => {
-    expect(() => deserializeLayerProject({ format: 'ucode-layer-project-v1', version: 1, cols: 2, rows: 2, layers: [] })).toThrow()
+    expect(() => deserializeLayerProject({ format: 'ucode-layer-project-v1', version: 1, cols: 2, rows: 2, layers: 'nope' })).toThrow()
+    expect(() => deserializeLayerProject({ format: 'ucode-layer-project-v1', version: 1, cols: 0, rows: 2, layers: [] })).toThrow()
+  })
+
+  it('accepts an empty layer stack and remembers its document dims (Sprint 7 CP2)', () => {
+    const restored = deserializeLayerProject({ format: 'ucode-layer-project-v1', version: 1, cols: 2, rows: 2, layers: [] })
+    expect(restored.composer.list()).toEqual([])
+    expect(restored.selectedLayerId).toBeNull()
+    expect(restored.composer.cols).toBe(2)
+    expect(restored.composer.rows).toBe(2)
   })
 
   it('rejects unsupported document versions', () => {

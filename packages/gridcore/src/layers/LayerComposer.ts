@@ -175,6 +175,14 @@ export function seedBaselineLayers(
 export interface LayerComposerOptions {
   /** Override id generation (defaults to a deterministic per-composer counter). */
   nextId?: () => string
+  /**
+   * Document dimensions remembered while the layer stack is empty, so
+   * `serializeLayerProject` round-trips an empty stack instead of writing
+   * `cols: 0`/`rows: 0` (Sprint 7 CP2: a fresh store autosaves before any
+   * layer exists). Ignored once a layer exists (first layer wins).
+   */
+  cols?: number
+  rows?: number
 }
 
 interface LayerComposerSnapshot {
@@ -199,8 +207,13 @@ export class LayerComposer {
   private selection: (GridSelection & { layerId: string }) | null = null
   private clipboard: GridBuffer | null = null
 
+  private readonly emptyCols: number
+  private readonly emptyRows: number
+
   constructor(options: LayerComposerOptions = {}) {
     this.nextId = options.nextId ?? (() => `layer-${++this.idCounter}`)
+    this.emptyCols = options.cols ?? 0
+    this.emptyRows = options.rows ?? 0
   }
 
   get dirty(): boolean {
@@ -666,11 +679,11 @@ export class LayerComposer {
 
   get cols(): number {
     const first = this.layers[0]
-    return first && first.buffer.length ? first.buffer[0].length : 0
+    return first && first.buffer.length ? first.buffer[0].length : this.emptyCols
   }
 
   get rows(): number {
-    return this.layers[0] ? this.layers[0].buffer.length : 0
+    return this.layers[0] ? this.layers[0].buffer.length : this.emptyRows
   }
 }
 
@@ -720,13 +733,15 @@ export function deserializeLayerProject(value: unknown): {
     throw new Error('Invalid layer project dimensions or layers')
   }
   const cellsPerLayer = document.cols * document.rows
-  // Oversized check precedes the non-empty-layers check so a hostile header
-  // is rejected by its stated dimensions even with no layer payload.
+  // Oversized check precedes payload checks so a hostile header is
+  // rejected by its stated dimensions even with no layer payload.
   if (cellsPerLayer > MAX_LAYER_PROJECT_CELLS) {
     throw new Error(`Layer project exceeds ${MAX_LAYER_PROJECT_CELLS} cell limit`)
   }
+  // An empty layer stack is a valid document (a fresh store with no
+  // layers yet serializes this way — Sprint 7 CP2 autosave relies on it).
   if (!document.layers.length) {
-    throw new Error('Invalid layer project dimensions or layers')
+    return { composer: new LayerComposer({ cols: document.cols, rows: document.rows }), selectedLayerId: null }
   }
   if (cellsPerLayer > MAX_LAYER_PROJECT_CELLS ||
       cellsPerLayer * document.layers.length > MAX_LAYER_PROJECT_CELLS) {
