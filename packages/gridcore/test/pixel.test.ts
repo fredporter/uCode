@@ -10,7 +10,7 @@ import {
   measureInkBounds,
   setPixel,
 } from "../src/pixel/pixel-buffer";
-import { PixelEditor } from "../src/pixel/pixel-editor";
+import { MAX_PIXEL_HISTORY, PixelEditor } from "../src/pixel/pixel-editor";
 import { MAX_PIXEL_ANIMATION_PIXELS, PixelAnimation } from "../src/pixel/pixel-animation";
 import {
   gridBufferToPixelBuffer,
@@ -138,6 +138,41 @@ describe("PixelEditor", () => {
     expect(e.dirty).toBe(false);
     e.redo();
     expect(e.buffer[1]).toBe(3);
+  });
+
+  it("bounds undo history at MAX_PIXEL_HISTORY (Grid/Layer cap parity)", () => {
+    const e = new PixelEditor();
+    // 101 single-colour paints; only the newest 100 snapshots survive.
+    for (let i = 1; i <= MAX_PIXEL_HISTORY + 1; i++) e.paint(0, 0, (i % 31) + 1);
+    expect(e.canUndo).toBe(true);
+    for (let i = 0; i < MAX_PIXEL_HISTORY; i++) e.undo();
+    expect(e.canRedo).toBe(true);
+    // The oldest snapshot (blank canvas) was dropped, so the 100th undo
+    // lands on the first paint, and no further undo is available.
+    expect(e.buffer[0]).toBe(2);
+    expect(e.canUndo).toBe(false);
+    e.undo();
+    expect(e.buffer[0]).toBe(2);
+    // Redo walks back towards the newest state.
+    e.redo();
+    expect(e.buffer[0]).not.toBe(2);
+  });
+
+  it("keeps stroke coalescing and dirty semantics under the history cap", () => {
+    const e = new PixelEditor(createPixelBuffer(0, 4, 2), 4, 2);
+    e.setColor(3);
+    e.beginStroke();
+    e.paint(0, 0);
+    e.paint(1, 0);
+    e.endStroke();
+    e.markSaved();
+    expect(e.dirty).toBe(false);
+    e.undo();
+    expect([e.buffer[0], e.buffer[1]]).toEqual([0, 0]);
+    expect(e.dirty).toBe(true);
+    e.redo();
+    expect([e.buffer[0], e.buffer[1]]).toEqual([3, 3]);
+    expect(e.dirty).toBe(false);
   });
 
   it("moves and rotates rectangular selections within the canvas", () => {

@@ -11,6 +11,9 @@ import {
   type PixelColor,
 } from "./pixel-buffer";
 
+/** Undo-history cap, at parity with GridEditor and LayerComposer (100 steps). */
+export const MAX_PIXEL_HISTORY = 100;
+
 /**
  * Sub-cell pixel editor over a colour-index bitmap (24×24 terminal, 24×40
  * teletext). Snapshot-based undo/redo keeps every mutation reversible.
@@ -254,6 +257,7 @@ export class PixelEditor {
     const prev = this.undoStack.pop();
     if (!prev) return;
     this.redoStack.push(clonePixelBuffer(this.data));
+    if (this.redoStack.length > MAX_PIXEL_HISTORY) this.redoStack.shift();
     this.data = prev;
     this.revision--;
     this.notify();
@@ -263,6 +267,7 @@ export class PixelEditor {
     const next = this.redoStack.pop();
     if (!next) return;
     this.undoStack.push(clonePixelBuffer(this.data));
+    if (this.undoStack.length > MAX_PIXEL_HISTORY) this.undoStack.shift();
     this.data = next;
     this.revision++;
     this.notify();
@@ -276,6 +281,7 @@ export class PixelEditor {
   private commit(): void {
     if (this.strokeOpen && this.strokeCommitted) return;
     this.undoStack.push(clonePixelBuffer(this.data));
+    if (this.undoStack.length > MAX_PIXEL_HISTORY) this.undoStack.shift();
     this.redoStack = [];
     this.revision++;
     this.strokeCommitted = true;
