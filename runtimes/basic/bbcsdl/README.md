@@ -8,6 +8,23 @@ record for the tokenised `basrun.bbc` loader.
 
 uCode's normal BASIC Terminal uses the native BBC BASIC Console artifact.
 
+## Linux revival qualification (2026-12-14)
+
+`bbcbasic-sdl-linux` (sha256 pin in `ucode_runtime/bbcsdl_qualification.py`,
+952 files) is qualified only as an *offline-restorable archive*:
+`scripts/qualify_bbcsdl_linux.py` reproduces its restore byte-identically
+with no network, and `qualification.json` beside this file records the
+evidence. The bundled `bbcsdl` engine is a Linux x86-64 ELF needing
+`libsdl2-2.0-0`, `libsdl2-ttf-2.0-0` and `libsdl2-net-2.0-0`. The only
+Linux-fit revival target in the device library is `dell-2020-pc`
+(`cinnamon-full`), still at the `unverified` rung — capture it to
+`observed` (revival Lesson 2), then run the engine there, before anyone
+claims `verified`. Until then this runtime stays **unverified**:
+lessons must not tell anyone to depend on it, and
+`BBCSDLProcessSession` still requires a pinned
+`bbcbasic-sdl-native-<os>-<arch>` executable (D2). The Console artifact
+above is unaffected.
+
 ## Library mount (Sprint 1 S4, code side)
 
 Depot may also register a `bbcbasic-sdl-libraries` directory bundle

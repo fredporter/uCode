@@ -11,6 +11,7 @@
 | [UVOX_V2_SPEC.md](UVOX_V2_SPEC.md) | Frozen uvox/2 interchange format (Sprint 4) |
 | [UCODE1_COMPLETION_LONG_SPRINT_2026-08.md](UCODE1_COMPLETION_LONG_SPRINT_2026-08.md) | Long-running uCode 1 completion sprint |
 | [BBCSDL_SESSION_PROTOCOL.md](BBCSDL_SESSION_PROTOCOL.md) | Host/runtime session message contract |
+| [BBCSDL_LINUX_QUALIFICATION.md](BBCSDL_LINUX_QUALIFICATION.md) | BBC BASIC SDL Linux archive: revival target, offline restore, unverified boundary |
 | [GRID_CELL_ALGEBRA.md](GRID_CELL_ALGEBRA.md) | Lattice and cell-register algebra |
 | [TELETEXT_ARCHITECTURE.md](TELETEXT_ARCHITECTURE.md) | Modern 16:9 vault-reader architecture |
 | [GRIDSMITH_DEV_PLAN.md](GRIDSMITH_DEV_PLAN.md) | GridSmith agent build-out plan |

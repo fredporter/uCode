@@ -1,0 +1,87 @@
+{
+  "format": "ucode-bbcsdl-linux-qualification/1",
+  "artifact": "bbcbasic-sdl-linux",
+  "relative_path": "artifacts/asset/bbclinux.zip",
+  "expected_sha256": "8673856a9b9ba96e153a0d22836aa0182b0fe8f834c974a2483fa5a849721e60",
+  "expected_size_bytes": 22632505,
+  "upstream_url": "https://www.bbcbasic.co.uk/bbcsdl/index.html",
+  "manifest_present": true,
+  "manifest_pin_ok": true,
+  "archive_sha256": "8673856a9b9ba96e153a0d22836aa0182b0fe8f834c974a2483fa5a849721e60",
+  "archive_size_bytes": 22632505,
+  "pin_matches": true,
+  "file_count": 952,
+  "expected_file_count": 952,
+  "engine": {
+    "size_bytes": 297552,
+    "sha256": "e5e29f6345b6e9cf4c9228dbd4a1c465a8fe5bae8f54d615c1ce7a593b1691d4",
+    "elf": {
+      "is_elf": true,
+      "ei_class": 2,
+      "machine": 62
+    },
+    "is_linux_x86_64": true
+  },
+  "engine_is_linux_x86_64": true,
+  "keywords_reference_present": true,
+  "keywords_member": "examples/keywords.txt",
+  "sdl_packages": [
+    "libsdl2-2.0-0",
+    "libsdl2-ttf-2.0-0",
+    "libsdl2-net-2.0-0"
+  ],
+  "targets": [
+    {
+      "id": "dell-2020-pc",
+      "model": "Dell PC (2020)",
+      "class": "desktop",
+      "profile_fit": [
+        "cinnamon-full"
+      ],
+      "rung": "unverified",
+      "flash_eligible": false
+    }
+  ],
+  "observed_targets": [],
+  "chosen_target": "dell-2020-pc",
+  "capture": {
+    "rung": "required:observed",
+    "state": "pending",
+    "note": "Capture runs on the target host (device_capture); this module only reads the rung. No bundle is faked."
+  },
+  "restore": {
+    "state": "reproduced-offline",
+    "offline": true,
+    "note": "qualify_bbcsdl_linux.py unpacks the Depot pin into a disposable root, no network, byte-identical. Proves bytes, not execution.",
+    "drill": {
+      "restored_root": "<disposable scratch>/restored",
+      "members": {
+        "bbcsdl": {
+          "expected_sha256": "e5e29f6345b6e9cf4c9228dbd4a1c465a8fe5bae8f54d615c1ce7a593b1691d4",
+          "restored_sha256": "e5e29f6345b6e9cf4c9228dbd4a1c465a8fe5bae8f54d615c1ce7a593b1691d4",
+          "identical": true
+        },
+        "examples/keywords.txt": {
+          "expected_sha256": "4b152908bc3acc85ce6288eae8ff3e95204636598caa703de17fa2b46d4cbf77",
+          "restored_sha256": "4b152908bc3acc85ce6288eae8ff3e95204636598caa703de17fa2b46d4cbf77",
+          "identical": true
+        }
+      },
+      "byte_identical": true,
+      "engine_executable": false
+    }
+  },
+  "execution": {
+    "state": "blocked",
+    "note": "Linux x86-64 SDL2 binary; needs libsdl2-2.0-0/-ttf/-net on an observed Linux target (or x86-64 VM of that class) plus a display/headless run. None recorded this round."
+  },
+  "verdict": "restore-reproduced",
+  "runtime_rung": "unverified",
+  "may_teach_dependency": false,
+  "problems": [
+    "no Linux revival target is at the observed rung; capture one (Lesson 2) before any run claim"
+  ],
+  "depot_root": "<Depot root from SONIC_DEPOT_ROOT>",
+  "device_dataset": "<device-capabilities.json>",
+  "dataset_present": true
+}
