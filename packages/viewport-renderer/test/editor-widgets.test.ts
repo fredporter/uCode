@@ -692,6 +692,54 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('drives Grid Rect/brush/swatches/register/affordances from the widget (F3)', () => {
+    const store = new SurfaceStore({ cols: 6, rows: 4 })
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    // Dirty/undo affordances start clean.
+    const dirty = root.findAll(el => el.attrs['data-role'] === 'dirty')[0]
+    expect(dirty?.textContent).toBe('saved')
+    expect((root.findByText('Undo') as unknown as { disabled?: boolean })?.disabled).toBe(true)
+    // Rect drag fills the rectangle as one undo step.
+    root.findByText('Rect')?.click()
+    expect(root.findByText('Rect')?.attrs['aria-pressed']).toBe('true')
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 1, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 3, 2))
+    expect(store.gridEditor.buffer[1][1].char).toBe('#')
+    expect(store.gridEditor.buffer[2][3].char).toBe('#')
+    expect(store.gridEditor.buffer[0][0].char).toBe(' ')
+    expect(dirty?.textContent).toBe('● modified')
+    root.findByText('Undo')?.click()
+    expect(store.gridEditor.buffer[1][1].char).toBe(' ')
+    root.findByText('Redo')?.click()
+    expect(store.gridEditor.buffer[2][3].char).toBe('#')
+    // Visible selection feedback after a drag.
+    root.findByText('Select')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 2, 1))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 2, 1))
+    expect(store.gridEditor.getSelection()).toEqual({ x: 0, y: 0, w: 3, h: 2 })
+    expect(widget.getViewport().getFocusRect()).toEqual({ x: 0, y: 0, width: 9, height: 10 })
+    // Brush input is grapheme-safe; swatches set the foreground.
+    const brushInput = root.findAll(el => el.tagName === 'input' && el.placeholder.includes('Brush'))[0]
+    brushInput!.value = '👍🏽'
+    brushInput!.dispatch('keydown', { key: 'Enter' })
+    expect(widget.getBrush()).toBe('👍🏽')
+    expect(brushInput!.value).toBe('👍🏽')
+    const swatch = root.findAll(el => el.tagName === 'button' && el.textContent === '5')[0]
+    swatch?.click()
+    expect(widget.getForeground()).toBe(5)
+    // Register preview toggles reading ↔ square with an observable label.
+    expect(widget.getRegister()).toBe('reading')
+    root.findByText('Register')?.click()
+    expect(widget.getRegister()).toBe('square')
+    expect(root.findAll(el => el.textContent === 'Register: square')[0]).toBeTruthy()
+    root.findByText('Register')?.click()
+    expect(widget.getRegister()).toBe('reading')
+    widget.destroy()
+  })
+
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
     const store = new SurfaceStore()
     const panel = new GlyphPanelWidget({ store })

@@ -24,10 +24,19 @@ export class GridWidget {
   private brush: string
   private fg: number
   private bg: number
-  private tool: 'place' | 'erase' | 'line' | 'fill' | 'select' = 'place'
+  private tool: 'place' | 'erase' | 'line' | 'fill' | 'select' | 'rect' = 'place'
   private dragStart: { x: number; y: number } | null = null
   private dragging = false
   private lineStart: { x: number; y: number } | null = null
+  private rectStart: { x: number; y: number } | null = null
+  private dirtyEl: HTMLSpanElement
+  private undoButton: HTMLButtonElement
+  private redoButton: HTMLButtonElement
+  private toolButtons = new Map<string, HTMLButtonElement>()
+  private labelEl: HTMLSpanElement
+  private brushInput: HTMLInputElement
+  private registerEl: HTMLSpanElement
+  private register: 'reading' | 'square' = 'reading'
   private unsubscribe: () => void
   private cursor = { x: 0, y: 0 }
   private canvasEl: HTMLCanvasElement | null = null
@@ -57,16 +66,58 @@ export class GridWidget {
       toolbar.appendChild(button)
       return button
     }
-    makeButton('Place', () => { this.tool = 'place' })
-    makeButton('Erase', () => { this.tool = 'erase' })
-    makeButton('Line', () => { this.tool = 'line' })
-    makeButton('Fill', () => { this.tool = 'fill' })
-    makeButton('Select', () => { this.tool = 'select' })
-    makeButton('Copy', () => store.gridEditor.copy())
-    makeButton('Cut', () => store.gridEditor.cut())
-    makeButton('Paste', () => store.gridEditor.paste(this.cursor.x, this.cursor.y))
-    makeButton('Undo', () => store.gridEditor.undo())
-    makeButton('Redo', () => store.gridEditor.redo())
+    const makeToolButton = (label: string, tool: 'place' | 'erase' | 'line' | 'fill' | 'select' | 'rect') => {
+      const button = makeButton(label, () => { this.tool = tool; this.refresh(store) })
+      this.toolButtons.set(label, button)
+      return button
+    }
+    makeToolButton('Place', 'place')
+    makeToolButton('Erase', 'erase')
+    makeToolButton('Line', 'line')
+    makeToolButton('Fill', 'fill')
+    makeToolButton('Select', 'select')
+    makeToolButton('Rect', 'rect')
+    makeButton('Copy', () => { store.gridEditor.copy(); this.refresh(store) })
+    makeButton('Cut', () => { store.gridEditor.cut(); this.refresh(store) })
+    makeButton('Paste', () => { store.gridEditor.paste(this.cursor.x, this.cursor.y); this.refresh(store) })
+    this.undoButton = makeButton('Undo', () => store.gridEditor.undo())
+    this.redoButton = makeButton('Redo', () => store.gridEditor.redo())
+    const brushInput = document.createElement('input')
+    brushInput.placeholder = 'Brush e.g. #'
+    brushInput.title = 'Brush character (Enter applies, grapheme-safe)'
+    brushInput.value = this.brush
+    brushInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return
+      event.stopPropagation()
+      const grapheme = firstGrapheme(brushInput.value)
+      if (grapheme) this.brush = grapheme
+      this.refresh(store)
+    })
+    toolbar.appendChild(brushInput)
+    this.brushInput = brushInput
+    // Foreground swatches (0–7 parity): sets the palette foreground for
+    // place/fill/line/rect/text, re-arming Place.
+    const colourRow = document.createElement('div')
+    colourRow.style.display = 'flex'
+    colourRow.style.gap = '2px'
+    for (let colour = 0; colour < 8; colour++) {
+      const swatch = document.createElement('button')
+      swatch.textContent = String(colour)
+      swatch.addEventListener('click', () => {
+        this.fg = colour
+        this.tool = 'place'
+        this.refresh(store)
+      })
+      colourRow.appendChild(swatch)
+    }
+    toolbar.appendChild(colourRow)
+    this.registerEl = document.createElement('span')
+    this.registerEl.textContent = 'Register: reading'
+    toolbar.appendChild(this.registerEl)
+    makeButton('Register', () => {
+      this.register = this.register === 'reading' ? 'square' : 'reading'
+      this.refresh(store)
+    })
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
@@ -92,6 +143,11 @@ export class GridWidget {
     })
     this.textInputRef = textInput
     toolbar.appendChild(textInput)
+    this.dirtyEl = document.createElement('span')
+    this.dirtyEl.setAttribute('data-role', 'dirty')
+    toolbar.appendChild(this.dirtyEl)
+    this.labelEl = document.createElement('span')
+    toolbar.appendChild(this.labelEl)
     this.statusEl = document.createElement('span')
     const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     toolbar.appendChild(this.statusEl)
@@ -141,8 +197,10 @@ export class GridWidget {
         this.applyToolAtCursor(store)
         event.preventDefault()
       } else if (action.action.type === 'erase') {
-        if (this.tool === 'select') editor.clearSelection()
-        else editor.clearCell(this.cursor.x, this.cursor.y)
+        if (this.tool === 'select') {
+          const sel = editor.getSelection()
+          if (sel) editor.fillRegion(sel.x, sel.y, sel.w, sel.h, {})
+        } else editor.clearCell(this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'undo') {
         editor.undo()
@@ -191,6 +249,13 @@ export class GridWidget {
       } else {
         this.lineStart = { x, y }
       }
+    } else if (this.tool === 'rect') {
+      if (this.rectStart) {
+        editor.fillRect(this.rectStart.x, this.rectStart.y, x, y, { char: this.brush, fg: this.fg, bg: this.bg })
+        this.rectStart = null
+      } else {
+        this.rectStart = { x, y }
+      }
     } else editor.placeCharacter(x, y, this.brush)
   }
 
@@ -215,6 +280,8 @@ export class GridWidget {
         store.gridEditor.select(cell.x, cell.y, 1, 1)
       } else if (this.tool === 'line') {
         this.lineStart = cell
+      } else if (this.tool === 'rect') {
+        this.rectStart = cell
       } else if (this.tool === 'erase') {
         store.gridEditor.clearCell(cell.x, cell.y)
       } else if (this.tool === 'fill') {
@@ -247,10 +314,17 @@ export class GridWidget {
           store.gridEditor.drawLine(this.lineStart.x, this.lineStart.y, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
         }
         this.lineStart = null
+      } else if (this.tool === 'rect' && this.rectStart) {
+        const cell = cellOf(event)
+        if (cell) {
+          store.gridEditor.fillRect(this.rectStart.x, this.rectStart.y, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
+        }
+        this.rectStart = null
       }
       this.dragging = false
       this.dragStart = null
       store.gridEditor.endStroke()
+      this.refresh(store)
     }
     canvas.addEventListener('pointerup', finish)
     canvas.addEventListener('pointercancel', finish)
@@ -270,8 +344,63 @@ export class GridWidget {
   /** Current live-status text (F5). */
   getStatusText(): string { return this.statusEl.textContent }
 
+  /** Current brush character (grapheme-safe). */
+  getBrush(): string { return this.brush }
+
+  /** Current paint foreground (0–7). */
+  getForeground(): number { return this.fg }
+
+  /** Current register preview mode ('reading' 3×5 dots/cell or 'square'). */
+  getRegister(): 'reading' | 'square' { return this.register }
+
   refresh(store: SurfaceStore): void {
-    this.viewport.render(bufferToGrid(store.gridEditor.buffer))
+    const editor = store.gridEditor
+    ;(this.undoButton as unknown as { disabled: boolean }).disabled = !editor.canUndo
+    ;(this.redoButton as unknown as { disabled: boolean }).disabled = !editor.canRedo
+    this.dirtyEl.textContent = editor.dirty ? '● modified' : 'saved'
+    const sel = editor.getSelection()
+    this.labelEl.textContent = sel
+      ? `Selection ${sel.w}×${sel.h} at ${sel.x},${sel.y}`
+      : `Cursor ${this.cursor.x},${this.cursor.y}`
+    for (const [label, button] of this.toolButtons) {
+      const active = (label === 'Place' && this.tool === 'place')
+        || (label === 'Erase' && this.tool === 'erase')
+        || (label === 'Line' && this.tool === 'line')
+        || (label === 'Fill' && this.tool === 'fill')
+        || (label === 'Select' && this.tool === 'select')
+        || (label === 'Rect' && this.tool === 'rect')
+      button.setAttribute('aria-pressed', active ? 'true' : 'false')
+      button.style.fontWeight = active ? 'bold' : 'normal'
+    }
+    this.registerEl.textContent = `Register: ${this.register}`
+    if (document.activeElement !== this.brushInput) {
+      this.brushInput.value = this.brush
+    }
+    // Visible selection / pending line-rect / cursor before render.
+    if (sel) {
+      this.viewport.setFocusRect({ x: sel.x * 3, y: sel.y * 5, width: sel.w * 3, height: sel.h * 5 })
+    } else if (this.lineStart) {
+      const x = Math.min(this.lineStart.x, this.cursor.x)
+      const y = Math.min(this.lineStart.y, this.cursor.y)
+      this.viewport.setFocusRect({
+        x: x * 3,
+        y: y * 5,
+        width: (Math.abs(this.cursor.x - this.lineStart.x) + 1) * 3,
+        height: (Math.abs(this.cursor.y - this.lineStart.y) + 1) * 5,
+      })
+    } else if (this.rectStart) {
+      const x = Math.min(this.rectStart.x, this.cursor.x)
+      const y = Math.min(this.rectStart.y, this.cursor.y)
+      this.viewport.setFocusRect({
+        x: x * 3,
+        y: y * 5,
+        width: (Math.abs(this.cursor.x - this.rectStart.x) + 1) * 3,
+        height: (Math.abs(this.cursor.y - this.rectStart.y) + 1) * 5,
+      })
+    } else {
+      this.viewport.setFocusRect({ x: this.cursor.x * 3, y: this.cursor.y * 5, width: 3, height: 5 })
+    }
+    this.viewport.render(bufferToGrid(editor.buffer))
   }
 
   getElement(): HTMLDivElement {

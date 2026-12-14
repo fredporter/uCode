@@ -139,6 +139,24 @@ describe('GridEditor', () => {
     expect(() => e.resize(2.5, 3)).toThrow('positive integers')
   })
 
+  it('fills and strokes rectangles as single transactions (F3 Shape tool)', () => {
+    const e = new GridEditor(createBuffer(5, 4))
+    e.fillRect(3, 2, 1, 1, { char: '#', fg: 2 })
+    expect(e.buffer[1][1].char).toBe('#')
+    expect(e.buffer[2][3].char).toBe('#')
+    expect(e.buffer[0][0].char).toBe(' ')
+    expect(e.buffer[3][4].char).toBe(' ')
+    e.undo()
+    expect(e.buffer[1][1].char).toBe(' ')
+    e.drawRect(1, 1, 3, 3, { char: '─', fg: 3 })
+    expect(e.buffer[1][2].char).toBe('─')
+    expect(e.buffer[3][2].char).toBe('─')
+    expect(e.buffer[2][1].char).toBe('─')
+    expect(e.buffer[2][2].char).toBe(' ')
+    e.undo()
+    expect(e.buffer[1][2].char).toBe(' ')
+  })
+
   it('clamps selections to the buffer', () => {
     const e = new GridEditor(createBuffer(5, 3))
     e.select(-2, -1, 10, 10)

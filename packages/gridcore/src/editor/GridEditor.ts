@@ -187,6 +187,33 @@ export class GridEditor {
     this.notify()
   }
 
+  /** Fill an axis-aligned rectangle (the Shape tool) as one undoable transaction. */
+  fillRect(x0: number, y0: number, x1: number, y1: number, patch: Partial<BufferCell>): void {
+    const left = Math.min(x0, x1)
+    const top = Math.min(y0, y1)
+    const w = Math.abs(x1 - x0) + 1
+    const h = Math.abs(y1 - y0) + 1
+    this.fillRegion(left, top, w, h, patch)
+  }
+
+  /** Stroke the border of an axis-aligned rectangle as one undoable transaction. */
+  drawRect(x0: number, y0: number, x1: number, y1: number, patch: Partial<BufferCell>): void {
+    const left = Math.min(x0, x1)
+    const top = Math.min(y0, y1)
+    const right = Math.max(x0, x1)
+    const bottom = Math.max(y0, y1)
+    this.commit()
+    for (let x = left; x <= right; x++) {
+      if (this.inBounds(x, top)) this.state[top][x] = { ...this.state[top][x], ...patch }
+      if (this.inBounds(x, bottom)) this.state[bottom][x] = { ...this.state[bottom][x], ...patch }
+    }
+    for (let y = top; y <= bottom; y++) {
+      if (this.inBounds(left, y)) this.state[y][left] = { ...this.state[y][left], ...patch }
+      if (this.inBounds(right, y)) this.state[y][right] = { ...this.state[y][right], ...patch }
+    }
+    this.notify()
+  }
+
   /** Stamp an arbitrary buffer (e.g. a tile brush) at a position. */
   stamp(buffer: GridBuffer, x: number, y: number): void {
     this.commit()
