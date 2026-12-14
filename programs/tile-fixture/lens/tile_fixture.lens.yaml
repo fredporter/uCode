@@ -1,0 +1,41 @@
+format: "ucode-lens/1"
+id: "tile-fixture"
+name: "Tile Fixture LENS"
+version: "1.0.0"
+description: "World-extracted LENS for the Sprint 8 pinned tile-emulator capsule: the full tile grid, player, exit, score and diamond counts from the adapter's semantic state."
+edition: "tile-fixture"
+coverage: "world-extracted"
+extractor:
+  module: "tile_fixture_lens"
+  class: "TileFixtureLensExtractor"
+  source: "programs/tile-fixture/lens/tile_fixture_lens.py"
+  kind: "emulator-memory-map"
+compatible_editions:
+  - edition: "tile-fixture"
+    version: "1.0.0"
+    fingerprints:
+      sha256: "0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+output:
+  kind: "semantic-state"
+  fields:
+    - grid_width
+    - grid_height
+    - map_rows
+    - player_x
+    - player_y
+    - score
+    - moves
+    - diamonds_collected
+    - diamonds_total
+    - diamonds_remaining
+    - exit_x
+    - exit_y
+    - exit_reachable
+    - mode
+    - learning
+  target: "uvox/2"

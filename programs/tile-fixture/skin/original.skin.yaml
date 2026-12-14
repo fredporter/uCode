@@ -1,0 +1,68 @@
+# Sprint 8 SKIN level 1 — original: the tile image exactly as stored in the
+# media, rendered 1:1 with no framing, HUD or palette change. This is the
+# preserved presentation; the other two skins are reversible enhancements
+# around it and `original_presentation` in render.py always returns this
+# view from the same LENS state.
+format: "ucode-skin/1"
+id: "original"
+name: "Tile Fixture — Original"
+version: "1.0.0"
+description: "Sprint 8 SKIN level original: unmodified tile presentation, 1:1 from the media image."
+compatible_editions:
+  - edition: "tile-fixture"
+    version: "1.0.0"
+    fingerprints:
+      sha256: "0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce"
+permissions:
+  filesystem: read_only
+  network: false
+  max_memory_mb: 64
+  timeout_sec: 30.0
+
+palette:
+  '0': '#000000'
+  '1': '#FF0000'
+  '2': '#00FF00'
+  '3': '#FFFF00'
+  '4': '#0000FF'
+  '5': '#FF00FF'
+  '6': '#00FFFF'
+  '7': '#FFFFFF'
+
+character_mappings:
+  - source: "wall"
+    target_char: "#"
+    target_fg: 7
+    target_bg: 0
+    description: "Wall tile"
+  - source: "earth"
+    target_char: "."
+    target_fg: 2
+    target_bg: 0
+    description: "Earth tile"
+  - source: "empty"
+    target_char: " "
+    target_fg: 7
+    target_bg: 0
+    description: "Empty (dug/air) tile"
+  - source: "diamond"
+    target_char: "*"
+    target_fg: 3
+    target_bg: 0
+    description: "Diamond tile"
+  - source: "player"
+    target_char: "P"
+    target_fg: 6
+    target_bg: 0
+    description: "Player"
+  - source: "exit"
+    target_char: "E"
+    target_fg: 5
+    target_bg: 0
+    description: "Exit tile"
+
+teletext_overrides:
+  hud_row:
+    fg: 7
+    bg: 0
+    bold: false

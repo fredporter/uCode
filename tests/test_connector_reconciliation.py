@@ -22,7 +22,7 @@ PROGRAMS = REPO_ROOT / "programs"
 
 def test_every_skin_manifest_validates() -> None:
     files = discover_skin_files(PROGRAMS)
-    assert len(files) == 6, f"expected the six committed skin manifests, got {files}"
+    assert len(files) == 9, f"expected the nine committed skin manifests, got {files}"
     for path in files:
         result = validate_skin_file(path)
         assert result.valid is True, f"{path.relative_to(REPO_ROOT)}: {result.to_dict()}"
@@ -30,7 +30,7 @@ def test_every_skin_manifest_validates() -> None:
 
 def test_every_lens_manifest_validates() -> None:
     files = discover_lens_files(PROGRAMS)
-    assert len(files) == 7, f"expected the seven program LENS sidecars, got {files}"
+    assert len(files) == 8, f"expected the eight program LENS sidecars, got {files}"
     for path in files:
         result = validate_lens_file(path)
         assert result.valid is True, f"{path.relative_to(REPO_ROOT)}: {result.to_dict()}"

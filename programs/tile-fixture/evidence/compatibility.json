@@ -1,0 +1,83 @@
+{
+  "format": "ucode-compatibility-evidence/1",
+  "titleId": "tile-fixture",
+  "edition": "1.0.0",
+  "engine": "ucode-tile-machine 1.0.0 (pinned tile emulator, ucode_runtime/tile_emulator.py)",
+  "emulatorSha256": "32e3f7db7fc2ea8544f3cb902195839cb5edff6eb28c8915d38b377f07745077",
+  "entrySha256": "0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce",
+  "licence": "CC0-1.0",
+  "redistribution": "catalogue-owned",
+  "provenance": {
+    "kind": "original-fixture",
+    "note": "Written for uCode as the Sprint 8 lawful-fixture vertical slice: a 10x6 tile level authored for the pinned tile-emulator capsule adapter. It contains no upstream game code, media or ROMs. Commercial legacy titles (Elite, Amiga) stay catalogued separately as research records requiring user-supplied media; no BBC Micro emulator binary exists on this host, so no commercial title is claimed here."
+  },
+  "media": {
+    "path": "programs/tile-fixture/src/level1.tiles",
+    "sha256": "0d6cdab3053882bef3c6c4448021c30a9b5f0e3a6fe7327cf6fa690570ab22ce",
+    "bytes": 66,
+    "grid": "10x6",
+    "diamonds": 3
+  },
+  "smoke": {
+    "procedure": "Start the pinned tile-emulator capsule on the fixture media (TileEmulatorCapsule on programs/tile-fixture/src/level1.tiles) and send the recorded command log. The machine is deterministic — no clock, RNG or ambient input — so the same media bytes plus the same log always reach the same final snapshot fingerprint in any checkout. tests/test_tile_emulator_adapter.py::test_solve_replay_is_deterministic replays this log on every run.",
+    "input": "down\ndown\nright\nright\nright\nup\nup\nright\nright\nright\ndown\ndown\nright",
+    "assertions": [
+      "mode == won",
+      "moves == 13",
+      "diamondsCollected == 3",
+      "score == 39",
+      "player == [8, 3]",
+      "final snapshot sha256 == 8f72b928e7a70e1178a0a10777f75303bfeffa4d821c4839d1638c008a0c9427",
+      "final extracted state sha256 == 76aa115b5243acb66f5cb29fad06738df12b6f33db81270c245955af3f8fcc0d"
+    ],
+    "finalSnapshotSha256": "8f72b928e7a70e1178a0a10777f75303bfeffa4d821c4839d1638c008a0c9427",
+    "finalExtractedStateSha256": "76aa115b5243acb66f5cb29fad06738df12b6f33db81270c245955af3f8fcc0d"
+  },
+  "input": {
+    "keyboard": "verified (up/down/left/right/wait/learn via the adapter input method)",
+    "pointer": "tap-cell-to-command mapping declared in capsule.yaml",
+    "touch": "touch-equivalent keyboard mapping",
+    "gamepad": "optional mapping declared in capsule.yaml"
+  },
+  "lens": {
+    "coverage": "world-extracted",
+    "variables": [
+      "grid_width",
+      "grid_height",
+      "map_rows",
+      "player_x",
+      "player_y",
+      "score",
+      "moves",
+      "diamonds_collected",
+      "diamonds_total",
+      "diamonds_remaining",
+      "exit_x",
+      "exit_y",
+      "exit_reachable",
+      "mode",
+      "learning"
+    ],
+    "extractor": "programs/tile-fixture/lens/tile_fixture_lens.py"
+  },
+  "skins": {
+    "original": "skin/original.skin.yaml — media image 1:1, preserved presentation",
+    "corrected": "skin/corrected.skin.yaml — palette/aspect framing + HUD, tiles unchanged (catalogue default)",
+    "enhanced": "skin/enhanced.skin.yaml — high-contrast glyphs, counters, learning hints; opt-in and reversible"
+  },
+  "lifecycle": {
+    "keyboard": "verified",
+    "pointer": "declared mapping, not engine-proven",
+    "touch": "declared equivalent, not engine-proven",
+    "saveRestore": "verified (snapshot/restore round-trip in tests/test_tile_emulator_adapter.py)",
+    "deterministicReplay": "verified (same log + media -> identical snapshot fingerprint)",
+    "stateInspection": "verified (state_inspection() + LENS extractor)",
+    "learningMode": "verified (learn toggles hints; hints derived from live state)"
+  },
+  "knownLimitations": [
+    "The fixture is an original uCode tile level, not a commercial legacy title: no BBC Micro emulator binary, ROM set or proprietary media exists on this host, so Elite/Amiga compatibility is not claimed (they remain research records).",
+    "The machine model is deliberately small: 4-direction movement, dug earth, collected diamonds, locked exit, no gravity, enemies, timers or RNG.",
+    "Pointer/gamepad mappings are declared in capsule.yaml but only the keyboard/command path is engine-proven; there is no framebuffer, audio or SDL presentation in this capsule.",
+    "SKIN rendering is a text presentation of LENS state; the skins do not change game logic and the original presentation is always recoverable from the same state."
+  ]
+}
