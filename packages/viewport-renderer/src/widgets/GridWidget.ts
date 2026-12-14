@@ -82,6 +82,7 @@ export class GridWidget {
     makeButton('Copy', () => { store.gridEditor.copy(); this.refresh(store) })
     makeButton('Cut', () => { store.gridEditor.cut(); this.refresh(store) })
     makeButton('Paste', () => { store.gridEditor.paste(this.cursor.x, this.cursor.y); this.refresh(store) })
+    makeButton('Move selection', () => this.moveSelection(store))
     this.undoButton = makeButton('Undo', () => store.gridEditor.undo())
     this.redoButton = makeButton('Redo', () => store.gridEditor.redo())
     const brushInput = document.createElement('input')
@@ -200,8 +201,10 @@ export class GridWidget {
         event.preventDefault()
       } else if (action.action.type === 'erase') {
         if (this.tool === 'select') {
-          const sel = editor.getSelection()
-          if (sel) editor.fillRegion(sel.x, sel.y, sel.w, sel.h, {})
+          // Delete with Select armed blanks the selection (one undo step,
+          // default createBufferCell patch) — previously an empty {} patch
+          // consumed undo/dirty and cleared nothing.
+          editor.clearSelectionRegion()
         } else editor.clearCell(this.cursor.x, this.cursor.y)
         event.preventDefault()
       } else if (action.action.type === 'undo') {
@@ -236,6 +239,15 @@ export class GridWidget {
       }
     }
     canvas.addEventListener('keydown', this.keydownHandler)
+  }
+
+  /** Move the selection so its top-left lands on the keyboard cursor (PixelWidget parity). */
+  private moveSelection(store: SurfaceStore): void {
+    const editor = store.gridEditor
+    const sel = editor.getSelection()
+    if (!sel) return
+    editor.moveSelection(this.cursor.x - sel.x, this.cursor.y - sel.y)
+    this.refresh(store)
   }
 
   private applyToolAtCursor(store: SurfaceStore): void {

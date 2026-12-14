@@ -740,6 +740,56 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('clears a Grid selection with Delete, then moves a selection onto the cursor (Sprint 5 residual)', () => {
+    const store = new SurfaceStore({ cols: 6, rows: 4 })
+    store.gridEditor.placeText(0, 0, 'AB', 2, 1)
+    store.gridEditor.placeText(0, 1, 'CD', 3, 0)
+    store.gridEditor.markSaved()
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    const editor = store.gridEditor
+    // Selection made programmatically (widget drag-selection is covered above).
+    editor.select(0, 0, 2, 1)
+    root.findByText('Select')?.click()
+    expect(root.findByText('Select')?.attrs['aria-pressed']).toBe('true')
+    // Delete with Select armed blanks the region as one undo step (the old
+    // empty-patch fill left the chars in place).
+    canvas.dispatch('keydown', { key: 'Delete' })
+    expect(editor.buffer[0][0]).toMatchObject({ char: ' ', fg: 7, bg: 0 })
+    expect(editor.buffer[0][1]).toMatchObject({ char: ' ', fg: 7, bg: 0 })
+    expect(editor.dirty).toBe(true)
+    editor.undo()
+    expect(editor.buffer[0][0].char).toBe('A')
+    expect(editor.buffer[0][1].char).toBe('B')
+    expect(editor.dirty).toBe(false)
+    editor.markSaved()
+    // Move selection lands the rect's top-left on the keyboard cursor (2,1).
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowRight' })
+    canvas.dispatch('keydown', { key: 'ArrowDown' })
+    expect(widget.getCursor()).toEqual({ x: 2, y: 1 })
+    root.findByText('Move selection')?.click()
+    expect(editor.getSelection()).toEqual({ x: 2, y: 1, w: 2, h: 1 })
+    expect(editor.buffer[0][0].char).toBe(' ')
+    expect(editor.buffer[0][1].char).toBe(' ')
+    expect(editor.buffer[1][2]).toMatchObject({ char: 'A', fg: 2, bg: 1 })
+    expect(editor.buffer[1][3]).toMatchObject({ char: 'B', fg: 2, bg: 1 })
+    // One undo restores the source; a move clamped to the same rect (cursor
+    // already on the selection's top-left) creates no further undo step.
+    editor.undo()
+    expect(editor.buffer[0][0].char).toBe('A')
+    editor.select(2, 1, 2, 1)
+    root.findByText('Move selection')?.click()
+    expect(editor.getSelection()).toEqual({ x: 2, y: 1, w: 2, h: 1 })
+    expect(editor.dirty).toBe(false)
+    // And with no selection at all the button is a harmless no-op.
+    editor.clearSelection()
+    root.findByText('Move selection')?.click()
+    expect(editor.getSelection()).toBeNull()
+    widget.destroy()
+  })
+
   it('pinches to zoom and pans with two fingers without painting (F3 CP4)', () => {
     const store = new SurfaceStore({ cols: 6, rows: 4 })
     const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
