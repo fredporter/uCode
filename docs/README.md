@@ -9,6 +9,7 @@
 | [LIBRARY_CLOSEOUT_2026-12.md](LIBRARY_CLOSEOUT_2026-12.md) | Library closeout record (edition, adapter, media, evidence, gaps, owner) |
 | [UCODE_DELIVERY_SPRINTS_2026.md](UCODE_DELIVERY_SPRINTS_2026.md) | Active implementation sprint sequence |
 | [UVOX_V2_SPEC.md](UVOX_V2_SPEC.md) | Frozen uvox/2 interchange format (Sprint 4) |
+| [CONNECTOR_AUTHORING.md](CONNECTOR_AUTHORING.md) | Third-party SKIN/LENS authoring: canonical manifests, permission policy, `--check` CLI (Sprint 10) |
 | [UCODE1_COMPLETION_LONG_SPRINT_2026-08.md](UCODE1_COMPLETION_LONG_SPRINT_2026-08.md) | Long-running uCode 1 completion sprint |
 | [BBCSDL_SESSION_PROTOCOL.md](BBCSDL_SESSION_PROTOCOL.md) | Host/runtime session message contract |
 | [BBCSDL_LINUX_QUALIFICATION.md](BBCSDL_LINUX_QUALIFICATION.md) | BBC BASIC SDL Linux archive: revival target, offline restore, unverified boundary |
