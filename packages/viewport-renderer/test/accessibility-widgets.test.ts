@@ -39,7 +39,7 @@ class FakeElement {
   }
 }
 function fakeCtx() {
-  return { clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1 }
+  return { clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), strokeRect: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1 }
 }
 class FakeCanvas extends FakeElement {
   constructor() { super('canvas') }
@@ -86,7 +86,7 @@ describe('F5 widget accessibility', () => {
     vi.useFakeTimers()
     try {
       const flashing = bufferToGrid(renderReaderTeletextPage(101, teletextContent(101, { vaultLibraries: [], vaultLoaded: true, vaultError: null }), { clock: 'Mon 01 Jan 12:00/00' }))
-      const opts = { width: 888, height: 500, zoom: 1, borderMode: 1, displayMode: 'teletext' as const, palette: 'teletext' as const, font: 'teletext50' as const }
+      const opts = { width: 888, height: 500, zoom: 1, borderMode: 1 as const, displayMode: 'teletext' as const, palette: 'teletext' as const, font: 'teletext50' as const }
       const vp = new CanvasViewport({ ...opts, motionPreference: 'no-preference' })
       vp.render(flashing)
       const ctx = (vp as unknown as { context: { fillText: ReturnType<typeof vi.fn> } }).context

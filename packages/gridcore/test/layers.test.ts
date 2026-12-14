@@ -372,6 +372,71 @@ describe('LayerComposer', () => {
     expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe(' ')
   })
 
+  it('hit-tests the topmost inked visible layer at a point (F3)', () => {
+    const c = new LayerComposer()
+    const base = c.createLayer({ name: 'base', buffer: withChar(createBuffer(3, 2), 1, 1, 'A') })
+    const top = c.createLayer({ name: 'top', buffer: withChar(createBuffer(3, 2), 1, 1, 'B') })
+    expect(c.hitTestLayer(1, 1)?.id).toBe(top.id)
+    // Transparent top cell falls through to the layer below.
+    expect(c.hitTestLayer(0, 0)).toBeNull()
+    c.setLayerVisibility(top.id, false)
+    expect(c.hitTestLayer(1, 1)?.id).toBe(base.id)
+    c.setLayerVisibility(top.id, true)
+    c.setLayerOpacity(top.id, 0)
+    expect(c.hitTestLayer(1, 1)?.id).toBe(base.id)
+    expect(c.hitTestLayer(99, 99)).toBeNull()
+    expect(c.hitTestLayer(-1, 0)).toBeNull()
+    void base
+  })
+
+  it('selects, copies, cuts and pastes a layer region (F3 clipboard parity)', () => {
+    const c = new LayerComposer()
+    const buffer = createBuffer(4, 2)
+    buffer[0][0] = createBufferCell('A')
+    buffer[0][1] = createBufferCell('B')
+    const layer = c.createLayer({ name: 'terrain', buffer })
+    c.markSaved()
+    expect(c.selectLayerRegion(layer.id, { x: 0, y: 0, w: 2, h: 1 })).toBe(true)
+    expect(c.getLayerSelection()).toEqual({ layerId: layer.id, x: 0, y: 0, w: 2, h: 1 })
+    // Selection is clamped to the layer buffer.
+    c.selectLayerRegion(layer.id, { x: 3, y: 1, w: 9, h: 9 })
+    expect(c.getLayerSelection()).toMatchObject({ x: 3, y: 1, w: 1, h: 1 })
+    c.selectLayerRegion(layer.id, { x: 0, y: 0, w: 2, h: 1 })
+    const copied = c.copyLayerRegion()
+    expect(copied![0][0].char).toBe('A')
+    expect(c.hasLayerClipboard).toBe(true)
+    // Paste is opaque-overlay: clipboard blanks never erase destinations.
+    expect(c.pasteLayerRegion(layer.id, 2, 1)).toBe(true)
+    expect(c.getLayer(layer.id)?.buffer[1][2].char).toBe('A')
+    expect(c.getLayer(layer.id)?.buffer[1][3].char).toBe('B')
+    c.undo()
+    expect(c.getLayer(layer.id)?.buffer[1][2].char).toBe(' ')
+    // Cut clears the source region as one undo step.
+    const cutCopy = c.cutLayerRegion()
+    expect(cutCopy![0][1].char).toBe('B')
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe(' ')
+    expect(c.getLayer(layer.id)?.buffer[0][1].char).toBe(' ')
+    c.undo()
+    expect(c.getLayer(layer.id)?.buffer[0][0].char).toBe('A')
+    // Selection-clear fills the region (Delete with Select armed).
+    expect(c.clearLayerSelectionRegion()).toBe(true)
+    expect(c.getLayer(layer.id)?.buffer[0][1].char).toBe(' ')
+    // Locked/missing layers refuse clipboard writes with no history.
+    const locked = c.createLayer({ name: 'locked', buffer: createBuffer(4, 2) })
+    c.lockLayer(locked.id)
+    const canUndo = c.canUndo
+    expect(c.selectLayerRegion('missing', { x: 0, y: 0, w: 1, h: 1 })).toBe(false)
+    expect(c.pasteLayerRegion(locked.id, 0, 0)).toBe(false)
+    expect(c.canUndo).toBe(canUndo)
+    // Deleting the selection's layer drops the selection.
+    c.selectLayerRegion(layer.id, { x: 0, y: 0, w: 1, h: 1 })
+    c.unlockLayer(locked.id)
+    c.deleteLayer(locked.id)
+    expect(c.getLayerSelection()?.layerId).toBe(layer.id)
+    c.deleteLayer(layer.id)
+    expect(c.getLayerSelection()).toBeNull()
+  })
+
   it('restores with empty history', () => {
     const c = new LayerComposer()
     c.createLayer({ name: 'terrain', buffer: createBuffer(2, 1) })

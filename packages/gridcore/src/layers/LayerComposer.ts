@@ -1,4 +1,6 @@
 import { cloneBuffer, createBuffer, createBufferCell, type GridBuffer } from '../buffer/cell'
+import { cropBuffer, overlayBuffer } from '../buffer/transform'
+import type { GridSelection } from '../editor/GridEditor'
 
 export interface EncodedGridCell {
   c: string
@@ -180,6 +182,9 @@ interface LayerComposerSnapshot {
   idCounter: number
 }
 
+/** Opacity floor for hit-testing a layer as “present” at a cell (0 = transparent). */
+export const LAYER_HIT_TEST_MIN_OPACITY = 0.05
+
 export class LayerComposer {
   private layers: ComposedLayer[] = []
   private revision = 0
@@ -191,6 +196,8 @@ export class LayerComposer {
   private redoStack: LayerComposerSnapshot[] = []
   private strokeOpen = false
   private strokeCommitted = false
+  private selection: (GridSelection & { layerId: string }) | null = null
+  private clipboard: GridBuffer | null = null
 
   constructor(options: LayerComposerOptions = {}) {
     this.nextId = options.nextId ?? (() => `layer-${++this.idCounter}`)
@@ -280,6 +287,8 @@ export class LayerComposer {
     this.redoStack = []
     this.strokeOpen = false
     this.strokeCommitted = false
+    this.selection = null
+    this.clipboard = null
   }
 
   /** Alias for {@link clearHistory} (restore bookkeeping in surface-store). */
@@ -323,6 +332,7 @@ export class LayerComposer {
     if (!target || target.locked) return
     this.commit()
     this.layers = this.layers.filter(layer => layer.id !== layerId)
+    if (this.selection?.layerId === layerId) this.selection = null
     this.notifyListeners()
   }
 
@@ -534,6 +544,106 @@ export class LayerComposer {
     }
     this.notifyListeners()
     return true
+  }
+
+  /**
+   * Topmost visible layer with ink under `(x, y)` — the per-layer hit test
+   * (Sprint F3): layers are probed in descending z order; a layer hits when
+   * it is visible, its opacity clears {@link LAYER_HIT_TEST_MIN_OPACITY}, and
+   * the cell is opaque (char ≠ ' ' or bg ≠ 0, the compose overlay rule).
+   * Returns null for empty/hidden stacks or out-of-bounds points.
+   */
+  hitTestLayer(x: number, y: number): ComposedLayer | null {
+    if (y < 0 || x < 0) return null
+    const ordered = [...this.layers].sort((a, b) => b.zIndex - a.zIndex)
+    for (const layer of ordered) {
+      if (!layer.visible || layer.opacity < LAYER_HIT_TEST_MIN_OPACITY) continue
+      const cell = layer.buffer[y]?.[x]
+      if (!cell) continue
+      if (cell.char === ' ' && cell.bg === 0) continue
+      return { ...layer, buffer: cloneBuffer(layer.buffer) }
+    }
+    return null
+  }
+
+  // ── selection / clipboard (F3: Grid/Pixel parity on the selected layer) ──
+
+  /** Rectangular selection on one layer, clamped like `GridEditor.select`. */
+  selectLayerRegion(layerId: string, rect: GridSelection): boolean {
+    const layer = this.layers.find(entry => entry.id === layerId)
+    if (!layer || !layer.buffer.length) return false
+    const rows = layer.buffer.length
+    const cols = layer.buffer[0]?.length ?? 0
+    if (!cols) return false
+    const left = Math.max(0, Math.min(cols - 1, rect.x))
+    const top = Math.max(0, Math.min(rows - 1, rect.y))
+    this.selection = {
+      layerId,
+      x: left,
+      y: top,
+      w: Math.max(1, Math.min(rect.w, cols - left)),
+      h: Math.max(1, Math.min(rect.h, rows - top)),
+    }
+    return true
+  }
+
+  /** Current layer selection (layer-scoped), or null. */
+  getLayerSelection(): (GridSelection & { layerId: string }) | null {
+    return this.selection ? { ...this.selection } : null
+  }
+
+  clearLayerSelection(): void {
+    this.selection = null
+  }
+
+  /** Copy the layer selection to the composer clipboard (no history entry). */
+  copyLayerRegion(layerId?: string): GridBuffer | null {
+    const layerIdResolved = layerId ?? this.selection?.layerId
+    if (!layerIdResolved || !this.selection || this.selection.layerId !== layerIdResolved) return null
+    const layer = this.layers.find(entry => entry.id === layerIdResolved)
+    if (!layer) return null
+    const { x, y, w, h } = this.selection
+    this.clipboard = cropBuffer(layer.buffer, x, y, w, h)
+    return cloneBuffer(this.clipboard)
+  }
+
+  get hasLayerClipboard(): boolean {
+    return this.clipboard !== null
+  }
+
+  /** Cut the layer selection: copy, then clear the region as one undo step. */
+  cutLayerRegion(layerId?: string): GridBuffer | null {
+    const copied = this.copyLayerRegion(layerId)
+    if (!copied || !this.selection) return copied
+    const layerIdResolved = this.selection.layerId
+    const { x, y, w, h } = this.selection
+    this.fillLayerRegion(layerIdResolved, x, y, w, h, createBufferCell())
+    return copied
+  }
+
+  /**
+   * Paste the clipboard into the selected (or given) unlocked layer at
+   * `(x, y)` as one undo step. Opaque cells only (the `overlayBuffer` /
+   * `GridEditor.paste` rule), so transparent clipboard cells never erase
+   * destinations. Returns false with no history for locked/missing/empty.
+   */
+  pasteLayerRegion(layerId: string, x: number, y: number): boolean {
+    if (!this.clipboard) return false
+    const layer = this.layers.find(entry => entry.id === layerId)
+    if (!layer || layer.locked) return false
+    this.setLayerBuffer(layerId, overlayBuffer(layer.buffer, this.clipboard, x, y))
+    return true
+  }
+
+  /** Fill the current layer selection with a patch (one undo step; e.g. Delete with Select armed). */
+  clearLayerSelectionRegion(
+    layerId?: string,
+    patch: Partial<GridBuffer[number][number]> = createBufferCell(),
+  ): boolean {
+    const layerIdResolved = layerId ?? this.selection?.layerId
+    if (!layerIdResolved || !this.selection || this.selection.layerId !== layerIdResolved) return false
+    const { x, y, w, h } = this.selection
+    return this.fillLayerRegion(layerIdResolved, x, y, w, h, patch)
   }
 
   /** Fill a rectangle on one unlocked layer with a patch (one undo step). */

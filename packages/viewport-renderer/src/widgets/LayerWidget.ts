@@ -36,8 +36,14 @@ export class LayerWidget {
   private brush: string
   private fg: number
   private bg: number
-  private tool: 'paint' | 'erase' | 'fill' = 'paint'
+  private tool: 'paint' | 'erase' | 'fill' | 'select' = 'paint'
   private dragging = false
+  private dragStart: { x: number; y: number } | null = null
+  private dirtyEl: HTMLSpanElement
+  private undoButton: HTMLButtonElement
+  private redoButton: HTMLButtonElement
+  private toolButtons = new Map<string, HTMLButtonElement>()
+  private labelEl: HTMLSpanElement
   private unsubscribe: () => void
   private cursor = { x: 0, y: 0 }
   private canvasEl: HTMLCanvasElement | null = null
@@ -66,9 +72,23 @@ export class LayerWidget {
       toolbar.appendChild(button)
       return button
     }
-    makeButton('Paint', () => { this.tool = 'paint' })
-    makeButton('Erase', () => { this.tool = 'erase' })
-    makeButton('Fill', () => { this.tool = 'fill' })
+    const makeToolButton = (label: string, tool: 'paint' | 'erase' | 'fill' | 'select') => {
+      const button = makeButton(label, () => { this.tool = tool; this.refresh(store) })
+      this.toolButtons.set(label, button)
+      return button
+    }
+    makeToolButton('Paint', 'paint')
+    makeToolButton('Erase', 'erase')
+    makeToolButton('Fill', 'fill')
+    makeToolButton('Select', 'select')
+    makeButton('Copy', () => { store.layerComposer.copyLayerRegion(); this.refresh(store) })
+    makeButton('Cut', () => { store.layerComposer.cutLayerRegion(); this.refresh(store) })
+    makeButton('Paste', () => {
+      const id = store.getSelectedLayerId()
+      if (id) store.layerComposer.pasteLayerRegion(id, this.cursor.x, this.cursor.y)
+      this.refresh(store)
+    })
+    makeButton('Hit-test layer', () => this.hitTestAtCursor(store))
     makeButton('＋ Layer', () => {
       const layer = store.layerComposer.createLayer({
         name: `Layer ${store.layerComposer.list().length + 1}`,
@@ -109,8 +129,8 @@ export class LayerWidget {
     })
     makeButton('Move up', () => this.moveSelected(store, 1))
     makeButton('Move down', () => this.moveSelected(store, -1))
-    makeButton('Undo', () => store.layerComposer.undo())
-    makeButton('Redo', () => store.layerComposer.redo())
+    this.undoButton = makeButton('Undo', () => store.layerComposer.undo())
+    this.redoButton = makeButton('Redo', () => store.layerComposer.redo())
     makeButton('Zoom +', () => this.viewport.setZoom(this.viewport.getZoom() * 1.25))
     makeButton('Zoom −', () => this.viewport.setZoom(this.viewport.getZoom() / 1.25))
     makeButton('Gridlines', () => this.viewport.setShowGridlines(!this.viewport.getShowGridlines()))
@@ -154,6 +174,11 @@ export class LayerWidget {
       colourRow.appendChild(swatch)
     }
     this.root.appendChild(colourRow)
+    this.dirtyEl = document.createElement('span')
+    this.dirtyEl.setAttribute('data-role', 'dirty')
+    toolbar.appendChild(this.dirtyEl)
+    this.labelEl = document.createElement('span')
+    toolbar.appendChild(this.labelEl)
     this.statusEl = document.createElement('span')
     const attrs = liveStatusAttributes(); this.statusEl.setAttribute('role', attrs.role); this.statusEl.setAttribute('aria-live', attrs['aria-live']); this.statusEl.setAttribute('aria-atomic', attrs['aria-atomic'])
     toolbar.appendChild(this.statusEl)
@@ -208,8 +233,11 @@ export class LayerWidget {
         this.applyToolAtCursor(store)
         event.preventDefault()
       } else if (action.action.type === 'erase') {
-        const id = store.getSelectedLayerId()
-        if (id) composer.setLayerCell(id, this.cursor.x, this.cursor.y, { char: ' ', fg: 7, bg: 0 })
+        if (this.tool === 'select') composer.clearLayerSelectionRegion()
+        else {
+          const id = store.getSelectedLayerId()
+          if (id) composer.setLayerCell(id, this.cursor.x, this.cursor.y, { char: ' ', fg: 7, bg: 0 })
+        }
         event.preventDefault()
       } else if (action.action.type === 'undo') {
         composer.undo()
@@ -217,12 +245,20 @@ export class LayerWidget {
       } else if (action.action.type === 'redo') {
         composer.redo()
         event.preventDefault()
+      } else if (action.action.type === 'copy') {
+        composer.copyLayerRegion()
+        event.preventDefault()
+      } else if (action.action.type === 'cut') {
+        composer.cutLayerRegion()
+        event.preventDefault()
+      } else if (action.action.type === 'paste') {
+        const id = store.getSelectedLayerId()
+        if (id) composer.pasteLayerRegion(id, this.cursor.x, this.cursor.y)
+        event.preventDefault()
       } else if (action.action.type === 'zoom') {
         this.viewport.setZoom(this.viewport.getZoom() * (1 + action.action.delta))
         event.preventDefault()
       }
-      // copy/cut/paste have no layer-document meaning yet (pointer toolbar
-      // parity is deferred); they intentionally fall through unprevented.
     }
     canvas.addEventListener('keydown', this.keydownHandler)
   }
@@ -231,9 +267,22 @@ export class LayerWidget {
     const id = store.getSelectedLayerId()
     if (!id) return
     const { x, y } = this.cursor
-    if (this.tool === 'erase') store.layerComposer.setLayerCell(id, x, y, { char: ' ', fg: 7, bg: 0 })
+    if (this.tool === 'select') store.layerComposer.selectLayerRegion(id, { x, y, w: 1, h: 1 })
+    else if (this.tool === 'erase') store.layerComposer.setLayerCell(id, x, y, { char: ' ', fg: 7, bg: 0 })
     else if (this.tool === 'fill') store.layerComposer.floodFillLayer(id, x, y, { char: this.brush, fg: this.fg, bg: this.bg })
     else store.layerComposer.setLayerCell(id, x, y, { char: firstGrapheme(this.brush) || '#', fg: this.fg, bg: this.bg })
+  }
+
+  /** Per-layer hit test at the keyboard cursor: select the topmost inked layer and report it. */
+  private hitTestAtCursor(store: SurfaceStore): void {
+    const hit = store.layerComposer.hitTestLayer(this.cursor.x, this.cursor.y)
+    if (hit) {
+      store.setSelectedLayerId(hit.id)
+      this.statusEl.textContent = `Hit: ${hit.name} at ${this.cursor.x},${this.cursor.y}`
+    } else {
+      this.statusEl.textContent = `No layer at ${this.cursor.x},${this.cursor.y}`
+    }
+    this.refresh(store)
   }
 
   /** Current keyboard cursor (clamped to the composed layer size). */
@@ -260,19 +309,34 @@ export class LayerWidget {
       if (!id) return
       const cell = cellOf(event)
       if (!cell) return
-      if (this.tool === 'erase') store.layerComposer.setLayerCell(id, cell.x, cell.y, { char: ' ', fg: 7, bg: 0 })
+      if (this.tool === 'select') {
+        if (this.dragStart) {
+          store.layerComposer.selectLayerRegion(id, {
+            x: Math.min(this.dragStart.x, cell.x),
+            y: Math.min(this.dragStart.y, cell.y),
+            w: Math.abs(cell.x - this.dragStart.x) + 1,
+            h: Math.abs(cell.y - this.dragStart.y) + 1,
+          })
+        } else {
+          store.layerComposer.selectLayerRegion(id, { x: cell.x, y: cell.y, w: 1, h: 1 })
+        }
+      }
+      else if (this.tool === 'erase') store.layerComposer.setLayerCell(id, cell.x, cell.y, { char: ' ', fg: 7, bg: 0 })
       else if (this.tool === 'fill') store.layerComposer.floodFillLayer(id, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
       else store.layerComposer.setLayerCell(id, cell.x, cell.y, { char: this.brush, fg: this.fg, bg: this.bg })
+      this.refresh(store)
     }
     canvas.addEventListener('pointerdown', (event) => {
       this.dragging = true
+      const cell = cellOf(event)
+      this.dragStart = cell ?? null
       store.layerComposer.beginStroke()
       canvas.setPointerCapture?.(event.pointerId)
       apply(event)
     })
     canvas.addEventListener('pointermove', (event) => { if (this.dragging) apply(event) })
-    canvas.addEventListener('pointerup', () => { this.dragging = false; store.layerComposer.endStroke() })
-    canvas.addEventListener('pointercancel', () => { this.dragging = false; store.layerComposer.endStroke() })
+    canvas.addEventListener('pointerup', () => { this.dragging = false; this.dragStart = null; store.layerComposer.endStroke(); this.refresh(store) })
+    canvas.addEventListener('pointercancel', () => { this.dragging = false; this.dragStart = null; store.layerComposer.endStroke(); this.refresh(store) })
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault()
       const rect = canvas.getBoundingClientRect()
@@ -347,13 +411,32 @@ export class LayerWidget {
     for (const layer of [...layers].reverse()) this.listEl.appendChild(this.buildLayerRow(store, layer))
     const selected = store.getSelectedLayerId()
     const selectedLayer = layers.find(layer => layer.id === selected)
-    this.statusEl.textContent = selectedLayer
-      ? `${selectedLayer.name}${selectedLayer.locked ? ' (locked)' : ''}`
+    const selection = store.layerComposer.getLayerSelection()
+    const dirty = store.layerComposer.dirty
+    ;(this.undoButton as unknown as { disabled: boolean }).disabled = !store.layerComposer.canUndo
+    ;(this.redoButton as unknown as { disabled: boolean }).disabled = !store.layerComposer.canRedo
+    this.dirtyEl.textContent = dirty ? '● modified' : 'saved'
+    this.labelEl.textContent = selectedLayer
+      ? `${selectedLayer.name}${selectedLayer.locked ? ' (locked)' : ''}${selection && selection.layerId === selected ? ` · selection ${selection.w}×${selection.h} at ${selection.x},${selection.y}` : ''}`
       : 'No layer selected'
+    this.statusEl.textContent = this.labelEl.textContent
+    for (const [label, button] of this.toolButtons) {
+      const active = (label === 'Paint' && this.tool === 'paint')
+        || (label === 'Erase' && this.tool === 'erase')
+        || (label === 'Fill' && this.tool === 'fill')
+        || (label === 'Select' && this.tool === 'select')
+      button.setAttribute('aria-pressed', active ? 'true' : 'false')
+      button.style.fontWeight = active ? 'bold' : 'normal'
+    }
     const composed = store.layerComposer.compose()
     const { cols, rows } = store.layerComposer.composeSize()
-    this.viewport.render(bufferToGrid(composed.length ? composed : store.gridEditor.buffer))
     void cols; void rows
+    const sel = selection && selection.layerId === selected ? selection : null
+    // Set the overlay before render so it draws in the same pass.
+    this.viewport.setFocusRect(sel
+      ? { x: sel.x * 3, y: sel.y * 5, width: sel.w * 3, height: sel.h * 5 }
+      : { x: this.cursor.x * 3, y: this.cursor.y * 5, width: 3, height: 5 })
+    this.viewport.render(bufferToGrid(composed.length ? composed : store.gridEditor.buffer))
   }
 
   getElement(): HTMLDivElement {

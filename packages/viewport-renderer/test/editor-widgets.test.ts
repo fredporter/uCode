@@ -21,6 +21,7 @@ class FakeElement {
   step = ''
   selected = false
   listeners: Record<string, Function[]> = {}
+  attrs: Record<string, string> = {}
   width = 0
   height = 0
   constructor(public tagName: string) {}
@@ -31,7 +32,8 @@ class FakeElement {
     const list = this.listeners[type]
     if (list) this.listeners[type] = list.filter(handler => handler !== fn)
   }
-  setAttribute(_name: string, _value: string) {}
+  setAttribute(name: string, value: string) { this.attrs[name] = value }
+  getAttribute(name: string) { return this.attrs[name] ?? null }
   tabIndex = -1
   set innerHTML(_value: string) { this.children = [] }
   getBoundingClientRect(): FakeRect { return { left: 0, top: 0, width: this.width || 600, height: this.height || 400 } }
@@ -55,7 +57,7 @@ function makeFakeContext() {
   return {
     clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
     fillRect: vi.fn(), fillText: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
-    stroke: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1,
+    stroke: vi.fn(), strokeRect: vi.fn(), strokeStyle: '', fillStyle: '', font: '', textBaseline: '', textAlign: '', lineWidth: 1,
   }
 }
 
@@ -585,6 +587,49 @@ describe('editor widgets over one shared store', () => {
     const opacitySlider = layerRoot.findAll(el => el.tagName === 'input' && el.type === 'range')[0]
     expect(opacitySlider).toBeTruthy()
     layerWidget.destroy()
+  })
+
+  it('selects, copies and pastes a layer region from the widget (F3)', () => {
+    const store = new SurfaceStore({ cols: 5, rows: 3 })
+    const first = store.layerComposer.createLayer({ name: 'terrain', buffer: createBuffer(5, 3) })
+    store.layerComposer.setLayerCell(first.id, 0, 0, { char: 'A' })
+    store.layerComposer.setLayerCell(first.id, 1, 0, { char: 'B' })
+    store.setSelectedLayerId(first.id)
+    const widget = new LayerWidget({ store, width: 600, height: 400, brush: 'X' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    root.findByText('Select')?.click()
+    canvas.dispatch('pointerdown', pointerEventAt(widget, 0, 0))
+    canvas.dispatch('pointermove', pointerEventAt(widget, 1, 0))
+    canvas.dispatch('pointerup', pointerEventAt(widget, 1, 0))
+    expect(store.layerComposer.getLayerSelection()).toMatchObject({ x: 0, y: 0, w: 2, h: 1 })
+    expect(widget.getViewport().getFocusRect()).toEqual({ x: 0, y: 0, width: 6, height: 5 })
+    expect(root.findByText('Select')?.attrs['aria-pressed']).toBe('true')
+    root.findByText('Copy')?.click()
+    expect(store.layerComposer.hasLayerClipboard).toBe(true)
+    root.findByText('Paste')?.click()
+    // Paste lands at the keyboard cursor (0,0) over the same cells — harmless.
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe('A')
+    // Keyboard clipboard: Ctrl+C / Ctrl+X / Ctrl+V on the canvas.
+    canvas.dispatch('keydown', { key: 'c', ctrlKey: true })
+    expect(store.layerComposer.hasLayerClipboard).toBe(true)
+    canvas.dispatch('keydown', { key: 'x', ctrlKey: true })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe(' ')
+    canvas.dispatch('keydown', { key: 'v', ctrlKey: true })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][1].char).toBe('B')
+    // Delete with Select armed clears the current selection region.
+    canvas.dispatch('keydown', { key: 'Delete' })
+    expect(store.layerComposer.getLayer(first.id)?.buffer[0][0].char).toBe(' ')
+    // Dirty / undo affordances reflect the composer document.
+    const dirty = root.findAll(el => el.attrs['data-role'] === 'dirty')[0]
+    expect(dirty?.textContent).toBe('● modified')
+    expect((root.findByText('Undo') as unknown as { disabled?: boolean })?.disabled).toBe(false)
+    // Per-layer hit test at the cursor selects the topmost inked layer.
+    const top = store.layerComposer.createLayer({ name: 'top', buffer: createBuffer(5, 3) })
+    store.layerComposer.setLayerCell(top.id, 0, 0, { char: 'T' })
+    root.findByText('Hit-test layer')?.click()
+    expect(store.getSelectedLayerId()).toBe(top.id)
+    widget.destroy()
   })
 
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
