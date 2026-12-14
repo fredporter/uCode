@@ -1,6 +1,9 @@
 version: "1.0.8"
 updated: "2026-12-14T00:00:00Z"
-round: "sprint-f5-cross-surface-gate"
+round: "sprint4-pixel-residual-audit"
+
+changes_2026_12_14_sprint4_pixel_residual:
+  - "[5357f] S0 audit (docs only): Sprint 4 (Display) acceptance matrix recorded against c7c6490 in GRIDCORE_DISPLAY_SPRINTS.md crosswalk row. Confirmed landed: 24x24 canvas (24x40 via variable dims), brush/eraser with stroke coalescing, fill/floodFill, PixelEditor snapshot undo/redo (historical GridEditor parenthetical stale), live preview via SurfaceStore -> PixelAnimation + widget refresh (onion skin/playback). Residuals: PixelWidget.refresh() calls pixelBufferToGridBuffer without editor width/height (non-24x24 stores render at default 24x24); colour picker is 32-colour model-wide (PALETTE_PIXEL_32, 0-7 MODE7-aligned) but widget shows 8 numeric swatches with no active indication (picked 8-31 invisible); PixelEditor undo uncapped vs GridEditor/LayerComposer cap-100. Baseline suites green at audit: gridcore pixel.test.ts 21/21, viewport editor-widgets.test.ts 31/31, docs drift OK. Historical sprint not re-executed; Macro A/F3 remains the successor"
 
 changes_2026_12_14_sprint_f5_cross_surface:
   - "[F5 CP3a 05859ec] gridcore surface contract (interaction/surface-contract.ts): 16:9 lattice geometry per register (reading 74x25 exact, square 111x62), SURFACE_MATRIX_SIZES (1280x720/800x450/480x270), 44px coarse-pointer minimum (coarseTargetSize/meetsCoarseTarget), forced-colour palette/focus mapping, FOCUS_VISIBLE_STYLE, mediaQueryMatches safe probe, and SURFACE_FORKS register (5 forks with compatibility reasons + witness tests — F5 exit gate). surface-contract.test.ts 7 tests + module-layering green"
