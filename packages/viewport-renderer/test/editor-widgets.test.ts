@@ -740,6 +740,54 @@ describe('editor widgets over one shared store', () => {
     widget.destroy()
   })
 
+  it('pinches to zoom and pans with two fingers without painting (F3 CP4)', () => {
+    const store = new SurfaceStore({ cols: 6, rows: 4 })
+    const widget = new GridWidget({ store, width: 600, height: 400, brush: '#' })
+    const root = asFake(widget.getElement())
+    const canvas = root.findAll(el => el.tagName === 'canvas')[0]
+    const viewport = widget.getViewport()
+    // One finger paints normally (held down; the second finger joins mid-stroke).
+    const first = pointerEventAt(widget, 0, 0)
+    canvas.dispatch('pointerdown', { ...first, pointerId: 1 })
+    expect(store.gridEditor.buffer[0][0].char).toBe('#')
+    // Second finger mid-stroke suspends the stroke; pinch spreads → zoom up.
+    const zoomBefore = viewport.getZoom()
+    canvas.dispatch('pointerdown', { clientX: first.clientX + 50, clientY: first.clientY, pointerId: 2 })
+    expect(widget.isTouchGesturing()).toBe(true)
+    canvas.dispatch('pointermove', { clientX: first.clientX + 150, clientY: first.clientY, pointerId: 2 })
+    canvas.dispatch('pointermove', { clientX: first.clientX, clientY: first.clientY, pointerId: 1 })
+    expect(viewport.getZoom()).toBeGreaterThan(zoomBefore)
+    // Moves during the gesture never paint new cells.
+    const painted = store.gridEditor.buffer.flat().filter(c => c.char === '#').length
+    expect(painted).toBe(1)
+    // Lifting both fingers ends the gesture; one finger paints again cleanly.
+    canvas.dispatch('pointerup', { clientX: first.clientX + 150, clientY: first.clientY, pointerId: 2 })
+    canvas.dispatch('pointerup', { clientX: first.clientX, clientY: first.clientY, pointerId: 1 })
+    expect(widget.isTouchGesturing()).toBe(false)
+    canvas.dispatch('pointerdown', { ...pointerEventAt(widget, 1, 0), pointerId: 3 })
+    canvas.dispatch('pointerup', { ...pointerEventAt(widget, 1, 0), pointerId: 3 })
+    expect(store.gridEditor.buffer[0][1].char).toBe('#')
+    widget.destroy()
+  })
+
+  it('keeps the canvas touch-action none so editing suppresses scrolling (F3)', () => {
+    for (const make of [
+      () => new PixelWidget({ store: new SurfaceStore(), width: 600, height: 400 }),
+      () => new GridWidget({ store: new SurfaceStore({ cols: 4, rows: 2 }), width: 600, height: 400 }),
+      () => {
+        const s = new SurfaceStore({ cols: 4, rows: 2 })
+        const l = s.layerComposer.createLayer({ name: 't', buffer: createBuffer(4, 2) })
+        s.setSelectedLayerId(l.id)
+        return new LayerWidget({ store: s, width: 600, height: 400 })
+      },
+    ]) {
+      const w = make()
+      const canvas = asFake(w.getElement()).findAll(el => el.tagName === 'canvas')[0]
+      expect(canvas.style.touchAction).toBe('none')
+      w.destroy()
+    }
+  })
+
   it('marks platform-fallback chips as uncurated and refuses pixel handoff', () => {
     const store = new SurfaceStore()
     const panel = new GlyphPanelWidget({ store })

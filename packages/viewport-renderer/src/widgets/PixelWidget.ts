@@ -1,5 +1,6 @@
 import { actionFromKey, bufferToGrid, cursorAccessibleText, liveStatusAttributes, pixelBufferToGridBuffer, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
+import { attachTouchGestures, type TouchGestureBinding } from './touchGestures'
 
 export interface PixelWidgetOptions {
   store: SurfaceStore
@@ -39,6 +40,7 @@ export class PixelWidget {
   private cursor = { x: 0, y: 0 }
   private canvasEl: HTMLCanvasElement | null = null
   private keydownHandler: ((event: KeyboardEvent) => void) | null = null
+  private touchGestures: TouchGestureBinding | null = null
 
   constructor(options: PixelWidgetOptions) {
     const { store, width, height } = options
@@ -229,6 +231,13 @@ export class PixelWidget {
   }
 
   private wirePointer(store: SurfaceStore, canvas: HTMLCanvasElement): void {
+    // F3 CP4: bind two-finger pinch/pan FIRST so its pointer count is current
+    // when the draw handlers below run. A second finger suspends the stroke.
+    this.touchGestures = attachTouchGestures(canvas, this.viewport, () => {
+      this.dragging = false
+      this.dragStart = null
+      store.pixelEditor.endStroke()
+    })
     const handle = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       const cell = this.viewport.pointToCell(event.clientX - rect.left, event.clientY - rect.top)
@@ -255,6 +264,7 @@ export class PixelWidget {
       this.refresh(store)
     }
     canvas.addEventListener('pointerdown', (event) => {
+      if ((this.touchGestures?.pointerCount() ?? 0) > 1) return
       this.dragging = true
       const rect = canvas.getBoundingClientRect()
       this.dragStart = this.viewport.pointToCell(event.clientX - rect.left, event.clientY - rect.top) ?? null
@@ -265,7 +275,11 @@ export class PixelWidget {
         store.pixelEditor.endStroke()
       }
     })
-    canvas.addEventListener('pointermove', (event) => { if (this.dragging) handle(event) })
+    canvas.addEventListener('pointermove', (event) => {
+      if (!this.dragging) return
+      if ((this.touchGestures?.pointerCount() ?? 0) > 1) return
+      handle(event)
+    })
     canvas.addEventListener('pointerup', () => { this.dragging = false; this.dragStart = null; store.pixelEditor.endStroke(); this.refresh(store) })
     canvas.addEventListener('pointercancel', () => { this.dragging = false; this.dragStart = null; store.pixelEditor.endStroke(); this.refresh(store) })
     canvas.addEventListener('wheel', (event) => {
@@ -277,6 +291,9 @@ export class PixelWidget {
       )
     }, { passive: false })
   }
+
+  /** True while the two-finger pinch/pan gesture is active (F3 CP4). */
+  isTouchGesturing(): boolean { return this.touchGestures?.isGesturing() ?? false }
 
   /** True when this widget's viewport resolves reduced motion (F5). */
   isReducedMotion(): boolean { return this.viewport.isReducedMotion() }
@@ -365,6 +382,8 @@ export class PixelWidget {
   }
 
   destroy(): void {
+    this.touchGestures?.detach()
+    this.touchGestures = null
     this.unsubscribe()
     if (this.playTimer) clearInterval(this.playTimer)
     if (this.canvasEl && this.keydownHandler) {

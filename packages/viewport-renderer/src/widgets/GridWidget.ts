@@ -1,5 +1,6 @@
 import { actionFromKey, bufferToGrid, cursorAccessibleText, firstGrapheme, liveStatusAttributes, segmentGraphemes, type SurfaceStore } from '@udos/gridcore'
 import { CanvasViewport } from '../canvas/CanvasViewport'
+import { attachTouchGestures, type TouchGestureBinding } from './touchGestures'
 
 export interface GridWidgetOptions {
   store: SurfaceStore
@@ -41,6 +42,7 @@ export class GridWidget {
   private cursor = { x: 0, y: 0 }
   private canvasEl: HTMLCanvasElement | null = null
   private keydownHandler: ((event: KeyboardEvent) => void) | null = null
+  private touchGestures: TouchGestureBinding | null = null
   private statusEl: HTMLSpanElement
   private textInputRef: HTMLInputElement | null = null
   private sizeInputRef: HTMLInputElement | null = null
@@ -265,11 +267,22 @@ export class GridWidget {
   }
 
   private wirePointer(store: SurfaceStore, canvas: HTMLCanvasElement): void {
+    // F3 CP4: bind two-finger pinch/pan FIRST so its pointer count is current
+    // when the draw handlers below run. A second finger suspends the stroke
+    // (and any pending line/rect anchor is dropped with it).
+    this.touchGestures = attachTouchGestures(canvas, this.viewport, () => {
+      this.dragging = false
+      this.dragStart = null
+      this.lineStart = null
+      this.rectStart = null
+      store.gridEditor.endStroke()
+    })
     const cellOf = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       return this.viewport.pointToCell(event.clientX - rect.left, event.clientY - rect.top)
     }
     canvas.addEventListener('pointerdown', (event) => {
+      if ((this.touchGestures?.pointerCount() ?? 0) > 1) return
       const cell = cellOf(event)
       if (!cell) return
       this.dragging = true
@@ -292,6 +305,7 @@ export class GridWidget {
     })
     canvas.addEventListener('pointermove', (event) => {
       if (!this.dragging) return
+      if ((this.touchGestures?.pointerCount() ?? 0) > 1) return
       const cell = cellOf(event)
       if (!cell) return
       if (this.tool === 'select' && this.dragStart) {
@@ -337,6 +351,9 @@ export class GridWidget {
       )
     }, { passive: false })
   }
+
+  /** True while the two-finger pinch/pan gesture is active (F3 CP4). */
+  isTouchGesturing(): boolean { return this.touchGestures?.isGesturing() ?? false }
 
   /** True when this widget's viewport resolves reduced motion (F5). */
   isReducedMotion(): boolean { return this.viewport.isReducedMotion() }
@@ -412,6 +429,8 @@ export class GridWidget {
   }
 
   destroy(): void {
+    this.touchGestures?.detach()
+    this.touchGestures = null
     this.unsubscribe()
     if (this.canvasEl && this.keydownHandler) {
       this.canvasEl.removeEventListener('keydown', this.keydownHandler)

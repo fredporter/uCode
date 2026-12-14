@@ -4,3 +4,4 @@ export { PixelWidget } from "./PixelWidget";
 export { GridWidget } from "./GridWidget";
 export { LayerWidget } from "./LayerWidget";
 export { GlyphPanelWidget } from "./GlyphPanelWidget";
+export { attachTouchGestures, type TouchGestureBinding, type TouchGestureViewport } from "./touchGestures";
