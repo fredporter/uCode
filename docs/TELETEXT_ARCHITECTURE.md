@@ -60,15 +60,19 @@ In-repo implementation (this repository):
 `CanvasViewport.ensureBlink` toggles blink cells every 500 ms unless the
 motion policy forbids a blink timer (reduced motion ⇒ steady). Caveats:
 mosaic cells are drawn before the blink check, so a flash attribute on a
-mosaic cell is not honoured visually, and `DOMViewport`'s CSS blink ignores
-reduced motion (parity is F5 work; `TeletextWidget` uses canvas only).
+mosaic cell is not honoured visually (residual `[11d1a]` S1).
+`DOMViewport` honours reduced motion via its `(prefers-reduced-motion)`
+media query (verified in the `[11d1a]` S0 audit; blink-timing parity with
+canvas remains F5 work, and `TeletextWidget` uses canvas only).
 
 ## Font
 
 Bedstead (SAA5050, CC0, bjh21.me.uk/bedstead) is the **sole** Teletext face.
 
 - BDF vendored at `uCore/frontend-vue/public/fonts/bedstead-20.bdf` (12×20).
-- Baked to `glyph-atlas.bedstead.json` (298 glyphs) by
+- Baked to `glyph-atlas.bedstead.json` (394 glyphs; the seed JSON, the
+  `BEDSTEAD_ATLAS` keys and the `BEDSTEAD_PIXELS` rows agree exactly —
+  verified in the `[11d1a]` S0 audit) by
   `uCode/scripts/bake-bedstead-atlas.mjs`: ASCII + box-drawing (U+2500–257F) +
   block elements (U+2580–259F) + 2×3 sextants (U+1FB00–1FB3B).
 - MODE7GX3 is removed.
