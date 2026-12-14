@@ -12,8 +12,10 @@ from aiohttp import web
 
 from ucode_runtime.connector import (
     LENS_COVERAGE_LEVELS,
+    check_permissions_policy,
     load_manifest,
     match_edition,
+    normalize_permissions,
     validate_lens_file,
     validate_skin_file,
 )
@@ -76,13 +78,29 @@ def _connector_path(value: str) -> Path | None:
     return path if path.is_relative_to(REPO_ROOT) else None
 
 
+def _permissions_failure(manifest: dict[str, Any], label: str) -> str | None:
+    """Why a connector's declared permissions exceed policy, or None.
+
+    Shape validation (``validate_skin`` / ``validate_lens``) has already run by
+    the time this is consulted; this is the Sprint 10 enforcement half — the
+    grant a connector asks for must fit inside the Library ceiling
+    (``PERMISSION_POLICY_CEILING``), because ``validate_*`` alone would happily
+    accept ``max_memory_mb: 100000`` or a network grant nobody will honour.
+    """
+    violations = check_permissions_policy(manifest.get("permissions"))
+    if violations:
+        return f"{label} connector permissions exceed policy: {violations[0].message}"
+    return None
+
+
 def _connector_failure(item: dict[str, Any]) -> str | None:
     """Why a referenced connector cannot gate launch, or None when it can.
 
     A title is only launchable when every connector it references validates
-    against its canonical contract and matches the exact edition. Titles that
-    reference no connector (a research record or a capsule with no LENS) are
-    not blocked by this check.
+    against its canonical contract, matches the exact edition, and declares
+    permissions inside the connector policy ceiling. Titles that reference no
+    connector (a research record or a capsule with no LENS) are not blocked by
+    this check.
     """
     lens = item.get("lens") if isinstance(item.get("lens"), dict) else {}
     coverage = lens.get("coverage")
@@ -104,6 +122,9 @@ def _connector_failure(item: dict[str, Any]) -> str | None:
             return "LENS connector coverage does not match the catalogue"
         if not match_edition(manifest, edition=str(item.get("id", ""))).matched:
             return "LENS connector does not match this edition"
+        permissions_failure = _permissions_failure(manifest, "LENS")
+        if permissions_failure:
+            return permissions_failure
 
     for skin in item.get("skins") or []:
         skin_ref = skin.get("path") if isinstance(skin, dict) else None
@@ -114,6 +135,13 @@ def _connector_failure(item: dict[str, Any]) -> str | None:
             return "SKIN connector reference escapes the repository"
         if not validate_skin_file(path).valid:
             return f"SKIN connector {skin.get('id', skin_ref)!r} does not validate against ucode-skin/1"
+        try:
+            skin_manifest = load_manifest(path)
+        except (OSError, ValueError, RuntimeError):
+            return f"SKIN connector {skin.get('id', skin_ref)!r} could not be loaded"
+        permissions_failure = _permissions_failure(skin_manifest, "SKIN")
+        if permissions_failure:
+            return permissions_failure
 
     return None
 
@@ -247,6 +275,16 @@ def _lens_status(item: dict[str, Any]) -> dict[str, Any]:
                     status["editionMatch"] = match_edition(
                         manifest, edition=str(item.get("id", ""))
                     ).to_dict()
+                    # Sprint 10 productisation: report the *effective* grant
+                    # (declared fields filled out to the safe defaults) and any
+                    # policy-ceiling violations, so the title detail can show
+                    # what the connector will actually be given.
+                    status["permissions"] = normalize_permissions(manifest.get("permissions"))
+                    violations = check_permissions_policy(manifest.get("permissions"))
+                    status["permissionsPolicy"] = {
+                        "withinPolicy": not violations,
+                        "violations": [d.to_dict() for d in violations],
+                    }
                 except (OSError, ValueError, RuntimeError):
                     status["valid"] = False
                     status["reason"] = "unloadable"
@@ -272,6 +310,21 @@ def _skin_statuses(item: dict[str, Any]) -> list[dict[str, Any]]:
                     "valid": result.valid,
                     "diagnostics": [d.to_dict() for d in result.diagnostics],
                 })
+                if result.valid:
+                    try:
+                        skin_manifest = load_manifest(path)
+                    except (OSError, ValueError, RuntimeError):
+                        entry["valid"] = False
+                        entry["reason"] = "unloadable"
+                    else:
+                        entry["permissions"] = normalize_permissions(
+                            skin_manifest.get("permissions")
+                        )
+                        violations = check_permissions_policy(skin_manifest.get("permissions"))
+                        entry["permissionsPolicy"] = {
+                            "withinPolicy": not violations,
+                            "violations": [d.to_dict() for d in violations],
+                        }
         else:
             entry["valid"] = None
             entry["reason"] = "builtin"

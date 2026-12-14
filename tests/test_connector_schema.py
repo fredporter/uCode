@@ -11,7 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from ucode_runtime.connector import (
+    DEFAULT_CONNECTOR_PERMISSIONS,
+    PERMISSION_POLICY_CEILING,
+    check_permissions_policy,
     match_edition,
+    normalize_permissions,
     validate_lens,
     validate_lens_file,
     validate_skin,
@@ -97,3 +101,67 @@ def test_match_edition_rejects_an_unlisted_edition() -> None:
     result = match_edition(connector, "elite-1.0", version="9.9")
     assert result.matched is False
     assert any("no compatible edition matches" in d.message for d in result.diagnostics)
+
+
+# --- Connector permission policy (Sprint 10 productisation) -----------------
+#
+# ``validate_*`` pins the *shape* of a permissions block; the policy check
+# enforces the *ceiling* the Library will grant. A shape-valid manifest can
+# still ask for more than policy allows — that combination must refuse launch.
+
+
+def test_normalize_permissions_defaults_are_the_safe_grant() -> None:
+    assert normalize_permissions(None) == DEFAULT_CONNECTOR_PERMISSIONS
+    assert normalize_permissions({}) == DEFAULT_CONNECTOR_PERMISSIONS
+    assert normalize_permissions("not-a-mapping") == DEFAULT_CONNECTOR_PERMISSIONS
+
+
+def test_normalize_permissions_keeps_declared_fields_and_defaults_rest() -> None:
+    effective = normalize_permissions({"network": True, "timeout_sec": 60})
+    assert effective["network"] is True
+    assert effective["timeout_sec"] == 60
+    assert effective["filesystem"] == DEFAULT_CONNECTOR_PERMISSIONS["filesystem"]
+    assert effective["max_memory_mb"] == DEFAULT_CONNECTOR_PERMISSIONS["max_memory_mb"]
+
+
+def test_normalize_permissions_drops_malformed_fields_to_defaults() -> None:
+    effective = normalize_permissions(
+        {"filesystem": "everything", "network": "yes", "max_memory_mb": -1, "timeout_sec": "soon"}
+    )
+    assert effective == DEFAULT_CONNECTOR_PERMISSIONS
+
+
+def test_policy_accepts_the_canonical_grant() -> None:
+    assert check_permissions_policy(
+        {"filesystem": "read_only", "network": False, "max_memory_mb": 64, "timeout_sec": 30.0}
+    ) == []
+    assert check_permissions_policy(None) == []
+    # Exactly at the ceiling is inside policy.
+    assert check_permissions_policy(dict(PERMISSION_POLICY_CEILING)) == []
+
+
+def test_policy_refuses_an_oversized_memory_grant() -> None:
+    violations = check_permissions_policy({"max_memory_mb": PERMISSION_POLICY_CEILING["max_memory_mb"] + 1})
+    assert [d.path for d in violations] == ["/permissions/max_memory_mb"]
+    assert "exceeds the connector policy ceiling" in violations[0].message
+
+
+def test_policy_reports_every_oversized_field() -> None:
+    violations = check_permissions_policy({"max_memory_mb": 10_000, "timeout_sec": 86_400})
+    assert {d.path for d in violations} == {"/permissions/max_memory_mb", "/permissions/timeout_sec"}
+
+
+def test_shape_validation_still_accepts_what_policy_refuses() -> None:
+    # The deliberate split: a huge-but-well-formed grant is a *valid* manifest
+    # right up until the policy ceiling refuses to honour it.
+    manifest = {
+        "format": "ucode-skin/1",
+        "id": "greedy",
+        "name": "Greedy SKIN",
+        "version": "1.0",
+        "palette": {"0": "#000000"},
+        "permissions": {"filesystem": "scoped_write", "network": True, "max_memory_mb": 4096, "timeout_sec": 30.0},
+    }
+    assert validate_skin(manifest).valid is True
+    violations = check_permissions_policy(manifest["permissions"])
+    assert [d.path for d in violations] == ["/permissions/max_memory_mb"]

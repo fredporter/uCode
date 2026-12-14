@@ -38,6 +38,41 @@ LENS_COVERAGE_LEVELS = (
 FILESYSTEM_MODES = ("read_only", "scoped_write", "none")
 SKIN_INDEX_KEYS = {str(i) for i in range(8)}
 
+# Connector permission policy (Sprint 10 productisation).
+#
+# Every ``permissions`` block in a ``ucode-skin/1`` / ``ucode-lens/1`` manifest
+# is checked against this policy **downstream** of validation: :func:`validate_skin`
+# and :func:`validate_lens` pin the *shape* (filesystem mode, boolean network,
+# non-negative budgets), while :func:`check_permissions_policy` enforces the
+# *ceiling* the Library will actually grant. The numbers mirror
+# :class:`ucode_runtime.capsule_package.CapsulePermissions` (64 MB / 30 s) so a
+# connector and the capsule it ships inside share one vocabulary: the
+# ``pack_capsule`` defaults and the permissive end of the ceiling are the same
+# values, which keeps every committed connector inside policy.
+#
+# Fields a manifest omits fall back to the safe defaults in
+# ``DEFAULT_CONNECTOR_PERMISSIONS`` — a connector that declares nothing gets
+# ``read_only``, no network, and the default budgets, never the ceiling.
+DEFAULT_CONNECTOR_PERMISSIONS: Dict[str, Any] = {
+    "filesystem": "read_only",
+    "network": False,
+    "max_memory_mb": 64,
+    "timeout_sec": 30.0,
+}
+
+# The widest grant the Library will honour for a connector. A manifest that
+# asks for more is refused at the launch gate (see
+# ``ucode_runtime.software_library._connector_failure``), not silently trimmed.
+PERMISSION_POLICY_CEILING: Dict[str, Any] = {
+    "filesystem": "scoped_write",
+    "network": True,
+    "max_memory_mb": 256,
+    "timeout_sec": 120.0,
+}
+
+# Filesystem modes ordered narrowest to widest, for ceiling comparison.
+_FILESYSTEM_RANK = {"none": 0, "read_only": 1, "scoped_write": 2}
+
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 
@@ -209,6 +244,84 @@ def _validate_permissions(permissions: Any, diags: List[Diagnostic], base: str =
     timeout = permissions.get("timeout_sec")
     if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0):
         diags.append(_error(f"{base}/timeout_sec", "timeout_sec must be a non-negative number"))
+
+
+def normalize_permissions(permissions: Any) -> Dict[str, Any]:
+    """Fill a manifest's declared ``permissions`` out to the full vocabulary.
+
+    Shape is assumed already checked (:func:`validate_skin` /
+    :func:`validate_lens`); a non-mapping ``permissions`` value, or an
+    individual field of the wrong type, falls back to its safe default in
+    ``DEFAULT_CONNECTOR_PERMISSIONS``. The result always carries all four
+    keys, which is what the policy check and the catalogue status report.
+    """
+    declared = permissions if isinstance(permissions, dict) else {}
+    normalized: Dict[str, Any] = {}
+    filesystem = declared.get("filesystem")
+    normalized["filesystem"] = (
+        filesystem if filesystem in _FILESYSTEM_RANK else DEFAULT_CONNECTOR_PERMISSIONS["filesystem"]
+    )
+    network = declared.get("network")
+    normalized["network"] = network if isinstance(network, bool) else DEFAULT_CONNECTOR_PERMISSIONS["network"]
+    max_memory = declared.get("max_memory_mb")
+    normalized["max_memory_mb"] = (
+        max_memory
+        if isinstance(max_memory, int) and not isinstance(max_memory, bool) and max_memory >= 0
+        else DEFAULT_CONNECTOR_PERMISSIONS["max_memory_mb"]
+    )
+    timeout = declared.get("timeout_sec")
+    normalized["timeout_sec"] = (
+        timeout
+        if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout >= 0
+        else DEFAULT_CONNECTOR_PERMISSIONS["timeout_sec"]
+    )
+    return normalized
+
+
+def check_permissions_policy(permissions: Any) -> List[Diagnostic]:
+    """Check declared connector permissions against the Library grant ceiling.
+
+    Returns one error per field that asks for more than
+    ``PERMISSION_POLICY_CEILING`` allows (empty when the grant is inside
+    policy). Omitted fields are judged at their safe defaults, so a manifest
+    that declares nothing is always inside policy. This is enforcement, not
+    validation: callers that gate launch (the catalogue predicate) must treat
+    any returned diagnostic as a refusal.
+    """
+    effective = normalize_permissions(permissions)
+    diags: List[Diagnostic] = []
+    if _FILESYSTEM_RANK[effective["filesystem"]] > _FILESYSTEM_RANK[PERMISSION_POLICY_CEILING["filesystem"]]:
+        diags.append(
+            _error(
+                "/permissions/filesystem",
+                f"filesystem {effective['filesystem']!r} exceeds the connector policy "
+                f"ceiling {PERMISSION_POLICY_CEILING['filesystem']!r}",
+            )
+        )
+    if effective["network"] and not PERMISSION_POLICY_CEILING["network"]:
+        diags.append(
+            _error(
+                "/permissions/network",
+                "network access exceeds the connector policy ceiling (network disabled)",
+            )
+        )
+    if effective["max_memory_mb"] > PERMISSION_POLICY_CEILING["max_memory_mb"]:
+        diags.append(
+            _error(
+                "/permissions/max_memory_mb",
+                f"max_memory_mb {effective['max_memory_mb']} exceeds the connector policy "
+                f"ceiling {PERMISSION_POLICY_CEILING['max_memory_mb']}",
+            )
+        )
+    if effective["timeout_sec"] > PERMISSION_POLICY_CEILING["timeout_sec"]:
+        diags.append(
+            _error(
+                "/permissions/timeout_sec",
+                f"timeout_sec {effective['timeout_sec']} exceeds the connector policy "
+                f"ceiling {PERMISSION_POLICY_CEILING['timeout_sec']}",
+            )
+        )
+    return diags
 
 
 def _validate_compatible_editions(editions: Any, diags: List[Diagnostic]) -> None:

@@ -10,8 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from ucode_runtime.connector import (
+    check_permissions_policy,
     discover_lens_files,
     discover_skin_files,
+    load_manifest,
     validate_lens_file,
     validate_skin_file,
 )
@@ -34,6 +36,22 @@ def test_every_lens_manifest_validates() -> None:
     for path in files:
         result = validate_lens_file(path)
         assert result.valid is True, f"{path.relative_to(REPO_ROOT)}: {result.to_dict()}"
+
+
+def test_every_connector_permissions_within_policy() -> None:
+    """Sprint 10: every committed connector's declared grant fits the ceiling.
+
+    Validation alone would accept an oversized grant; the Library launch gate
+    additionally runs ``check_permissions_policy``. This sweeps both manifest
+    sets so a committed connector can never drift outside policy unnoticed.
+    """
+    for path in discover_skin_files(PROGRAMS) + discover_lens_files(PROGRAMS):
+        manifest = load_manifest(path)
+        violations = check_permissions_policy(manifest.get("permissions"))
+        assert violations == [], (
+            f"{path.relative_to(REPO_ROOT)}: permissions exceed policy: "
+            f"{[v.to_dict() for v in violations]}"
+        )
 
 
 def test_legacy_named_palettes_report_a_migration_warning() -> None:

@@ -196,6 +196,11 @@ function buildManifest(
     character_mappings: unique,
     teletext_overrides: overrides,
     compatible_editions: [{ edition: id, version: '1.0' }],
+    // Canonical connector permission defaults (see
+    // ucode_runtime.connector.DEFAULT_CONNECTOR_PERMISSIONS): the safe grant
+    // emitted by the SDK. A manifest may widen up to the policy ceiling
+    // (scoped_write / network / 256 MB / 120 s); beyond that the Library
+    // refuses launch instead of silently trimming.
     permissions: { filesystem: 'read_only', network: false, max_memory_mb: 64, timeout_sec: 30.0 },
   }
 }

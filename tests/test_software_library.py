@@ -355,3 +355,58 @@ def test_media_import_refuses_catalogue_owned_title() -> None:
     result = software_library.media_import_result("basic-lab", "x.ssd", b"data")
     assert result["ready"] is False
     assert "not user-supplied" in result["reason"]
+
+
+def test_oversized_connector_permissions_block_launch(tmp_path, monkeypatch) -> None:
+    """Sprint 10: a shape-valid LENS asking beyond the policy ceiling is refused.
+
+    The connector validates (``ucode-lens/1``) and matches the edition, so the
+    only thing standing between it and a launch is the permissions policy —
+    exactly the enforcement ``validate_lens`` alone never provided. The title
+    detail still reports the effective grant and the violation.
+    """
+    _launchable_catalogue(
+        tmp_path,
+        monkeypatch,
+        (
+            "format: ucode-lens/1\n"
+            "id: demo\n"
+            "name: Demo\n"
+            "version: '1.0'\n"
+            "coverage: state-observed\n"
+            "extractor:\n"
+            "  module: demo_lens\n"
+            "compatible_editions:\n"
+            "  - edition: demo\n"
+            "    version: '1.0'\n"
+            "permissions:\n"
+            "  filesystem: read_only\n"
+            "  network: false\n"
+            "  max_memory_mb: 4096\n"
+            "  timeout_sec: 30.0\n"
+        ),
+    )
+    title = software_library.catalogue_title("demo")
+    assert title["launchable"] is False
+    assert title["launchBlockedReason"].startswith("LENS connector permissions exceed policy")
+    assert "max_memory_mb 4096 exceeds the connector policy ceiling" in title["launchBlockedReason"]
+
+    detail = software_library.title_detail("demo")
+    assert detail["lens"]["valid"] is True
+    assert detail["lens"]["permissions"]["max_memory_mb"] == 4096
+    assert detail["lens"]["permissionsPolicy"]["withinPolicy"] is False
+    assert [v["path"] for v in detail["lens"]["permissionsPolicy"]["violations"]] == [
+        "/permissions/max_memory_mb"
+    ]
+
+
+def test_title_detail_reports_effective_connector_permissions() -> None:
+    detail = software_library.title_detail("apple-panic")
+    assert detail["lens"]["permissionsPolicy"]["withinPolicy"] is True
+    assert detail["lens"]["permissions"]["filesystem"] == "read_only"
+    assert detail["lens"]["permissions"]["network"] is False
+    file_backed = [s for s in detail["skins"] if s.get("path")]
+    assert file_backed
+    for skin in file_backed:
+        assert skin["permissionsPolicy"]["withinPolicy"] is True
+        assert skin["permissions"]["max_memory_mb"] == 64
