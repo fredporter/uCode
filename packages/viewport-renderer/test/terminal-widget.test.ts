@@ -7,6 +7,7 @@ interface FakeRect { left: number; top: number; width: number; height: number }
 class FakeElement {
   style: Record<string, string> = {}
   children: FakeElement[] = []
+  className = ''
   textContent = ''
   title = ''
   placeholder = ''
@@ -307,6 +308,28 @@ describe('TerminalWidget (local mode)', () => {
     })
     widget.handlePaste('a👩‍💻b')
     expect(surface.getInput()).toBe('a👩‍💻b')
+    widget.destroy()
+  })
+
+  it('Sprint 2 T4: SGR 5 blink renders as a .ucode-blink DOM node; steady text does not', () => {
+    const surface = new TerminalSurface({ cols: 20, rows: 5 })
+    const widget = new TerminalWidget({
+      width: 600, height: 400, zoom: 'auto', borderMode: 1, displayMode: 'teletext', palette: 'teletext', font: 'press-start-2p', surface,
+    })
+    surface.feedStream('\x1b[5mBL\x1b[25mOK\r\n')
+    widget.render()
+    const el = widget.getElement() as unknown as FakeElement | undefined
+    expect(el).toBeDefined()
+    const spans = el!.findAll((node) => node.tagName === 'span')
+    const blinkSpans = spans.filter((node) => node.className === 'ucode-blink')
+    // Exactly the two SGR-5 cells blink; the steady cells do not.
+    expect(blinkSpans.map((node) => node.textContent)).toEqual(['B', 'L'])
+    for (const node of blinkSpans) {
+      expect(node.style.animation).toContain('ucode-blink')
+    }
+    const steady = spans.filter((node) => node.textContent === 'O' || node.textContent === 'K')
+    expect(steady.length).toBe(2)
+    for (const node of steady) expect(node.className).not.toContain('ucode-blink')
     widget.destroy()
   })
 

@@ -9,7 +9,17 @@
 //   8 backspace · 10 LF · 11 home · 12 clear · 13 CR · 14 page ·
 //   15 ?? · 16 clear graphics · 18 (gcol, 2) · 19 (colour redefine, 5) ·
 //   20 reset colours · 21 flush · 22 (mode, 1) · 23 (def, 8) · 24 (graphics
-//   origin, 4) · 25 (line, 5) · 26 text home · 27 esc · 28 (text window)
+//   origin, 4) · 25 (line, 5) · 26 text home · 27 esc · 28 (text window, 4) ·
+//   29 (text origin, 2) · 30 home · 32 space (printable, handled by caller) ·
+//   >=32 printable glyph.
+//
+// Sprint 2 T3 probe (deferred, not implemented): there is no `dw`
+// (double-width) field on the shared cell contract (`geometry/cell.ts` /
+// `buffer/cell.ts` carry `blink`/`dh` only — see the crosswalk in
+// `docs/GRIDCORE_DISPLAY_SPRINTS.md`), and VDU 13 (CR), 28 (text window)
+// and 29 (text origin) are arity-safe skips here, so double-width and
+// double-height Terminal rendering stay deferred to a successor card.
+// The probe tests in `terminal-surface.test.ts` pin this skip semantics.
 //   29 (text origin, 2) · 30 home · 32 space (printable, handled by caller) ·
 //   >=32 printable glyph.
 

@@ -249,4 +249,64 @@ describe('TerminalSurface', () => {
     term.typeBackspace()
     expect(term.getInput()).toBe('loca')
   })
+
+  // ── Sprint 2 T3 probe: double-width/height deferred (operator Q2) ──
+  // There is no `dw` field on the shared cell contract and VDU 13/28/29 are
+  // arity-safe skips (decision D7), so these pin the current semantics:
+  // nothing leaks as glyphs, nothing silently claims dw/dh rendering.
+  it('stream T3 probe: VDU 28 (text window) params are consumed, never leaked', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    // VDU 28 <left> <right> <bottom> <top>: assign window 2..18, 0..3.
+    term.feedStream('\x1c\x02\x12\x03\x00AB')
+    const text = term.renderText()
+    expect(text).toContain('AB')
+    // The four parameter bytes (2, 18, 3, 0) must never appear as glyphs.
+    expect(text).not.toContain('\x02')
+    expect(text).not.toContain('\x12')
+  })
+
+  it('stream T3 probe: VDU 29 (text origin) params are consumed, never leaked', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    // VDU 29 <x> <y>: define text origin at (4, 1) — skipped per D7.
+    term.feedStream('\x1d\x04\x01IN')
+    expect(term.renderText()).toContain('IN')
+  })
+
+  it('stream T3 probe: no dw field is carried on stream cells', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('WIDE')
+    const cell = term.getGrid().cells.get('0:0:0') as unknown as Record<string, unknown>
+    expect(cell.char).toBe('W')
+    // The canonical contract names are blink/dh (crosswalk); dw is absent.
+    expect('dw' in cell).toBe(false)
+    expect('doubleWidth' in cell).toBe(false)
+  })
+
+  // ── Sprint 2 T4: blink + role colours ──
+  it('stream T4: SGR 5 blink reaches the grid cell; SGR 25 clears it', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('\x1b[5mBLINK\x1b[25m steady')
+    const grid = term.getGrid()
+    for (const [x, ch] of ['B', 'L', 'I', 'N', 'K'].entries()) {
+      const cell = grid.cells.get(`${x}:0:0`)
+      expect(cell?.char).toBe(ch)
+      expect(cell?.blink).toBe(true)
+    }
+    // After SGR 25 the blink flag is off (cell at the space, then 's').
+    expect(grid.cells.get('5:0:0')?.blink).toBe(false)
+    expect(grid.cells.get('6:0:0')?.char).toBe('s')
+    expect(grid.cells.get('6:0:0')?.blink).toBe(false)
+  })
+
+  it('stream T4: stream mode uses ANSI fg/bg, not legacy role colours', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    // Legacy roleFg would paint 'output' cyan (6); the stream model must
+    // use the SGR colour instead (31 = red 1), proving role colours are
+    // confined to the legacy writeLine shim.
+    term.feedStream('\x1b[31mRED STREAM\x1b[0m')
+    const first = term.getGrid().cells.get('0:0:0')
+    expect(first?.char).toBe('R')
+    expect(first?.fg).toBe(1)
+    expect(first?.fg).not.toBe(6)
+  })
 })

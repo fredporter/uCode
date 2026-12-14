@@ -81,6 +81,26 @@ describe('terminal golden snapshot', () => {
     expect(before).toContain('L2')
   })
 
+  it('Sprint 2 T4 golden: SGR 5 blink cells carry blink=true (DOM .ucode-blink upstream)', () => {
+    // The DOM half is proven in viewport-renderer's terminal-widget suite
+    // (DOMViewport adds .ucode-blink + the 1s step-start animation to
+    // blink cells, stilled under reduced motion). This golden pins the
+    // stream half of that chain: SGR 5 -> cell.blink, SGR 25 -> cleared.
+    const term = new TerminalSurface({ cols: 20, rows: 4 })
+    term.feedStream('\x1b[5mBL\x1b[25mOK\r\n')
+    term.feedStream('plain\r\n')
+    const grid = term.getGrid()
+    expect(grid.cells.get('0:0:0')?.char).toBe('B')
+    expect(grid.cells.get('0:0:0')?.blink).toBe(true)
+    expect(grid.cells.get('1:0:0')?.blink).toBe(true)
+    expect(grid.cells.get('2:0:0')?.char).toBe('O')
+    expect(grid.cells.get('2:0:0')?.blink).toBe(false)
+    expect(grid.cells.get('3:0:0')?.blink).toBe(false)
+    // Second line fully steady.
+    expect(grid.cells.get('0:1:0')?.char).toBe('p')
+    expect(grid.cells.get('0:1:0')?.blink).toBe(false)
+  })
+
   it('scrollback golden: older lines survive beyond the viewport', () => {
     const term = new TerminalSurface({ cols: 12, rows: 3, scrollbackSize: 100 })
     for (let i = 0; i < 6; i++) term.feedStream(`L${i}\r\n`)
