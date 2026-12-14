@@ -283,12 +283,14 @@ export class CanvasViewport extends ViewportWidget {
       this.context.fillStyle = bg
       this.context.fillRect(x, y, 25, 25)
 
+      // Flash precedes the mosaic branch ([11d1a] S1): a flashing mosaic
+      // cell hides its ink in the off phase like any other cell.
+      if (cell.blink && !this.blinkOn) continue
       if (cell.mosaic) {
         this.drawMosaic(x, y, charToPattern(char), fg)
         continue
       }
       if (char === ' ') continue
-      if (cell.blink && !this.blinkOn) continue
 
       const scaleX = cell.width ? cell.width / 24 : 1
       const scaleY = cell.dh ? 2 : 1

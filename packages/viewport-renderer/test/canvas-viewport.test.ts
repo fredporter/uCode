@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { bufferToGrid, createBuffer } from '@udos/gridcore'
+import { bufferToGrid, createBuffer, patternToChar } from '@udos/gridcore'
 import { CanvasViewport } from '../src/canvas/CanvasViewport'
 
 function makeFakeContext() {
@@ -30,6 +30,7 @@ function makeFakeCanvas() {
     width: 0,
     height: 0,
     style: { filter: '', padding: '' },
+    remove: vi.fn(),
     getContext: () => makeFakeContext(),
   }
   return canvas
@@ -115,6 +116,37 @@ describe('CanvasViewport pan/zoom/gridlines', () => {
     viewport.setPressedRect(null)
     expect(viewport.getFocusRect()).toBeNull()
     expect(viewport.getPressedRect()).toBeNull()
+  })
+
+  it('honours flash on mosaic cells ([11d1a] S1): off phase skips the mosaic ink', () => {
+    vi.useFakeTimers()
+    try {
+      const buf = createBuffer(4, 2)
+      // Pattern 63 (all six dots lit) at (0,0) with flash set.
+      buf[0][0] = { char: patternToChar(63), fg: 7, bg: 0, mosaic: true, blink: true }
+      const viewport = new CanvasViewport({
+        width: 240, height: 120, zoom: 1, borderMode: 2,
+        displayMode: 'teletext', palette: 'teletext', font: 'teletext50',
+        motionPreference: 'no-preference',
+      })
+      viewport.render(bufferToGrid(buf))
+      const ctx = (viewport as unknown as {
+        context: { fillRect: ReturnType<typeof vi.fn> }
+      }).context
+      // On phase: pattern 63 fills all six sub-blocks (each 13x9 incl. the
+      // 1px overlap) at the cell origin — count them among the bg fills.
+      const ink = () => ctx.fillRect.mock.calls.filter((c) => c[2] === 13 && c[3] === 9).length
+      expect(ink()).toBe(6)
+      // Off phase at 500 ms: the flashing mosaic cell is skipped entirely.
+      vi.advanceTimersByTime(500)
+      expect(ink()).toBe(6)
+      // On phase again at 1000 ms: six more sub-block fills.
+      vi.advanceTimersByTime(500)
+      expect(ink()).toBe(12)
+      viewport.destroy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('clamps zoom to the GridCore range', () => {
