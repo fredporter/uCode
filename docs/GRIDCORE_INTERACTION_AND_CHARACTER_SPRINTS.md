@@ -335,7 +335,7 @@ entries remain explicitly labelled as uncurated compatibility references.
 
 ## Sprint F5 — Cross-surface alignment and release gate
 
-**Status (2026-12-12, F5 CP1–CP2):** In progress, now evidenced in-repo.
+**Status (2026-12-14, F5 CP1–CP5):** Advanced; in-repo gate evidenced, browser matrix still deferred.
 GridCore now has a shared visible-focus, disabled-control, coarse-pointer,
 reduced-motion and forced-colour contract. A single accessibility policy
 (`interaction/accessibility.ts`: `resolveMotionPolicy`, `liveStatusAttributes`,
@@ -354,11 +354,36 @@ selection state, and Grid brush input is now grapheme-safe. The obsolete
 two-font Glyph snapshots have been replaced with reviewed 16×12 catalogue
 baselines for square and reading registers.
 
+**CP3–CP5 (2026-12-14):** one shared contract now subsumes the scattered
+values. `interaction/surface-contract.ts` pins the 16:9 lattice geometry per
+register (reading 74×25 exact; square 111×62), the 44px coarse-pointer
+minimum, the forced-colour palette/focus mapping and the keyboard-visible
+focus outline; `SURFACE_FORKS` registers the five remaining character/input
+forks (remote-PTY byte stream, teletext control codes, ANSI/VDU byte
+protocol, classic MODE 7 geometry, capsule runtime boundary), each with its
+compatibility reason and witness test — the F5 exit gate. The deterministic
+work budgets are wired into the real operations: catalogue search charges
+per entry, region hit-testing per region, and layer composition per cell
+visit, all with the named `WorkCounter` caps. In the viewport renderer,
+`CanvasViewport`/`DOMViewport` resolve coarse-pointer and forced-colour
+preferences from the host media queries (`pointerPreference`/`forcedColors`
+options + `mediaPrefersCoarsePointer`/`mediaPrefersForcedColors` probes);
+DOM blink cells now still under reduced motion (CSS media query + policy
+gate, safe-flash parity with canvas); editor toolbars size controls through
+one `sizeControlsForPointer` helper; colour swatches, layer visibility/lock
+toggles and glyph chips/search carry accessible names and pressed state; and
+the remote Terminal key path sends whole grapheme clusters instead of single
+UTF-16 code units. A deterministic desktop/touch surface matrix
+(`packages/viewport-renderer/test/surface-matrix.test.ts`: 1280×720 /
+800×450 / 480×270, reading + square + classic geometries, paint budget,
+reduced-motion blink steadiness) stands in for the browser screenshot matrix
+until a browser harness runs in this checkout.
+
 **Deferred (not claimed):** the complete desktop/touch golden-screenshot
-matrix and responsive alignment review across every tab (no browser/golden
-harness runs in this checkout), screen-reader manual pass beyond the live
-region/widget tests, uCore Vue host parity, and pinned BBC BASIC Depot
-packaging. F5 does not close until the screenshot matrix exists.
+(PNG) matrix and responsive alignment review across every tab (no
+browser/golden harness runs in this checkout), screen-reader manual pass
+beyond the live region/widget tests, uCore Vue host parity, and pinned BBC
+BASIC Depot packaging. F5 does not close until the screenshot matrix exists.
 
 - Visual tokens and geometry shared across uCode and all GridCore views.
 - Responsive 16:9 behavior, minimum touch targets and keyboard focus visuals.
