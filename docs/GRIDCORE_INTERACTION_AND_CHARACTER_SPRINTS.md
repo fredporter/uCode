@@ -235,6 +235,35 @@ real duration-aware playback are wired. Pixel and Grid drag paths now use
 pointer events with touch scrolling suppressed only on their editing canvases.
 Further responsive visual tuning belongs to the shared F5 cross-surface gate.
 
+**Closure pass (CP1–CP4):** the remaining items above are closed in-repo.
+(CP1) Layer reaches selection/clipboard parity with Grid/Pixel on the selected
+layer (`selectLayerRegion`/`copyLayerRegion`/`cutLayerRegion`/
+`pasteLayerRegion`/`clearLayerSelectionRegion` on the composer, opaque-overlay
+paste, locked/missing refused with no history), plus a per-layer hit test
+(`hitTestLayer`: topmost visible, opacity-cleared, inked layer, exposed as the
+widget's Hit-test layer action) and a visible selection/cursor focus rect.
+(CP2) The Pixel surface now drives the already-tested editor model: Select
+drag with visible feedback, Copy/Cut/Paste at the cursor, Flip H/V, Rotate
+CW/CCW, Move selection to the cursor, a per-frame duration input reflected in
+playback, and an onion-skin toggle. (CP3) The Grid surface gains the Rect
+shape tool (`fillRect`/`drawRect` on `GridEditor`), a grapheme-safe brush-character
+input, foreground swatches, visible selection/pending-shape/cursor feedback,
+and a reading/square register preview toggle. (CP4) All three editing canvases
+share one two-finger pinch-to-zoom/two-finger-pan helper
+(`widgets/touchGestures.ts`): a second finger suspends the in-progress stroke
+(committed as one undo step), the gesture zooms anchored at the finger
+midpoint and pans by its delta, and the remaining finger never resumes drawing
+from a stale position. Across all three editors the toolbar now shows the same
+saved/modified indicator, disables Undo/Redo when unavailable, and marks the
+active tool with `aria-pressed`. **Exit wording:** one project moves from
+glyph/sprite pixels to grid composition to a layered scene and back — in-repo
+evidence is the shared-store project round-trip plus per-editor widget suites
+(`packages/gridcore` and `packages/viewport-renderer` vitest) exercised through
+pointer, keyboard and two-pointer paths. The desktop/touch golden-screenshot
+matrix and responsive visual tuning remain the F5 gate below; no browser
+harness runs in this checkout, and the uCore Vue host parity is outside this
+repository.
+
 **In-repo editor host (2026-12-10):** the viewport-renderer `TabHost` now mounts
 interactive Pixel/Grid/Layer widgets over the shared `SurfaceStore`
 (`ucode-project-v1`: grid + pixel animation + `ucode-layer-project-v2` layers,
