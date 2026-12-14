@@ -48,6 +48,27 @@ The bundles are also available as ESM modules in each package's `dist/index.js`.
 }
 ```
 
+## TabHost
+
+`TabHost` (from `@udos/viewport-renderer`) is the embeddable five-tab host
+(Terminal, Teletext, Pixel, Grid, Layer) over one shared `SurfaceStore`.
+The tab bar uses `tablist`/`tab` semantics with `aria-selected`; switching
+tabs is also available via `Ctrl/Cmd+1…5` (guarded while typing or composing).
+
+Persistence is explicit file save/load (`ucode-project-v1`, download-primary
+with a clipboard copy) unless the embedder opts in:
+
+```js
+new TabHost({ target, persistKey: 'ucode:my-project' })
+```
+
+With `persistKey` set, the host restores a previously autosaved project on
+construction and debounced-writes it to `localStorage` whenever the shared
+store changes; corrupt or oversized stored values are ignored (defaults
+stand) and storage failures never break editing. Without `persistKey` there
+is zero storage access. Terminal scrollback and the pending Teletext page are
+not part of the autosave.
+
 ## Development Flow
 
 When working on uCode:
