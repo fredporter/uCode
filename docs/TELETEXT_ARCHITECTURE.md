@@ -58,12 +58,17 @@ In-repo implementation (this repository):
 ### Flash / steady
 
 `CanvasViewport.ensureBlink` toggles blink cells every 500 ms unless the
-motion policy forbids a blink timer (reduced motion ⇒ steady). Caveats:
-mosaic cells are drawn before the blink check, so a flash attribute on a
-mosaic cell is not honoured visually (residual `[11d1a]` S1).
-`DOMViewport` honours reduced motion via its `(prefers-reduced-motion)`
-media query (verified in the `[11d1a]` S0 audit; blink-timing parity with
-canvas remains F5 work, and `TeletextWidget` uses canvas only).
+motion policy forbids a blink timer (reduced motion ⇒ steady). The blink
+check precedes the mosaic branch, so flash is honoured on mosaic cells too
+(`[11d1a]` S1). `DOMViewport` honours reduced motion via its
+`(prefers-reduced-motion)` media query (verified in the `[11d1a]` S0 audit;
+blink-timing parity with canvas remains F5 work, and `TeletextWidget` uses
+canvas only).
+
+Double-height rendering (`[11d1a]` S2): the top cell of a `dh` pair draws
+the glyph once, stretched over two rows (`scaleY=2`); the bottom cell is
+background-only rather than a second stretched copy. Model unchanged
+(`reader-model` still emits both halves).
 
 ## Font
 
