@@ -36,6 +36,15 @@ LENS_COVERAGE_LEVELS = (
 )
 
 FILESYSTEM_MODES = ("read_only", "scoped_write", "none")
+
+# Recognised ``extractor.kind`` values (Sprint 10 mirror): the LENS schema
+# enum and this tuple are one list stated twice, pinned by
+# ``tests/test_connector_schema_mirror.py``.
+EXTRACTOR_KINDS = (
+    "emulator-memory-map",
+    "printed-snapshot",
+    "container-snapshot",
+)
 SKIN_INDEX_KEYS = {str(i) for i in range(8)}
 
 # Connector permission policy (Sprint 10 productisation).
@@ -393,14 +402,26 @@ def validate_skin(data: Any) -> ValidationResult:
 
     _optional_str(data, "description", diags)
     _optional_str(data, "author", diags)
+    _optional_str(data, "edition", diags)
 
     _validate_palette(data.get("palette"), diags)
     _validate_character_mappings(data.get("character_mappings"), diags)
     _validate_teletext_overrides(data.get("teletext_overrides"), diags)
 
-    for key in ("glyphs", "sprites"):
-        if key in data and not isinstance(data.get(key), dict):
-            diags.append(_error(f"/{key}", f"{key} must be an object"))
+    # Legacy glyphs/sounds are string-valued maps in the schema; sprites
+    # stays an untyped legacy map (anything goes) on both sides.
+    for key in ("glyphs", "sounds"):
+        value = data.get(key)
+        if value is not None:
+            if not isinstance(value, dict):
+                diags.append(_error(f"/{key}", f"{key} must be an object"))
+            else:
+                for name, entry in value.items():
+                    if not isinstance(entry, str):
+                        diags.append(_error(f"/{key}/{name}", f"{key} value must be a string"))
+
+    if "sprites" in data and not isinstance(data.get("sprites"), dict):
+        diags.append(_error("/sprites", "sprites must be an object"))
 
     teletext_glyphs = data.get("teletext_glyphs")
     if teletext_glyphs is not None:
@@ -410,15 +431,6 @@ def validate_skin(data: Any) -> ValidationResult:
             for name, code in teletext_glyphs.items():
                 if not isinstance(code, int) or isinstance(code, bool) or not 0 <= code <= 255:
                     diags.append(_error(f"/teletext_glyphs/{name}", "must be an integer 0..255"))
-
-    sounds = data.get("sounds")
-    if sounds is not None:
-        if not isinstance(sounds, dict):
-            diags.append(_error("/sounds", "sounds must be an object"))
-        else:
-            for name, value in sounds.items():
-                if not isinstance(value, str):
-                    diags.append(_error(f"/sounds/{name}", "sound path must be a string"))
 
     _validate_compatible_editions(data.get("compatible_editions"), diags)
     _validate_edition_consistency(data, diags)
@@ -459,13 +471,11 @@ def validate_lens(data: Any) -> ValidationResult:
         if not isinstance(extractor.get("module"), str) or not extractor.get("module"):
             diags.append(_error("/extractor/module", "module must be a non-empty string"))
         for key in ("class", "source"):
-            if key in extractor and not isinstance(extractor.get(key), str):
-                diags.append(_error(f"/extractor/{key}", f"{key} must be a string"))
-        if "kind" in extractor and extractor.get("kind") not in (
-            "emulator-memory-map",
-            "printed-snapshot",
-            "container-snapshot",
-        ):
+            if key in extractor and (
+                not isinstance(extractor.get(key), str) or not extractor.get(key)
+            ):
+                diags.append(_error(f"/extractor/{key}", f"{key} must be a non-empty string"))
+        if "kind" in extractor and extractor.get("kind") not in EXTRACTOR_KINDS:
             diags.append(_error("/extractor/kind", "kind is not a recognised extractor kind"))
 
     _validate_compatible_editions(data.get("compatible_editions"), diags)
@@ -485,6 +495,8 @@ def validate_lens(data: Any) -> ValidationResult:
                 or not all(isinstance(field, str) and field for field in fields)
             ):
                 diags.append(_error("/output/fields", "output.fields must be a list of non-empty strings"))
+            if "target" in output and not isinstance(output.get("target"), str):
+                diags.append(_error("/output/target", "output.target must be a string"))
 
     return ValidationResult(not any(d.level == "error" for d in diags), diags)
 

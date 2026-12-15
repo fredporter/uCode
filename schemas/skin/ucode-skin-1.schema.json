@@ -27,6 +27,9 @@
     "author": {
       "type": "string"
     },
+    "edition": {
+      "type": "string"
+    },
     "palette": {
       "$ref": "#/definitions/palette"
     },

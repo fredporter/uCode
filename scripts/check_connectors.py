@@ -7,6 +7,12 @@ Authoring SDK entry point. Third-party connector authors run::
     python3 scripts/check_connectors.py programs/repton/          # whole tree
     python3 scripts/check_connectors.py --all                      # this repo
 
+``--all`` (and the no-argument default) scans ``programs/`` for the
+committed connectors plus the valid fixtures under
+``tests/fixtures/connectors/`` — the intentionally malformed fixtures
+(``malformed.*``) are excluded there and stay asserted-invalid by the
+pytest suite; pass them explicitly to see them fail.
+
 Each ``*.skin.yaml`` / ``*.lens.yaml`` is validated through
 ``ucode_runtime.connector`` and every diagnostic is printed with its
 JSON-pointer path. Alongside shape diagnostics the tool reports the
@@ -35,6 +41,12 @@ from ucode_runtime.connector import (  # noqa: E402
     validate_lens_file,
     validate_skin_file,
 )
+
+
+# Fixtures that must intentionally stay invalid: excluded from --all
+# (asserted-invalid by the pytest suite) but still checked when passed
+# explicitly. A new fixture dropped here must be deliberately broken.
+_MALFORMED_FIXTURE_NAMES = frozenset({"malformed.skin.yaml", "malformed.lens.yaml"})
 
 
 def _resolve_targets(paths: list[str]) -> tuple[list[Path], list[str]]:
@@ -93,13 +105,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="scan programs/ for every committed connector in this repository",
+        help="scan programs/ and tests/fixtures/connectors/ for every "
+        "committed connector in this repository (malformed.* fixtures excluded)",
     )
     args = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parents[1]
     if args.all or not args.paths:
-        targets, problems = _resolve_targets([str(repo_root / "programs")])
+        targets, problems = _resolve_targets(
+            [str(repo_root / "programs"), str(repo_root / "tests" / "fixtures" / "connectors")]
+        )
+        targets = [t for t in targets if t.name not in _MALFORMED_FIXTURE_NAMES]
         if not targets:
             problems.append("no connector manifests found under programs/")
     else:

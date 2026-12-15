@@ -20,6 +20,7 @@ from pathlib import Path
 
 from ucode_runtime.connector import (
     DEFAULT_CONNECTOR_PERMISSIONS,
+    EXTRACTOR_KINDS,
     FILESYSTEM_MODES,
     LENS_COVERAGE_LEVELS,
     PERMISSION_POLICY_CEILING,
@@ -143,3 +144,77 @@ def test_palette_keys_and_ranges_match_validator() -> None:
     # Out-of-range values the schema refuses are refused by the validator too.
     bad = {**_valid_skin(), "teletext_glyphs": {"wall": 256}}
     assert validate_skin(bad).valid is False
+
+
+def test_skin_string_valued_maps_match_validator() -> None:
+    """``glyphs``/``sounds`` are string-valued maps on both sides; ``sprites`` is legacy-untyped."""
+    skin = _load("skin", "ucode-skin-1.schema.json")
+    for key in ("glyphs", "sounds"):
+        assert skin["properties"][key]["additionalProperties"] == {"type": "string"}
+        assert validate_skin({**_valid_skin(), key: {"name": "value"}}).valid is True
+        result = validate_skin({**_valid_skin(), key: {"name": 7}})
+        assert result.valid is False
+        assert f"/{key}/name" in {d.path for d in result.errors()}
+
+    assert skin["properties"]["sprites"]["additionalProperties"] is True
+    assert validate_skin({**_valid_skin(), "sprites": {"ship": {"frames": 4}}}).valid is True
+
+
+def test_skin_edition_label_matches_validator() -> None:
+    """SKIN declares the same optional top-level ``edition`` label the LENS schema does."""
+    skin = _load("skin", "ucode-skin-1.schema.json")
+    assert skin["properties"]["edition"] == {"type": "string"}
+
+    labelled = {
+        **_valid_skin(),
+        "edition": "mirror-1.0",
+        "compatible_editions": [{"edition": "mirror-1.0", "version": "1.0"}],
+    }
+    assert validate_skin(labelled).valid is True
+
+    # A label outside the declared candidates is refused on both shapes.
+    contradicting = {**labelled, "edition": "elsewhere-1.0"}
+    result = validate_skin(contradicting)
+    assert result.valid is False
+    assert "/edition" in {d.path for d in result.errors()}
+
+    assert validate_skin({**_valid_skin(), "edition": 7}).valid is False
+
+
+def test_extractor_kind_enum_matches_validator() -> None:
+    lens = _load("lens", "ucode-lens-1.schema.json")
+    extractor = lens["definitions"]["extractor"]
+    assert extractor["properties"]["kind"]["enum"] == list(EXTRACTOR_KINDS)
+    for kind in EXTRACTOR_KINDS:
+        manifest = {**_valid_lens(), "extractor": {"module": "mirror_lens", "kind": kind}}
+        assert validate_lens(manifest).valid is True
+    bad = {**_valid_lens(), "extractor": {"module": "mirror_lens", "kind": "x-ray"}}
+    result = validate_lens(bad)
+    assert result.valid is False
+    assert "/extractor/kind" in {d.path for d in result.errors()}
+
+
+def test_extractor_class_and_source_non_empty() -> None:
+    lens = _load("lens", "ucode-lens-1.schema.json")
+    extractor = lens["definitions"]["extractor"]
+    for key in ("class", "source"):
+        assert extractor["properties"][key]["minLength"] == 1
+        bad = {**_valid_lens(), "extractor": {"module": "mirror_lens", key: ""}}
+        result = validate_lens(bad)
+        assert result.valid is False
+        assert f"/extractor/{key}" in {d.path for d in result.errors()}
+
+
+def test_output_target_matches_validator() -> None:
+    lens = _load("lens", "ucode-lens-1.schema.json")
+    output = lens["definitions"]["output"]
+    assert output["required"] == ["kind"]
+    assert output["properties"]["kind"]["const"] == "semantic-state"
+    assert output["properties"]["target"] == {"type": "string"}
+
+    good = {**_valid_lens(), "output": {"kind": "semantic-state", "target": "uvox/2"}}
+    assert validate_lens(good).valid is True
+    bad = {**_valid_lens(), "output": {"kind": "semantic-state", "target": 2}}
+    result = validate_lens(bad)
+    assert result.valid is False
+    assert "/output/target" in {d.path for d in result.errors()}
