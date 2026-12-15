@@ -108,6 +108,13 @@ python3 scripts/check_connectors.py path/to/my-lens-directory/
 python3 scripts/check_connectors.py --all        # every committed connector
 ```
 
+`--all` (the no-argument default) scans `programs/` **and** the valid
+fixtures under `tests/fixtures/connectors/` — 22 manifests at the Sprint 10
+closeout (17 committed program connectors + 5 valid fixtures). The
+intentionally malformed fixtures (`malformed.*`) are excluded from `--all`
+and stay asserted-invalid by the pytest suite; pass them explicitly to see
+them fail with exit 1.
+
 The checker runs the runtime validator and the policy check, printing one
 diagnostic per problem with its JSON-pointer path (`/palette/0`,
 `/permissions/max_memory_mb`, …). Exit code 0 means every manifest is valid

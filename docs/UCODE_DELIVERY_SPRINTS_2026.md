@@ -577,6 +577,32 @@ inside `pack_capsule` beyond the shared permissions vocabulary (the capsule
 integrity/quarantine gate is unchanged). LENS coverage honesty is still
 asserted, not proven, for research records — the Sprint 9 guards stand.
 
+**Closeout / reactivation (after the 2026-12-14 checkpoint):** the card was
+sent back on failed Actions run `48331099362`. Diagnosis (Subtask S0): the
+failure was `build-and-test` (node 20) at “Build gridcore” —
+`Cannot find module @rollup/rollup-linux-x64-gnu` (the known lockfile-pruning
+issue; the workflow now guards it and the committed lockfile carries the
+rollup Linux optionals). No connector defect was implicated, so CP1–CP4
+stand as built; this pass closed the proof gaps instead:
+
+- **CI coverage:** the `connector-tests` job now also runs
+  `tests/test_connector_schema_mirror.py` (CP2),
+  `tests/test_software_library.py` (CP1 launch gate), and
+  `tests/test_check_connectors.py` (CLI scope) alongside the schema,
+  reconciliation, roundtrip, and semantic-export suites — 60 tests locally.
+- **`--all` scope reconciled (option a):** `scripts/check_connectors.py
+  --all` scans `programs/` plus the valid `tests/fixtures/connectors/`
+  (22 manifests, exit 0); `malformed.*` fixtures are excluded there and
+  remain asserted-invalid (exit 1 when passed explicitly).
+- **Mirror extended:** schema↔validator parity now also pins SKIN
+  `glyphs`/`sounds` string values, the SKIN top-level `edition` label
+  (declared in the schema; validator agrees), the `extractor.kind` enum
+  (`EXTRACTOR_KINDS`), `extractor.class`/`source` non-empty, and
+  `output.target`. No committed manifest needed editing.
+
+Fingerprint-at-launch enforcement, the distribution/store channel, and
+capsule-internal enforcement remain deferred follow-ups, as above.
+
 ## Sprint 11 — uCode 2 handoff
 
 **Goal:** Begin spatial experiments only on frozen uCode 1 contracts.
