@@ -1,0 +1,648 @@
+{
+  "schema": "uvcore.teletext.fixture/1",
+  "page": 303,
+  "task": "after-hours-teletext",
+  "runner": "teletext-grid",
+  "columns": 80,
+  "rows": 24,
+  "mosaic": {
+    "columns": 2,
+    "rows": 3
+  },
+  "masthead": {
+    "selector": "P303",
+    "service": "AFTER HOURS",
+    "page": "303",
+    "title": "NIGHT SHIFT",
+    "status": "FLOOR 06",
+    "clock": "SAT 00:13/08"
+  },
+  "masthead_colours": {
+    "selector": 3,
+    "service": 6,
+    "page": 7,
+    "title": 7,
+    "status": 3,
+    "clock": 7
+  },
+  "provenance": {
+    "source": "docs/AFTER_HOURS_TELETEXT.md \u2014 P303 NIGHT SHIFT",
+    "brief": "docs/AFTER_HOURS_TELETEXT.md",
+    "reference_capture": {
+      "service": "CEEFAX",
+      "page": 100,
+      "date": "Mon 3 Oct (year unavailable in the excerpt)",
+      "clock": "20:49/5 (cropped)",
+      "link": "https://ttf.uk.net/wp-content/uploads/2024/05/Peter-Cattell-Clearview-Intelligence.pdf"
+    },
+    "known_gaps": "The frame is a blue field with a magenta inner rule and cyan corners; the robot still lacks detail at thumbnail size."
+  },
+  "reference_header": [
+    {
+      "x": 0,
+      "y": 0,
+      "value": "P303",
+      "fg": 3
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "value": "AFTER HOURS",
+      "fg": 6
+    },
+    {
+      "x": 21,
+      "y": 0,
+      "value": "303",
+      "fg": 7
+    },
+    {
+      "x": 26,
+      "y": 0,
+      "value": "NIGHT SHIFT",
+      "fg": 7
+    },
+    {
+      "x": 50,
+      "y": 0,
+      "value": "FLOOR 06",
+      "fg": 3
+    },
+    {
+      "x": 68,
+      "y": 0,
+      "value": "SAT 00:13/08",
+      "fg": 7
+    }
+  ],
+  "scene": {
+    "primitives": [
+      {
+        "op": "rect",
+        "from": [
+          0,
+          3
+        ],
+        "to": [
+          159,
+          9
+        ],
+        "colour": 4,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          0,
+          65
+        ],
+        "to": [
+          159,
+          71
+        ],
+        "colour": 4,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          0,
+          3
+        ],
+        "to": [
+          7,
+          71
+        ],
+        "colour": 4,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          152,
+          3
+        ],
+        "to": [
+          159,
+          71
+        ],
+        "colour": 4,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          8,
+          10
+        ],
+        "to": [
+          151,
+          64
+        ],
+        "colour": 5
+      },
+      {
+        "op": "line",
+        "from": [
+          8,
+          13
+        ],
+        "to": [
+          11,
+          10
+        ],
+        "colour": 6
+      },
+      {
+        "op": "line",
+        "from": [
+          148,
+          10
+        ],
+        "to": [
+          151,
+          13
+        ],
+        "colour": 6
+      },
+      {
+        "op": "line",
+        "from": [
+          8,
+          61
+        ],
+        "to": [
+          11,
+          64
+        ],
+        "colour": 6
+      },
+      {
+        "op": "line",
+        "from": [
+          148,
+          64
+        ],
+        "to": [
+          151,
+          61
+        ],
+        "colour": 6
+      },
+      {
+        "op": "rect",
+        "from": [
+          12,
+          26
+        ],
+        "to": [
+          60,
+          28
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          70,
+          26
+        ],
+        "to": [
+          130,
+          28
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          12,
+          42
+        ],
+        "to": [
+          60,
+          44
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          70,
+          42
+        ],
+        "to": [
+          130,
+          44
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          12,
+          58
+        ],
+        "to": [
+          60,
+          60
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "rect",
+        "from": [
+          70,
+          58
+        ],
+        "to": [
+          130,
+          60
+        ],
+        "colour": 7,
+        "filled": true
+      },
+      {
+        "op": "line",
+        "from": [
+          40,
+          29
+        ],
+        "to": [
+          40,
+          41
+        ],
+        "colour": 3
+      },
+      {
+        "op": "line",
+        "from": [
+          100,
+          29
+        ],
+        "to": [
+          100,
+          41
+        ],
+        "colour": 3
+      },
+      {
+        "op": "line",
+        "from": [
+          40,
+          45
+        ],
+        "to": [
+          40,
+          57
+        ],
+        "colour": 3
+      },
+      {
+        "op": "line",
+        "from": [
+          100,
+          45
+        ],
+        "to": [
+          100,
+          57
+        ],
+        "colour": 3
+      },
+      {
+        "op": "rect",
+        "from": [
+          128,
+          10
+        ],
+        "to": [
+          140,
+          15
+        ],
+        "colour": 6,
+        "filled": true
+      },
+      {
+        "op": "line",
+        "from": [
+          134,
+          26
+        ],
+        "to": [
+          134,
+          18
+        ],
+        "colour": 3
+      },
+      {
+        "op": "stamp",
+        "at": [
+          35,
+          17
+        ],
+        "colour": 3,
+        "rows": [
+          "  ####  ",
+          " ###### ",
+          "## ## ##",
+          "########",
+          "  ####  ",
+          "  #  #  ",
+          "  #  #  ",
+          " #    # "
+        ]
+      }
+    ]
+  },
+  "subject": {
+    "primitives": [
+      {
+        "op": "text",
+        "x": 71,
+        "y": 4,
+        "value": "EXIT",
+        "fg": 2
+      },
+      {
+        "op": "text",
+        "x": 71,
+        "y": 6,
+        "value": "GAP",
+        "fg": 1
+      }
+    ]
+  },
+  "broadcast": {
+    "note": "Composed at 40 columns rather than resampled: the border, gantries and exit are repositioned inside 80 dots of dot space.",
+    "scene": {
+      "primitives": [
+        {
+          "op": "rect",
+          "from": [
+            2,
+            3
+          ],
+          "to": [
+            79,
+            9
+          ],
+          "colour": 4,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            2,
+            65
+          ],
+          "to": [
+            79,
+            71
+          ],
+          "colour": 4,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            2,
+            3
+          ],
+          "to": [
+            5,
+            71
+          ],
+          "colour": 4,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            76,
+            3
+          ],
+          "to": [
+            79,
+            71
+          ],
+          "colour": 4,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            6,
+            10
+          ],
+          "to": [
+            75,
+            64
+          ],
+          "colour": 5
+        },
+        {
+          "op": "line",
+          "from": [
+            6,
+            13
+          ],
+          "to": [
+            9,
+            10
+          ],
+          "colour": 6
+        },
+        {
+          "op": "line",
+          "from": [
+            72,
+            10
+          ],
+          "to": [
+            75,
+            13
+          ],
+          "colour": 6
+        },
+        {
+          "op": "line",
+          "from": [
+            6,
+            61
+          ],
+          "to": [
+            9,
+            64
+          ],
+          "colour": 6
+        },
+        {
+          "op": "line",
+          "from": [
+            72,
+            64
+          ],
+          "to": [
+            75,
+            61
+          ],
+          "colour": 6
+        },
+        {
+          "op": "rect",
+          "from": [
+            44,
+            26
+          ],
+          "to": [
+            74,
+            28
+          ],
+          "colour": 7,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            44,
+            42
+          ],
+          "to": [
+            74,
+            44
+          ],
+          "colour": 7,
+          "filled": true
+        },
+        {
+          "op": "rect",
+          "from": [
+            44,
+            58
+          ],
+          "to": [
+            74,
+            60
+          ],
+          "colour": 7,
+          "filled": true
+        },
+        {
+          "op": "line",
+          "from": [
+            20,
+            29
+          ],
+          "to": [
+            20,
+            41
+          ],
+          "colour": 3
+        },
+        {
+          "op": "line",
+          "from": [
+            60,
+            29
+          ],
+          "to": [
+            60,
+            41
+          ],
+          "colour": 3
+        },
+        {
+          "op": "line",
+          "from": [
+            20,
+            45
+          ],
+          "to": [
+            20,
+            57
+          ],
+          "colour": 3
+        },
+        {
+          "op": "line",
+          "from": [
+            60,
+            45
+          ],
+          "to": [
+            60,
+            57
+          ],
+          "colour": 3
+        },
+        {
+          "op": "rect",
+          "from": [
+            62,
+            10
+          ],
+          "to": [
+            70,
+            15
+          ],
+          "colour": 6,
+          "filled": true
+        },
+        {
+          "op": "line",
+          "from": [
+            66,
+            26
+          ],
+          "to": [
+            66,
+            18
+          ],
+          "colour": 3
+        },
+        {
+          "op": "stamp",
+          "at": [
+            16,
+            17
+          ],
+          "colour": 3,
+          "rows": [
+            "  ####  ",
+            " ###### ",
+            "## ## ##",
+            "########",
+            "  ####  ",
+            "  #  #  ",
+            "  #  #  ",
+            " #    # "
+          ]
+        }
+      ]
+    },
+    "subject": {
+      "primitives": [
+        {
+          "op": "text",
+          "x": 36,
+          "y": 4,
+          "value": "EXIT",
+          "fg": 2
+        },
+        {
+          "op": "text",
+          "x": 36,
+          "y": 6,
+          "value": "GAP",
+          "fg": 1
+        }
+      ]
+    }
+  }
+}

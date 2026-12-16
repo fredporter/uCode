@@ -1,0 +1,9 @@
+{
+  "id": "ucode_plus",
+  "name": "uCode+ Spatial & Vector Studio",
+  "kind": "tool",
+  "version": "0.1.0",
+  "description": "Spatial computing, vector illustration & image intelligence engine bridging Banana Studio with GridCore base",
+  "optional": true,
+  "api_prefix": "/api/vector"
+}

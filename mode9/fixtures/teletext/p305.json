@@ -1,0 +1,83 @@
+{
+  "schema": "uvcore.teletext.fixture/1",
+  "page": 305,
+  "task": "after-hours-teletext",
+  "runner": "teletext-grid",
+  "columns": 80,
+  "rows": 24,
+  "mosaic": { "columns": 2, "rows": 3 },
+  "masthead": {
+    "selector": "P305",
+    "service": "AFTER HOURS",
+    "page": "305",
+    "title": "HIGH SCORES",
+    "status": "TOP HEX",
+    "clock": "SAT 00:13/08"
+  },
+  "masthead_colours": { "selector": 3, "service": 6, "page": 7, "title": 7, "status": 3, "clock": 7 },
+  "provenance": {
+    "source": "docs/AFTER_HOURS_TELETEXT.md — P305 HIGH SCORES",
+    "brief": "docs/AFTER_HOURS_TELETEXT.md",
+    "reference_capture": {
+      "service": "CEEFAX",
+      "page": 100,
+      "date": "Mon 3 Oct (year unavailable in the excerpt)",
+      "clock": "20:49/5 (cropped)",
+      "link": "https://ttf.uk.net/wp-content/uploads/2024/05/Peter-Cattell-Clearview-Intelligence.pdf"
+    },
+    "known_gaps": "The trophy is blocks and rules rather than a contoured cup; scores are fictional and the top row is the one that must stay legible at thumbnail size."
+  },
+  "reference_header": [
+    { "x": 0, "y": 0, "value": "P305", "fg": 3 },
+    { "x": 5, "y": 0, "value": "AFTER HOURS", "fg": 6 },
+    { "x": 21, "y": 0, "value": "305", "fg": 7 },
+    { "x": 26, "y": 0, "value": "HIGH SCORES", "fg": 7 },
+    { "x": 50, "y": 0, "value": "TOP HEX", "fg": 3 },
+    { "x": 68, "y": 0, "value": "SAT 00:13/08", "fg": 7 }
+  ],
+  "scene": {
+    "primitives": [
+      { "op": "rect", "from": [8, 12], "to": [28, 28], "colour": 3, "filled": true },
+      { "op": "rect", "from": [4, 14], "to": [8, 22], "colour": 3 },
+      { "op": "rect", "from": [28, 14], "to": [32, 22], "colour": 3 },
+      { "op": "rect", "from": [15, 29], "to": [21, 38], "colour": 3, "filled": true },
+      { "op": "rect", "from": [8, 39], "to": [28, 43], "colour": 3, "filled": true },
+      { "op": "line", "from": [10, 14], "to": [26, 14], "colour": 7 }
+    ]
+  },
+  "subject": {
+    "primitives": [
+      { "op": "text", "x": 40, "y": 5, "value": "RANK  NAME    SCORE", "fg": 3 },
+      { "op": "text", "x": 40, "y": 7, "value": "  1   HEX     999999", "fg": 2 },
+      { "op": "text", "x": 40, "y": 8, "value": "  2   ARC      87420", "fg": 7 },
+      { "op": "text", "x": 40, "y": 9, "value": "  3   ZAP      65010", "fg": 7 },
+      { "op": "text", "x": 40, "y": 10, "value": "  4   MOD      40200", "fg": 7 },
+      { "op": "text", "x": 40, "y": 11, "value": "  5   PIP      31840", "fg": 7 },
+      { "op": "text", "x": 40, "y": 14, "value": "P300  RETURN TO INDEX", "fg": 6 }
+    ]
+  },
+  "broadcast": {
+    "note": "Composed at 40 columns: the cup and the table cannot share 78 usable dots the way they share 160, so the cup keeps the top of the page at 56 dots wide and the table sits beneath it. The winner stays yellow because it is the row that must survive a thumbnail.",
+    "scene": {
+      "primitives": [
+        { "op": "rect", "from": [20, 4], "to": [60, 24], "colour": 3, "filled": true },
+        { "op": "rect", "from": [12, 10], "to": [20, 18], "colour": 3 },
+        { "op": "rect", "from": [60, 10], "to": [68, 18], "colour": 3 },
+        { "op": "rect", "from": [36, 25], "to": [44, 36], "colour": 3, "filled": true },
+        { "op": "rect", "from": [22, 37], "to": [58, 43], "colour": 3, "filled": true },
+        { "op": "line", "from": [24, 6], "to": [56, 6], "colour": 7 }
+      ]
+    },
+    "subject": {
+      "primitives": [
+        { "op": "text", "x": 2, "y": 15, "value": "RANK  NAME       SCORE", "fg": 3 },
+        { "op": "text", "x": 2, "y": 17, "value": " 1    HEX        999999", "fg": 6 },
+        { "op": "text", "x": 2, "y": 18, "value": " 2    ARC         87420", "fg": 7 },
+        { "op": "text", "x": 2, "y": 19, "value": " 3    ZAP         65010", "fg": 7 },
+        { "op": "text", "x": 2, "y": 20, "value": " 4    MOD         40200", "fg": 7 },
+        { "op": "text", "x": 2, "y": 21, "value": " 5    PIP         31840", "fg": 7 },
+        { "op": "text", "x": 2, "y": 23, "value": "P300  RETURN TO INDEX", "fg": 6 }
+      ]
+    }
+  }
+}

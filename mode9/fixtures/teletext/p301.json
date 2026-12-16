@@ -1,0 +1,100 @@
+{
+  "schema": "uvcore.teletext.fixture/1",
+  "page": 301,
+  "task": "after-hours-teletext",
+  "runner": "teletext-grid",
+  "columns": 80,
+  "rows": 24,
+  "mosaic": { "columns": 2, "rows": 3 },
+  "masthead": {
+    "selector": "P301",
+    "service": "AFTER HOURS",
+    "page": "301",
+    "title": "FREE FLIGHT",
+    "status": "FUEL 03",
+    "clock": "SAT 00:13/08"
+  },
+  "masthead_colours": {
+    "selector": 3,
+    "service": 6,
+    "page": 7,
+    "title": 7,
+    "status": 3,
+    "clock": 7
+  },
+  "provenance": {
+    "source": "uCore frontend-vue/src/surfaces/ucode/teletextGeneration.ts",
+    "brief": "docs/AFTER_HOURS_TELETEXT.md",
+    "reference_capture": {
+      "service": "CEEFAX",
+      "page": 100,
+      "date": "Mon 3 Oct (year unavailable in the excerpt)",
+      "clock": "20:49/5 (cropped)",
+      "link": "https://ttf.uk.net/wp-content/uploads/2024/05/Peter-Cattell-Clearview-Intelligence.pdf"
+    },
+    "known_gaps": "Clock and status are fictional because the capture is cropped. The lines and text reproduce the current matrix exactly. The subject is still the placeholder astronaut; the browser baseline asks for a silhouette that reads at thumbnail size."
+  },
+  "reference_header": [
+    { "x": 0, "y": 0, "value": "P301", "fg": 3 },
+    { "x": 5, "y": 0, "value": "AFTER HOURS", "fg": 6 },
+    { "x": 21, "y": 0, "value": "301", "fg": 7 },
+    { "x": 26, "y": 0, "value": "FREE FLIGHT", "fg": 7 },
+    { "x": 50, "y": 0, "value": "FUEL 03", "fg": 3 },
+    { "x": 68, "y": 0, "value": "SAT 00:13/08", "fg": 7 }
+  ],
+  "scene": {
+    "primitives": [
+      { "op": "line", "from": [10, 71], "to": [46, 63], "colour": 6 },
+      { "op": "line", "from": [46, 63], "to": [72, 59], "colour": 6 },
+      { "op": "line", "from": [72, 59], "to": [112, 59], "colour": 6 },
+      { "op": "line", "from": [112, 59], "to": [138, 63], "colour": 6 },
+      { "op": "line", "from": [138, 63], "to": [156, 71], "colour": 6 },
+      { "op": "rect", "from": [10, 71], "to": [156, 71], "colour": 6 }
+    ]
+  },
+  "subject": {
+    "primitives": [
+      { "op": "rect", "from": [77, 15], "to": [84, 22], "colour": 7, "filled": true },
+      { "op": "rect", "from": [78, 17], "to": [81, 19], "colour": 7, "erase": true },
+      { "op": "rect", "from": [77, 23], "to": [84, 32], "colour": 7, "filled": true },
+      { "op": "line", "from": [77, 25], "to": [72, 31], "colour": 7 },
+      { "op": "line", "from": [78, 26], "to": [73, 32], "colour": 7 },
+      { "op": "line", "from": [84, 25], "to": [89, 31], "colour": 7 },
+      { "op": "line", "from": [83, 26], "to": [88, 32], "colour": 7 },
+      { "op": "line", "from": [79, 33], "to": [76, 43], "colour": 7 },
+      { "op": "line", "from": [80, 33], "to": [77, 43], "colour": 7 },
+      { "op": "line", "from": [81, 33], "to": [84, 43], "colour": 7 },
+      { "op": "line", "from": [82, 33], "to": [85, 43], "colour": 7 },
+      { "op": "line", "from": [75, 44], "to": [78, 44], "colour": 7 },
+      { "op": "line", "from": [83, 44], "to": [86, 44], "colour": 7 }
+    ]
+  },
+  "broadcast": {
+    "note": "Composed at 40 columns: the limb keeps its four steps at 74 dots, and the astronaut is drawn larger than the master's — at half the width a figure that stayed in proportion would be eight cells tall and lose the visor and the legs entirely.",
+    "scene": {
+      "primitives": [
+        { "op": "line", "from": [4, 71], "to": [20, 63], "colour": 6 },
+        { "op": "line", "from": [20, 63], "to": [60, 63], "colour": 6 },
+        { "op": "line", "from": [60, 63], "to": [76, 71], "colour": 6 },
+        { "op": "line", "from": [4, 71], "to": [76, 71], "colour": 6 }
+      ]
+    },
+    "subject": {
+      "primitives": [
+        { "op": "rect", "from": [34, 8], "to": [46, 22], "colour": 7, "filled": true },
+        { "op": "rect", "from": [36, 11], "to": [41, 17], "colour": 0, "filled": true },
+        { "op": "rect", "from": [34, 23], "to": [46, 34], "colour": 7, "filled": true },
+        { "op": "line", "from": [34, 26], "to": [27, 34], "colour": 7 },
+        { "op": "line", "from": [35, 28], "to": [28, 35], "colour": 7 },
+        { "op": "line", "from": [46, 26], "to": [53, 34], "colour": 7 },
+        { "op": "line", "from": [45, 28], "to": [52, 35], "colour": 7 },
+        { "op": "line", "from": [37, 35], "to": [33, 52], "colour": 7 },
+        { "op": "line", "from": [38, 35], "to": [34, 52], "colour": 7 },
+        { "op": "line", "from": [43, 35], "to": [47, 52], "colour": 7 },
+        { "op": "line", "from": [42, 35], "to": [46, 52], "colour": 7 },
+        { "op": "line", "from": [30, 53], "to": [35, 53], "colour": 7 },
+        { "op": "line", "from": [45, 53], "to": [50, 53], "colour": 7 }
+      ]
+    }
+  }
+}

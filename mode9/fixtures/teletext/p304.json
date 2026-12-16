@@ -1,0 +1,97 @@
+{
+  "schema": "uvcore.teletext.fixture/1",
+  "page": 304,
+  "task": "after-hours-teletext",
+  "runner": "teletext-grid",
+  "columns": 80,
+  "rows": 24,
+  "mosaic": { "columns": 2, "rows": 3 },
+  "masthead": {
+    "selector": "P304",
+    "service": "AFTER HOURS",
+    "page": "304",
+    "title": "INSERT COIN",
+    "status": "CREDIT 01",
+    "clock": "SAT 00:13/08"
+  },
+  "masthead_colours": { "selector": 3, "service": 6, "page": 7, "title": 7, "status": 3, "clock": 7 },
+  "provenance": {
+    "source": "docs/AFTER_HOURS_TELETEXT.md — P304 INSERT COIN",
+    "brief": "docs/AFTER_HOURS_TELETEXT.md",
+    "reference_capture": {
+      "service": "CEEFAX",
+      "page": 100,
+      "date": "Mon 3 Oct (year unavailable in the excerpt)",
+      "clock": "20:49/5 (cropped)",
+      "link": "https://ttf.uk.net/wp-content/uploads/2024/05/Peter-Cattell-Clearview-Intelligence.pdf"
+    },
+    "known_gaps": "Depth comes from two nested frames and eight cyan fragments; a true vanishing-point lattice would need more frames than 72 dots of height allow."
+  },
+  "reference_header": [
+    { "x": 0, "y": 0, "value": "P304", "fg": 3 },
+    { "x": 5, "y": 0, "value": "AFTER HOURS", "fg": 6 },
+    { "x": 21, "y": 0, "value": "304", "fg": 7 },
+    { "x": 26, "y": 0, "value": "INSERT COIN", "fg": 7 },
+    { "x": 50, "y": 0, "value": "CREDIT 01", "fg": 3 },
+    { "x": 68, "y": 0, "value": "SAT 00:13/08", "fg": 7 }
+  ],
+  "scene": {
+    "primitives": [
+      { "op": "line", "from": [0, 6], "to": [72, 28], "colour": 5 },
+      { "op": "line", "from": [159, 6], "to": [88, 28], "colour": 5 },
+      { "op": "line", "from": [0, 71], "to": [72, 44], "colour": 5 },
+      { "op": "line", "from": [159, 71], "to": [88, 44], "colour": 5 },
+      { "op": "rect", "from": [20, 12], "to": [140, 62], "colour": 5 },
+      { "op": "rect", "from": [44, 20], "to": [116, 52], "colour": 6 },
+      { "op": "rect", "from": [72, 28], "to": [88, 44], "colour": 7, "filled": true }
+    ]
+  },
+  "subject": {
+    "primitives": [
+      { "op": "stamp", "at": [18, 11], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [36, 16], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [54, 22], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [141, 11], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [123, 16], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [105, 22], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [18, 63], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [36, 56], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [54, 50], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [141, 63], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [123, 56], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "stamp", "at": [105, 50], "colour": 6, "rows": [ "##", "##" ] },
+      { "op": "text", "x": 34, "y": 19, "value": "PUSH START", "fg": 3 }
+    ]
+  },
+  "broadcast": {
+    "note": "Composed at 40 columns: the diagonals close on a narrower gate and the depth fragments shorten to an 80-dot field.",
+    "scene": {
+      "primitives": [
+        { "op": "line", "from": [2, 6], "to": [36, 28], "colour": 5 },
+        { "op": "line", "from": [79, 6], "to": [43, 28], "colour": 5 },
+        { "op": "line", "from": [2, 71], "to": [36, 44], "colour": 5 },
+        { "op": "line", "from": [79, 71], "to": [43, 44], "colour": 5 },
+        { "op": "rect", "from": [10, 12], "to": [70, 62], "colour": 5 },
+        { "op": "rect", "from": [22, 20], "to": [58, 52], "colour": 6 },
+        { "op": "rect", "from": [36, 28], "to": [43, 44], "colour": 7, "filled": true }
+      ]
+    },
+    "subject": {
+      "primitives": [
+        { "op": "stamp", "at": [9, 11], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [18, 16], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [27, 22], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [69, 11], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [60, 16], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [51, 22], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [9, 63], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [18, 56], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [27, 50], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [69, 63], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [60, 56], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "stamp", "at": [51, 50], "colour": 6, "rows": [ "##", "##" ] },
+        { "op": "text", "x": 15, "y": 19, "value": "PUSH START", "fg": 3 }
+      ]
+    }
+  }
+}
