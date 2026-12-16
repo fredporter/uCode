@@ -51,6 +51,8 @@ export interface TeletextCell {
   blink: boolean;
   /** Mosaic block graphic flag (sextant glyph lives in `char`). */
   mosaic?: boolean;
+  /** CONCEAL state at this cell (ink hidden until a reveal). */
+  concealed?: boolean;
 }
 
 export interface TeletextState {
@@ -58,6 +60,8 @@ export interface TeletextState {
   bg: number;
   doubleHeight: boolean;
   flash: boolean;
+  /** CONCEAL state for subsequent cells (STREAM in MODE 7 terms). */
+  concealed?: boolean;
 }
 
 /**
@@ -75,13 +79,16 @@ export function interpretTeletextLine(
   let bg = initial.bg ?? 0;
   let doubleHeight = initial.doubleHeight ?? false;
   let flash = initial.flash ?? false;
+  let concealed = initial.concealed ?? false;
   let graphics: "none" | "separated" | "contiguous" = "none";
   // HOLD_GRAPHICS (F2 S5): while held, an alphanumeric cell repeats the last
   // mosaic character instead of its own glyph (the hold branch below runs
   // before the graphics branch, which would otherwise re-encode the alpha
   // char's low bits as a mosaic). RELEASE clears the hold (and the graphics
-  // mode, as before). CONCEAL remains a documented no-op: it needs a
-  // per-cell attribute the frozen Cell contract does not carry.
+  // mode, as before). CONCEAL (CP3) is now carried per-cell (`concealed`):
+  // cells after CONCEAL hide their ink until a reveal code or row end —
+  // authentic MODE 7 resets conceal at each row start, and this
+  // single-line interpreter inherits `initial.concealed` only.
   let holdGraphics = false;
   let heldChar: string | null = null;
 
@@ -105,6 +112,9 @@ export function interpretTeletextLine(
           continue;
         case STEADY:
           flash = false;
+          continue;
+        case CONCEAL:
+          concealed = true;
           continue;
         case NORMAL_HEIGHT:
           doubleHeight = false;
@@ -132,7 +142,7 @@ export function interpretTeletextLine(
           holdGraphics = false;
           heldChar = null;
           continue;
-        // CONCEAL / box codes are no-ops at this level (see hold note above).
+        // Box codes are no-ops at this level (see hold note above).
         default:
           continue;
       }
@@ -149,6 +159,7 @@ export function interpretTeletextLine(
         dh: doubleHeight ? "top" : undefined,
         blink: flash,
         mosaic: true,
+        ...(concealed ? { concealed: true } : {}),
       });
       continue;
     }
@@ -163,6 +174,7 @@ export function interpretTeletextLine(
         dh: doubleHeight ? "top" : undefined,
         blink: flash,
         mosaic: true,
+        ...(concealed ? { concealed: true } : {}),
       });
       continue;
     }
@@ -173,6 +185,7 @@ export function interpretTeletextLine(
       bg,
       dh: doubleHeight ? "top" : undefined,
       blink: flash,
+      ...(concealed ? { concealed: true } : {}),
     });
   }
 

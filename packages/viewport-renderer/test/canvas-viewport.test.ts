@@ -169,6 +169,57 @@ describe('CanvasViewport pan/zoom/gridlines', () => {
     viewport.destroy()
   })
 
+  it('draws a double-width glyph once over two cells, right cell bg-only (CP2)', () => {
+    const buf = createBuffer(4, 2)
+    buf[0][0] = { char: 'W', fg: 7, bg: 0, dw: 'left' }
+    buf[0][1] = { char: ' ', fg: 7, bg: 0, dw: 'right' }
+    const viewport = new CanvasViewport({
+      width: 240, height: 120, zoom: 1, borderMode: 2,
+      displayMode: 'teletext', palette: 'teletext', font: 'teletext50',
+      motionPreference: 'no-preference',
+    })
+    viewport.render(bufferToGrid(buf))
+    const ctx = (viewport as unknown as {
+      context: { fillText: ReturnType<typeof vi.fn>; scale: ReturnType<typeof vi.fn> }
+    }).context
+    const wDraws = ctx.fillText.mock.calls.filter((c) => c[0] === 'W')
+    expect(wDraws.length).toBe(1)
+    expect(ctx.scale.mock.calls.some((c) => c[0] === 2 && c[1] === 1)).toBe(true)
+    viewport.destroy()
+  })
+
+  it('hides concealed ink as background; revealed ink uses fg (CP3)', () => {
+    const buf = createBuffer(2, 1)
+    buf[0][0] = { char: 'S', fg: 7, bg: 0, concealed: true }
+    buf[0][1] = { char: 'V', fg: 7, bg: 0, concealed: false }
+    const viewport = new CanvasViewport({
+      width: 240, height: 120, zoom: 1, borderMode: 2,
+      displayMode: 'teletext', palette: 'teletext', font: 'teletext50',
+      motionPreference: 'no-preference',
+    })
+    const ctx = (viewport as unknown as {
+      context: { fillText: ReturnType<typeof vi.fn>; fillStyle: string }
+    }).context
+    // Record the ink colour at draw time: concealed must equal the cell's
+    // background colour, revealed must equal its foreground colour.
+    const drawn: Array<{ ch: string; style: string }> = []
+    ctx.fillText.mockImplementation((ch: string) => {
+      drawn.push({ ch, style: ctx.fillStyle })
+    })
+    viewport.render(bufferToGrid(buf))
+    const s = drawn.find((d) => d.ch === 'S')
+    const v = drawn.find((d) => d.ch === 'V')
+    expect(s).toBeTruthy()
+    expect(v).toBeTruthy()
+    expect(s!.style).not.toBe(v!.style)
+    // palette index 0 (bg) both cells share; the concealed S is drawn in
+    // that same colour while V is drawn in the fg colour (index 7).
+    // Teletext palette: index 7 is near-white, index 0 is black.
+    expect(s!.style.toLowerCase()).toContain('000')
+    expect(v!.style.toLowerCase()).not.toContain('000')
+    viewport.destroy()
+  })
+
   it('clamps zoom to the GridCore range', () => {
     const viewport = makeViewport()
     viewport.setZoom(1000)

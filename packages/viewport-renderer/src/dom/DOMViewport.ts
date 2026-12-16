@@ -114,13 +114,18 @@ export class DOMViewport extends ViewportWidget {
       const baseFg = palette[Math.max(0, Math.min(cell.fg ?? 7, palette.length - 1))]
       const baseBg = palette[Math.max(0, Math.min(cell.bg ?? 0, palette.length - 1))]
       const resolved = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
-      const { fg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
+      const { fg: rawFg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
+      // CONCEAL (CP3): hidden ink renders as the background colour.
+      const fg = cell.concealed ? bg : rawFg
 
+      // Double-width right half: no glyph of its own. (The DOM grid keeps
+      // one node per cell; the stretched draw is CanvasViewport's job.)
       node.textContent = char === ' ' ? '\u00a0' : char
       node.style.width = cellSize
       node.style.height = cellSize
       node.style.gridColumnStart = String(cell.x + 1)
       node.style.gridRowStart = String(cell.y + 1)
+      if (cell.dw === 'right') node.textContent = '\u00a0'
       node.style.display = 'inline-flex'
       node.style.alignItems = 'center'
       node.style.justifyContent = 'center'

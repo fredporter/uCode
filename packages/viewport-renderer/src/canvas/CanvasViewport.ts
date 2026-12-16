@@ -274,7 +274,10 @@ export class CanvasViewport extends ViewportWidget {
       const baseFg = palette[Math.max(0, Math.min(cell.fg ?? 7, palette.length - 1))]
       const baseBg = palette[Math.max(0, Math.min(cell.bg ?? 0, palette.length - 1))]
       const resolved = resolveDisplayColors(baseFg, baseBg, this.options.displayMode, char)
-      const { fg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
+      const { fg: rawFg, bg } = forcedColourColors(this.forcedColourScheme(), resolved.fg, resolved.bg)
+      // CONCEAL (CP3): hidden ink renders as the background colour —
+      // the glyph/mosaic still exists in the cell, it just does not show.
+      const fg = cell.concealed ? bg : rawFg
 
       const x = cell.x * 24
       const y = cell.y * 24
@@ -294,8 +297,12 @@ export class CanvasViewport extends ViewportWidget {
       // Double-height ([11d1a] S2): the top cell draws the glyph stretched
       // over two rows; the bottom cell is background only.
       if (cell.dh === 'bottom') continue
+      // Double-width (CP2): the right cell is background only (its bg fill
+      // above already painted); the left cell draws stretched over both.
+      if (cell.dw === 'right') continue
 
-      const scaleX = cell.width ? cell.width / 24 : 1
+      const widthScale = cell.dw === 'left' ? 2 : 1
+      const scaleX = widthScale * (cell.width ? cell.width / 24 : 1)
       const scaleY = cell.dh ? 2 : 1
       const fontSize = 18
       this.context.save()

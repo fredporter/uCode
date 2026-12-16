@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ALPHA_RED,
+  CONCEAL,
   CONTIGUOUS_GRAPHICS,
   DOUBLE_HEIGHT,
   FLASH,
@@ -41,6 +42,22 @@ describe("teletext control interpreter", () => {
     const cells = interpretTeletextLine(`${c(FLASH)}A${c(STEADY)}B`);
     expect(cells[0].blink).toBe(true);
     expect(cells[1].blink).toBe(false);
+  });
+
+  it("CP3: CONCEAL flags subsequent cells; row start inherits only initial state", () => {
+    const cells = interpretTeletextLine(`AB${c(CONCEAL)}CD`);
+    expect(cells.map((cell) => cell.char)).toEqual(["A", "B", "C", "D"]);
+    expect(cells[0].concealed).toBeUndefined();
+    expect(cells[1].concealed).toBeUndefined();
+    expect(cells[2].concealed).toBe(true);
+    expect(cells[3].concealed).toBe(true);
+    // Authentic row semantics: a fresh line starts revealed unless the
+    // caller passes initial.concealed (the interpreter is single-line).
+    const fresh = interpretTeletextLine("XY");
+    expect(fresh[0].concealed).toBeUndefined();
+    const inherited = interpretTeletextLine("XY", { concealed: true });
+    expect(inherited[0].concealed).toBe(true);
+    expect(inherited[1].concealed).toBe(true);
   });
 
   it("sets new background from foreground", () => {

@@ -337,6 +337,7 @@ export class TeletextSurface {
         cell.bg = tc.bg;
         cell.dh = tc.dh;
         cell.blink = tc.blink;
+        cell.concealed = tc.concealed ?? false;
         if (tc.mosaic !== undefined) cell.mosaic = tc.mosaic;
       } else {
         cell.char = " ";
