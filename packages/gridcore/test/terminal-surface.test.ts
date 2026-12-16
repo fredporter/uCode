@@ -250,11 +250,12 @@ describe('TerminalSurface', () => {
     expect(term.getInput()).toBe('loca')
   })
 
-  // ── Sprint 2 T3 probe: double-width/height deferred (operator Q2) ──
-  // There is no `dw` field on the shared cell contract and VDU 13/28/29 are
-  // arity-safe skips (decision D7), so these pin the current semantics:
-  // nothing leaks as glyphs, nothing silently claims dw/dh rendering.
-  it('stream T3 probe: VDU 28 (text window) params are consumed, never leaked', () => {
+  // ── CP2 (closes the Sprint 2 T3 deferral): double-width + conceal ──
+  // The shared contract now carries `dw`/`concealed`; the stream applies
+  // classic double-width to wide graphemes (left/right pair) and SGR 8/28
+  // conceal. VDU 13/28/29 remain arity-safe skips (decision D7): nothing
+  // leaks as glyphs, and window/origin semantics stay deferred.
+  it('stream CP2: VDU 28 (text window) params are consumed, never leaked', () => {
     const term = new TerminalSurface({ cols: 20, rows: 5 })
     // VDU 28 <left> <right> <bottom> <top>: assign window 2..18, 0..3.
     term.feedStream('\x1c\x02\x12\x03\x00AB')
@@ -265,21 +266,70 @@ describe('TerminalSurface', () => {
     expect(text).not.toContain('\x12')
   })
 
-  it('stream T3 probe: VDU 29 (text origin) params are consumed, never leaked', () => {
+  it('stream CP2: VDU 29 (text origin) params are consumed, never leaked', () => {
     const term = new TerminalSurface({ cols: 20, rows: 5 })
     // VDU 29 <x> <y>: define text origin at (4, 1) — skipped per D7.
     term.feedStream('\x1d\x04\x01IN')
     expect(term.renderText()).toContain('IN')
   })
 
-  it('stream T3 probe: no dw field is carried on stream cells', () => {
+  it('stream CP2: ASCII stays single-width (no dw flag on narrow cells)', () => {
     const term = new TerminalSurface({ cols: 20, rows: 5 })
     term.feedStream('WIDE')
     const cell = term.getGrid().cells.get('0:0:0') as unknown as Record<string, unknown>
     expect(cell.char).toBe('W')
-    // The canonical contract names are blink/dh (crosswalk); dw is absent.
-    expect('dw' in cell).toBe(false)
+    // Narrow clusters advance one cell and carry no dw half; the legacy
+    // `doubleWidth` spelling never appears (canonical name is `dw`).
+    expect(cell.dw).toBeUndefined()
     expect('doubleWidth' in cell).toBe(false)
+  })
+
+  it('stream CP2: a wide grapheme is stored as a dw left/right pair', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('A\u{1F600}B')
+    const grid = term.getGrid()
+    expect(grid.cells.get('0:0:0')?.char).toBe('A')
+    expect(grid.cells.get('0:0:0')?.dw).toBeUndefined()
+    expect(grid.cells.get('1:0:0')?.char).toBe('\u{1F600}')
+    expect(grid.cells.get('1:0:0')?.dw).toBe('left')
+    expect(grid.cells.get('2:0:0')?.char).toBe(' ')
+    expect(grid.cells.get('2:0:0')?.dw).toBe('right')
+    expect(grid.cells.get('3:0:0')?.char).toBe('B')
+  })
+
+  it('stream CP2: a wide grapheme at the last column wraps as a whole pair', () => {
+    const term = new TerminalSurface({ cols: 4, rows: 5 })
+    term.feedStream('ABC\u{1F600}D')
+    const grid = term.getGrid()
+    // A B C at 0-2; the emoji cannot straddle, so it wraps to row 1.
+    expect(grid.cells.get('3:0:0')?.char).toBe(' ')
+    expect(grid.cells.get('3:0:0')?.dw).toBeUndefined()
+    expect(grid.cells.get('0:1:0')?.char).toBe('\u{1F600}')
+    expect(grid.cells.get('0:1:0')?.dw).toBe('left')
+    expect(grid.cells.get('1:1:0')?.dw).toBe('right')
+    expect(grid.cells.get('2:1:0')?.char).toBe('D')
+  })
+
+  it('stream CP2: SGR 8 conceals and SGR 28 reveals; SGR 0 resets', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('\x1b[8mSECRET\x1b[28m shown\x1b[8mX\x1b[0mY')
+    const grid = term.getGrid()
+    for (let x = 0; x < 6; x++) expect(grid.cells.get(`${x}:0:0`)?.concealed).toBe(true)
+    expect(grid.cells.get('7:0:0')?.char).toBe('s')
+    expect(grid.cells.get('7:0:0')?.concealed).toBe(false)
+    // 'shown' ends at 11, X at 12 concealed, reset clears conceal for Y.
+    expect(grid.cells.get('12:0:0')?.char).toBe('X')
+    expect(grid.cells.get('12:0:0')?.concealed).toBe(true)
+    expect(grid.cells.get('13:0:0')?.char).toBe('Y')
+    expect(grid.cells.get('13:0:0')?.concealed).toBe(false)
+  })
+
+  it('stream CP2: VDU 14 (page mode on) is consumed with zero params, never leaked', () => {
+    const term = new TerminalSurface({ cols: 20, rows: 5 })
+    term.feedStream('\x0eHELLO')
+    const text = term.renderText()
+    expect(text).toContain('HELLO')
+    expect(text).not.toContain('\x0e')
   })
 
   // ── Sprint 2 T4: blink + role colours ──

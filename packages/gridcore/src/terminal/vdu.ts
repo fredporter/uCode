@@ -3,25 +3,24 @@
 // BBC BASIC Console output in practice is ANSI/VT100; the VDU sequences that
 // reach the Terminal are consumed here so their parameter bytes never leak as
 // glyphs. Implemented: VDU 17 (text colour, 128+colour = foreground in MODE 7
-// ordering) and VDU 31 (TAB x,y — cursor placement). Everything else is
-// consumed with its correct parameter count and otherwise ignored (D7):
+// ordering), VDU 31 (TAB x,y — cursor placement), and VDU 14 (page mode on —
+// zero parameters, consumed with no visual state in this model, which always
+// renders the full page). Everything else is consumed with its correct
+// parameter count and otherwise ignored (D7):
 //   0 ignored · 1 (sound, 3 params) · 2-6 (graphics, 4) · 7 bell ·
-//   8 backspace · 10 LF · 11 home · 12 clear · 13 CR · 14 page ·
+//   8 backspace · 10 LF · 11 home · 12 clear · 13 CR · 14 page (above) ·
 //   15 ?? · 16 clear graphics · 18 (gcol, 2) · 19 (colour redefine, 5) ·
 //   20 reset colours · 21 flush · 22 (mode, 1) · 23 (def, 8) · 24 (graphics
 //   origin, 4) · 25 (line, 5) · 26 text home · 27 esc · 28 (text window, 4) ·
 //   29 (text origin, 2) · 30 home · 32 space (printable, handled by caller) ·
 //   >=32 printable glyph.
 //
-// Sprint 2 T3 probe (deferred, not implemented): there is no `dw`
-// (double-width) field on the shared cell contract (`geometry/cell.ts` /
-// `buffer/cell.ts` carry `blink`/`dh` only — see the crosswalk in
-// `docs/GRIDCORE_DISPLAY_SPRINTS.md`), and VDU 13 (CR), 28 (text window)
-// and 29 (text origin) are arity-safe skips here, so double-width and
-// double-height Terminal rendering stay deferred to a successor card.
-// The probe tests in `terminal-surface.test.ts` pin this skip semantics.
-//   29 (text origin, 2) · 30 home · 32 space (printable, handled by caller) ·
-//   >=32 printable glyph.
+// Double-width (CP2, closing the Sprint 2 T3 deferral): the shared cell
+// contract now carries `dw` (`geometry/cell.ts` / `buffer/cell.ts`), and the
+// Terminal stream applies classic double-width to wide grapheme clusters
+// (see `terminal-surface.ts`). VDU 13 (CR), 28 (text window) and 29 (text
+// origin) remain arity-safe skips here — window/origin semantics stay
+// deferred. The tests in `terminal-surface.test.ts` pin all of this.
 
 export interface VduState {
   /** Foreground palette index 0-7 from the last VDU 17, or null if none. */

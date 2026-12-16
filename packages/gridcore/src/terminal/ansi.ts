@@ -7,6 +7,8 @@ export interface AnsiStyle {
   bold?: boolean;
   blink?: boolean;
   reverse?: boolean;
+  /** SGR 8 conceal (until SGR 28 reveal or SGR 0 reset). */
+  concealed?: boolean;
 }
 
 export interface AnsiSpan {
@@ -61,6 +63,10 @@ export function applySgr(style: AnsiStyle, params: number[]): AnsiStyle {
       next = { ...next, reverse: true };
       continue;
     }
+    if (p === 8) {
+      next = { ...next, concealed: true };
+      continue;
+    }
     if (p === 22) {
       next = { ...next, bold: false };
       continue;
@@ -71,6 +77,11 @@ export function applySgr(style: AnsiStyle, params: number[]): AnsiStyle {
     }
     if (p === 27) {
       next = { ...next, reverse: false };
+      continue;
+    }
+    if (p === 28) {
+      next = { ...next };
+      delete next.concealed;
       continue;
     }
     if (p === 39) {

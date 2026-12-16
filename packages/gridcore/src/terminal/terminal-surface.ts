@@ -4,6 +4,36 @@ import { AnsiParser, parseAnsiSegments } from "./ansi";
 import { completeHostCommand } from "./host-commands";
 import { consumeVdu, createVduState, resetVduState, type VduState } from "./vdu";
 
+/**
+ * Classic double-width test (CP2): mirrors the catalogue's wide ranges —
+ * CJK/fullwidth blocks and the astral emoji planes. Deliberately narrow:
+ * box/block/extended-Latin glyphs stay single-width, as in the catalogue.
+ * Callers pass one grapheme cluster (possibly multi-codepoint).
+ */
+export function isWideGrapheme(cluster: string): boolean {
+  for (const ch of cluster) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (
+      (cp >= 0x1100 && cp <= 0x115f) || // Hangul Jamo
+      (cp >= 0x2e80 && cp <= 0x303e) || // CJK radicals .. CJK symbols
+      (cp >= 0x3041 && cp <= 0x33ff) || // Hiragana .. CJK compatibility
+      (cp >= 0x3400 && cp <= 0x4dbf) || // CJK ext A
+      (cp >= 0x4e00 && cp <= 0x9fff) || // CJK unified
+      (cp >= 0xa000 && cp <= 0xa4cf) || // Yi
+      (cp >= 0xac00 && cp <= 0xd7a3) || // Hangul syllables
+      (cp >= 0xf900 && cp <= 0xfaff) || // CJK compatibility ideographs
+      (cp >= 0xfe30 && cp <= 0xfe4f) || // CJK compatibility forms
+      (cp >= 0xff00 && cp <= 0xff60) || // fullwidth forms
+      (cp >= 0xffe0 && cp <= 0xffe6) || // fullwidth signs
+      (cp >= 0x1f300 && cp <= 0x1f9ff) || // emoji / pictographs
+      (cp >= 0x20000 && cp <= 0x3fffd) // CJK ext B+
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // ── Colour indices (BBC MODE 7 palette) ──────────────────────────
 export const FG = {
   BLACK: 0,
@@ -66,6 +96,10 @@ interface StreamCell {
   bg: number;
   bold: boolean;
   blink: boolean;
+  /** Double-width half (wide graphemes stored as a left/right pair). */
+  dw?: "left" | "right";
+  /** SGR 8 conceal (revealed form stored; renderers hide the ink). */
+  concealed?: boolean;
 }
 
 export class TerminalSurface {
@@ -373,7 +407,9 @@ export class TerminalSurface {
     }
     for (const token of this.parser.push(rest)) {
       if (token.kind === "text") {
-        for (const ch of token.text) this.streamPutChar(ch, token.style);
+        // One grapheme cluster per cell (or per dw pair): a ZWJ emoji or a
+        // combining sequence is never split across cells.
+        for (const cluster of segmentGraphemes(token.text)) this.streamPutChar(cluster.text, token.style);
       } else if (token.kind === "sgr") {
         this.parserStyle = token.style;
       } else if (token.kind === "csi") {
@@ -451,13 +487,25 @@ export class TerminalSurface {
       bg: this.parserStyle.bg ?? BG.BLACK,
       bold: this.parserStyle.bold ?? false,
       blink: this.parserStyle.blink ?? false,
+      concealed: this.parserStyle.concealed ?? false,
     };
   }
 
   private streamPutChar(ch: string, style: import("./ansi").AnsiStyle): void {
     this.ensureStreamLine(this.cursorRow);
     const line = this.streamLines[this.cursorRow];
-    while (line.length <= this.cursorCol) line.push(this.blankStreamCell());
+    // Classic double-width (CP2): a wide grapheme occupies two cells — the
+    // glyph in the left cell, a blank `dw: "right"` continuation in the
+    // right cell — mirroring the dh top/bottom pair. A wide grapheme at the
+    // last column wraps first so the pair never splits across lines.
+    const wide = isWideGrapheme(ch);
+    if (wide && this.cursorCol >= this.cols - 1 && this.cols >= 2) {
+      this.cursorCol = 0;
+      this.cursorRow += 1;
+      this.ensureStreamLine(this.cursorRow);
+    }
+    const activeLine = this.streamLines[this.cursorRow];
+    while (activeLine.length <= this.cursorCol) activeLine.push(this.blankStreamCell());
     let fg = style.fg ?? FG.WHITE;
     let bg = style.bg ?? BG.BLACK;
     if (style.reverse) {
@@ -466,14 +514,20 @@ export class TerminalSurface {
       bg = t;
     }
     if (this.vduState.fg !== null && style.fg === undefined) fg = this.vduState.fg;
-    line[this.cursorCol] = {
-      char: ch,
+    const base = {
       fg,
       bg,
       bold: style.bold ?? false,
       blink: style.blink ?? false,
+      concealed: style.concealed ?? false,
     };
+    activeLine[this.cursorCol] = { char: ch, ...base, ...(wide ? { dw: "left" as const } : {}) };
     this.cursorCol += 1;
+    if (wide && this.cursorCol < this.cols) {
+      while (activeLine.length <= this.cursorCol) activeLine.push(this.blankStreamCell());
+      activeLine[this.cursorCol] = { char: " ", ...base, dw: "right" as const };
+      this.cursorCol += 1;
+    }
     if (this.cursorCol >= this.cols) {
       this.cursorCol = 0;
       this.cursorRow += 1;
@@ -571,6 +625,8 @@ export class TerminalSurface {
           cell.bg = BG.BLACK;
           cell.bold = false;
           cell.blink = false;
+          cell.dw = undefined;
+          cell.concealed = false;
         }
       }
     }
@@ -588,6 +644,8 @@ export class TerminalSurface {
           cell.bg = src.bg;
           cell.bold = src.bold;
           cell.blink = src.blink;
+          cell.dw = src.dw;
+          cell.concealed = src.concealed;
         }
       }
     }
