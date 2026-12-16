@@ -96,8 +96,12 @@ Bedstead (SAA5050, CC0, bjh21.me.uk/bedstead) is the **sole** Teletext face.
   (300/400/500) are separate modes; this is documented, not “fixed” by
   renumbering.
 - Search page, mosaic logo/Test Card page, and row-0 per-library tint are
-  deferred (see `SPRINT_E_PLAN.md`); `CONCEAL/REVEAL` stays deferred (needs
-  a `Cell` contract extension).
+  deferred (see `SPRINT_E_PLAN.md`). `CONCEAL` is implemented (CP3,
+  2026-12-16): the shared contract carries per-cell `concealed`,
+  `interpretTeletextLine` flags cells from CONCEAL onward (reset at each
+  row start, per authentic MODE 7), and both viewports render concealed
+  ink as background. There is no in-page REVEAL code in MODE 7 — reveal
+  is the next row, or a host-side clear of the flag.
 
 ## Verification
 

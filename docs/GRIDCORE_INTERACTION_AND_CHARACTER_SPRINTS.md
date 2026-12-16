@@ -182,8 +182,9 @@ previews committing on pointer-up as single undoable transactions, clipboard
 (extract/copy/cut/paste-as-stamp), named built-in + custom stamps, and an
 `ImageData` downsample seam (`setImageStamp`; file-picker UX deferred). S5 —
 real `HOLD_GRAPHICS` interpreter semantics (last mosaic held across alpha
-cells; `RELEASE` clears); conceal/reveal deliberately deferred (needs a Cell
-contract extension). S6 — full-buffer text goldens (74×25
+cells; `RELEASE` clears); conceal carried per-cell since the CP3 pass
+(2026-12-16, `13fb6bb`/`ed7075e` — reveal is the next row per authentic
+MODE 7). S6 — full-buffer text goldens (74×25
 P100 loading/error/loaded, P101–104, P199, P200 empty shelf, P250 article,
 P888, plus P102 classic 40×25) replace marker-only asserts. **Exit wording:**
 the desktop/touch PNG screenshot matrix remains the F5 gate below — F2's

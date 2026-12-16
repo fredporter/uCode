@@ -73,9 +73,11 @@ the matrix in `persistence-matrix.test.ts` (Macro D CP3).
   deterministic text goldens (74x25 + classic 40x25) and the
   desktop/touch size matrix in the viewport-renderer suite are the
   in-repo evidence; Macro C owns the reviewed screenshot matrix.
-- Double-width (`dw`) terminal cells, VDU 13/28/29 window semantics and
-  teletext CONCEAL/box rendering remain documented deferrals, not
-  supported features.
+- VDU 13/28/29 window semantics and teletext box rendering remain
+  documented deferrals. (Double-width `dw` cells and teletext CONCEAL
+  shipped additively after this freeze — CP1–CP3, 2026-12-16: frozen
+  formats keep their meaning; new fields are optional everywhere, and
+  every pre-existing document/manifest still loads unchanged.)
 - The local-demo bridge dispatcher is a labelled canned fallback, never a
   runtime claim; real dispatch is the PTY (`basic`/`QUIT` cycle) or the
   Python process bridge.

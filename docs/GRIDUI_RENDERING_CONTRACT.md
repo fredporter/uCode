@@ -127,6 +127,10 @@ tall/square geometry decision as the Teletext atlas-first residual
 exit precedent). The live Terminal geometry is 48×27 per Delivery
 Sprint 2 decision D3 (see the table above); the Python PTY's 40×25 is
 its pre-resize winsize, driven to 48×27 by the first client `resize`.
+Double-width/conceal (CP2/CP3, 2026-12-16): `dw` pairs stretch the glyph
+over two cells in `CanvasViewport` (right half bg-only; `DOMViewport`
+keeps one span per cell with a blank right half), and concealed cells
+render ink as background in both viewports.
 
 ---
 

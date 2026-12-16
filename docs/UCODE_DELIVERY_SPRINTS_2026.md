@@ -184,6 +184,14 @@ live demo acceptance run (48×27: shell → `basic` → `PRINT 6*7` → `42` →
 `QUIT` → shell). No Sprint 2 claim changes; the deferred list stands
 unchanged.
 
+**Successor pass (2026-12-16, CP1–CP4) — T3/Q2 deferral closed:** the
+shared cell contract gains additive `dw` (`left`/`right`) and `concealed`
+fields (`13fb6bb`); the Terminal stream stores wide graphemes as dw pairs
+and SGR 8/28 conceal→reveal, consuming VDU 14 as the zero-param page-mode
+(`baec389`); teletext CONCEAL and viewport hide-ink landed in `ed7075e`;
+this truth-up records it. VDU 13/28/29 window semantics stay arity-safe
+skips. No Sprint 2 claim changes beyond the named deferral.
+
 
 ## Sprint 3 — Modern Teletext reader and graphics
 
