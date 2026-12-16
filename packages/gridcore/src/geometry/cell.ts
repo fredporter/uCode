@@ -7,9 +7,11 @@ export interface QRSlot {
  * Spatially-addressed cell (Map-based `Grid`, surfaces).
  *
  * Display attributes shared with `buffer/GridCell`: `char/fg/bg/bold/blink/
- * dh/mosaic/width` (canonical names: `blink` for teletext flash, `dh` for
- * double-height half, `width` = per-cell CSS-px render width — there is no
- * `doubleWidth` field). All display attributes are optional here; conversion
+ * dh/dw/mosaic/width/concealed` (canonical names: `blink` for teletext flash,
+ * `dh` for double-height half, `dw` for double-width half, `concealed` for
+ * teletext CONCEAL; `width` = per-cell CSS-px render width — distinct from
+ * `dw`, which is a display flag, not a pixel width). All display attributes
+ * are optional here; conversion
  * to a buffer cell (`cellToBuffer`) normalizes them (`char:" "`, `fg:7`,
  * `bg:0`, `bold:false`). Spatial-only fields (`coord/x/y/layer/qrGrid/
  * storage/pixels`) are dropped on Cell→Buffer and freshly synthesized on
@@ -31,10 +33,14 @@ export interface Cell {
   blink?: boolean;
   /** Double-height glyph half. */
   dh?: "top" | "bottom";
+  /** Double-width glyph half (left draws the glyph over two cells). */
+  dw?: "left" | "right";
   /** Mosaic block graphic flag (sextant glyph lives in `char`). */
   mosaic?: boolean;
   /** Optional per-cell render width in CSS px (variable char width). */
   width?: number;
+  /** Teletext CONCEAL: ink hidden until revealed (fg rendered as bg). */
+  concealed?: boolean;
   /** Optional 24x24 pixel bitmap (colour indices). */
   pixels?: Uint8Array;
 }

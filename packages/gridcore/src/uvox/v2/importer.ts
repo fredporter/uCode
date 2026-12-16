@@ -78,6 +78,8 @@ function gridLayerToComposed(layer: UvoxGridLayer): ComposedLayer {
       cell.mosaic !== undefined ? true : undefined,
       cell.dh,
       cell.width,
+      cell.dw,
+      cell.concealed,
     )
   }
   return {

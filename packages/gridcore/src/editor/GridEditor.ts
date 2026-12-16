@@ -244,7 +244,8 @@ export class GridEditor {
     const same = (cell: BufferCell) =>
       cell.char === seed.char && cell.fg === seed.fg && cell.bg === seed.bg &&
       cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
-      cell.mosaic === seed.mosaic && cell.width === seed.width
+      cell.dw === seed.dw && cell.mosaic === seed.mosaic && cell.width === seed.width &&
+      cell.concealed === seed.concealed
     if (same({ ...seed, ...patch })) return
     const budget = counter ?? workCounterFor('paintStroke')
     this.commit()

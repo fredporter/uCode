@@ -115,19 +115,33 @@ describe('LayerComposer', () => {
     expect(layers[1].id).toBe('layer-2')
   })
 
-  it('round-trips cells with bold/blink/dh/width losslessly in v2', () => {
+  it('round-trips cells with bold/blink/dh/dw/width/concealed losslessly in v2', () => {
     const source = new LayerComposer()
-    const buffer = createBuffer(2, 1)
-    buffer[0][0] = createBufferCell('#', 2, 1, true, true, true, 'top', 30)
-    buffer[0][1] = createBufferCell('X', 3, 4, false, false, false, 'bottom', 12)
+    const buffer = createBuffer(3, 1)
+    buffer[0][0] = createBufferCell('#', 2, 1, true, true, true, 'top', 30, 'left', true)
+    buffer[0][1] = createBufferCell('X', 3, 4, false, false, false, 'bottom', 12, 'right')
+    buffer[0][2] = createBufferCell('Y', 5, 0, false, false, false, undefined, undefined, undefined, true)
     source.createLayer({ name: 'lossless', buffer })
     const document = serializeLayerProject(source)
     expect(document.format).toBe('ucode-layer-project-v2')
     const restored = deserializeLayerProject(JSON.parse(JSON.stringify(document)))
     const cells = restored.composer.list()[0].buffer[0]
-    expect(cells[0]).toMatchObject({ char: '#', fg: 2, bg: 1, bold: true, blink: true, mosaic: true, dh: 'top', width: 30 })
-    expect(cells[1]).toMatchObject({ char: 'X', fg: 3, bg: 4, dh: 'bottom', width: 12 })
+    expect(cells[0]).toMatchObject({ char: '#', fg: 2, bg: 1, bold: true, blink: true, mosaic: true, dh: 'top', dw: 'left', width: 30, concealed: true })
+    expect(cells[1]).toMatchObject({ char: 'X', fg: 3, bg: 4, dh: 'bottom', dw: 'right', width: 12 })
+    expect(cells[2].concealed).toBe(true)
+    expect(cells[2].dw).toBeUndefined()
     expect(restored.composer.dirty).toBe(false)
+  })
+
+  it('refuses malformed dw/concealed in layer projects', () => {
+    const base = {
+      format: 'ucode-layer-project-v2', version: 2, cols: 1, rows: 1,
+      layers: [{ name: 'old', visible: true, opacity: 1, blendMode: 'normal', locked: false, cells: [[{ c: 'A', f: 7, b: 0, dw: 'wide' }]] }],
+    }
+    expect(() => deserializeLayerProject(base)).toThrow('Invalid layer cell 0,0')
+    const badConcealed = JSON.parse(JSON.stringify(base))
+    badConcealed.layers[0].cells[0][0] = { c: 'A', f: 7, b: 0, concealed: 'yes' }
+    expect(() => deserializeLayerProject(badConcealed)).toThrow('Invalid layer cell 0,0')
   })
 
   it('still reads legacy v1 documents', () => {

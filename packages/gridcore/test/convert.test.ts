@@ -85,8 +85,10 @@ describe("cell model conversion", () => {
     cell.bold = true;
     cell.blink = true;
     cell.dh = "bottom";
+    cell.dw = "right";
     cell.mosaic = true;
     cell.width = 18;
+    cell.concealed = true;
 
     const buf = cellToBuffer(cell);
     expect(buf).toEqual({
@@ -96,8 +98,10 @@ describe("cell model conversion", () => {
       bold: true,
       blink: true,
       dh: "bottom",
+      dw: "right",
       mosaic: true,
       width: 18,
+      concealed: true,
     });
 
     const back = bufferCellToCell(buf, 2, 1, 3);
@@ -107,11 +111,22 @@ describe("cell model conversion", () => {
     expect(back.bold).toBe(true);
     expect(back.blink).toBe(true);
     expect(back.dh).toBe("bottom");
+    expect(back.dw).toBe("right");
     expect(back.mosaic).toBe(true);
     expect(back.width).toBe(18);
+    expect(back.concealed).toBe(true);
     expect(back.x).toBe(2);
     expect(back.y).toBe(1);
     expect(back.layer).toBe(3);
+  });
+
+  it("round-trips dw left through grid<->buffer", () => {
+    const buffer = createBuffer(2, 1);
+    buffer[0][0] = createBufferCell("W", 1, 6, false, undefined, undefined, undefined, undefined, "left", true);
+    const grid = bufferToGrid(buffer);
+    expect(grid.cells.get("0:0:0")?.dw).toBe("left");
+    expect(grid.cells.get("0:0:0")?.concealed).toBe(true);
+    expect(gridToBuffer(grid)[0][0]).toEqual(buffer[0][0]);
   });
 
   it("round-trips dh top and width through grid<->buffer at a non-zero layer", () => {

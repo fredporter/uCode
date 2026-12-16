@@ -66,7 +66,18 @@ function checkGridLayer(layer: Rec, path: string, out: UvoxValidationProblem[]):
   if (cols * rows > MAX_UVOX_CELLS) out.push({ path, message: `grid layer exceeds ${MAX_UVOX_CELLS} cells` })
   const cells = Array.isArray(layer.cells) ? layer.cells : []
   const seen = new Set<string>()
-  cells.forEach((c, i) => { if (isRec(c)) checkCell(c, `${path}.cells[${i}]`, cols, rows, out, seen); else out.push({ path: `${path}.cells[${i}]`, message: 'cell must be an object' }) })
+  cells.forEach((c, i) => {
+    if (!isRec(c)) { out.push({ path: `${path}.cells[${i}]`, message: 'cell must be an object' }); return }
+    checkCell(c, `${path}.cells[${i}]`, cols, rows, out, seen)
+    // Additive display flags: validate when present, absent stays valid
+    // (pre-dw/concealed manifests).
+    if (c.dw !== undefined && c.dw !== 'left' && c.dw !== 'right') {
+      out.push({ path: `${path}.cells[${i}].dw`, message: "dw must be 'left' or 'right'" })
+    }
+    if (c.concealed !== undefined && typeof c.concealed !== 'boolean') {
+      out.push({ path: `${path}.cells[${i}].concealed`, message: 'concealed must be a boolean' })
+    }
+  })
 }
 
 function checkInteractionRegion(region: Rec, path: string, out: UvoxValidationProblem[]): void {

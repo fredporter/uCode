@@ -15,8 +15,10 @@ export function cellToBuffer(cell: Cell): BufferCell {
     bold: cell.bold ?? false,
     blink: cell.blink,
     dh: cell.dh,
+    dw: cell.dw,
     mosaic: cell.mosaic,
     width: cell.width,
+    concealed: cell.concealed,
   };
 }
 
@@ -38,8 +40,10 @@ export function bufferCellToCell(
   out.bold = cell.bold;
   out.blink = cell.blink;
   out.dh = cell.dh;
+  out.dw = cell.dw;
   out.mosaic = cell.mosaic;
   out.width = cell.width;
+  out.concealed = cell.concealed;
   return out;
 }
 

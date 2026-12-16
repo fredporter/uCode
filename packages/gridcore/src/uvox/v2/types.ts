@@ -168,9 +168,16 @@ export interface UvoxGridCell {
   bold?: boolean
   blink?: boolean
   dh?: 'top' | 'bottom'
+  /**
+   * Additive field (specVersion stays 1): double-width glyph half.
+   * Absent means single-width.
+   */
+  dw?: 'left' | 'right'
   /** Sextant pattern 0–63 when the cell is mosaic graphics. */
   mosaic?: number
   width?: number
+  /** Additive field (specVersion stays 1): teletext CONCEAL. Absent = revealed. */
+  concealed?: boolean
   behaviorRef?: string
 }
 
@@ -462,8 +469,10 @@ export function composedLayerToUvox(layer: ComposedLayer, register: LatticeRegis
         ...(cell.bold ? { bold: true } : {}),
         ...(cell.blink ? { blink: true } : {}),
         ...(cell.dh ? { dh: cell.dh } : {}),
+        ...(cell.dw ? { dw: cell.dw } : {}),
         ...(pattern !== 0 ? { mosaic: pattern } : cell.mosaic ? { mosaic: 0 } : {}),
         ...(cell.width !== undefined ? { width: cell.width } : {}),
+        ...(cell.concealed ? { concealed: true } : {}),
       })
     })
   })

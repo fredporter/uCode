@@ -11,8 +11,10 @@ export interface EncodedGridCell {
   bold?: boolean
   blink?: boolean
   dh?: 'top' | 'bottom'
+  dw?: 'left' | 'right'
   mosaic?: boolean
   width?: number
+  concealed?: boolean
 }
 
 /** Lossless cell encoding shared by the layer project and the unified project document. */
@@ -24,8 +26,10 @@ export function encodeGridBuffer(buffer: GridBuffer): EncodedGridCell[][] {
     ...(cell.bold ? { bold: true } : {}),
     ...(cell.blink ? { blink: true } : {}),
     ...(cell.dh ? { dh: cell.dh } : {}),
+    ...(cell.dw ? { dw: cell.dw } : {}),
     ...(cell.mosaic ? { mosaic: true } : {}),
     ...(cell.width !== undefined ? { width: cell.width } : {}),
+    ...(cell.concealed ? { concealed: true } : {}),
   })))
 }
 
@@ -35,8 +39,10 @@ export function decodeEncodedCell(cell: EncodedGridCell): GridBuffer[number][num
     ...(cell.bold ? { bold: true } : {}),
     ...(cell.blink ? { blink: true } : {}),
     ...(cell.dh ? { dh: cell.dh } : {}),
+    ...(cell.dw ? { dw: cell.dw } : {}),
     ...(cell.mosaic ? { mosaic: true } : {}),
     ...(cell.width !== undefined ? { width: cell.width } : {}),
+    ...(cell.concealed ? { concealed: true } : {}),
   }
 }
 
@@ -545,7 +551,8 @@ export class LayerComposer {
     const same = (cell: GridBuffer[number][number]) =>
       cell.char === seed.char && cell.fg === seed.fg && cell.bg === seed.bg &&
       cell.bold === seed.bold && cell.blink === seed.blink && cell.dh === seed.dh &&
-      cell.mosaic === seed.mosaic && cell.width === seed.width
+      cell.dw === seed.dw && cell.mosaic === seed.mosaic && cell.width === seed.width &&
+      cell.concealed === seed.concealed
     if (same({ ...seed, ...patch })) return false
     const budget = counter ?? workCounterFor('paintStroke')
     this.commit()
@@ -768,6 +775,14 @@ export function deserializeLayerProject(value: unknown): {
         }
         const dh = (cell as EncodedGridCell).dh
         if (dh !== undefined && dh !== 'top' && dh !== 'bottom') {
+          throw new Error(`Invalid layer cell ${colIndex},${rowIndex}`)
+        }
+        const dw = (cell as EncodedGridCell).dw
+        if (dw !== undefined && dw !== 'left' && dw !== 'right') {
+          throw new Error(`Invalid layer cell ${colIndex},${rowIndex}`)
+        }
+        const concealed = (cell as EncodedGridCell).concealed
+        if (concealed !== undefined && typeof concealed !== 'boolean') {
           throw new Error(`Invalid layer cell ${colIndex},${rowIndex}`)
         }
       })

@@ -3,10 +3,11 @@
  *
  * One attribute contract, shared with `geometry/Cell`: `char/fg/bg` are
  * required here (optional on `Cell`, normalized by `cellToBuffer`), plus
- * `bold/blink/dh/mosaic/width`. Canonical names are `blink` (teletext flash;
- * the interpreter's local `flash` state maps to it) and `dh` (double-height
- * half; local `doubleHeight` maps to it). There is no `doubleWidth` field —
- * `width` is a per-cell CSS-px render width, not a flag. Spatial-only fields
+ * `bold/blink/dh/dw/mosaic/width/concealed`. Canonical names are `blink`
+ * (teletext flash; the interpreter's local `flash` state maps to it), `dh`
+ * (double-height half; local `doubleHeight` maps to it), `dw` (double-width
+ * half) and `concealed` (teletext CONCEAL). `width` is a per-cell CSS-px
+ * render width, distinct from the `dw` display flag. Spatial-only fields
  * of `Cell` (`coord/x/y/layer/qrGrid/storage/pixels`) are deliberately not
  * carried here; see `buffer/convert.ts`.
  */
@@ -19,10 +20,14 @@ export interface GridCell {
   blink?: boolean;
   /** Double-height glyph half. */
   dh?: "top" | "bottom";
+  /** Double-width glyph half (left draws the glyph over two cells). */
+  dw?: "left" | "right";
   /** Mosaic block graphic flag (sextant glyph lives in `char`). */
   mosaic?: boolean;
   /** Optional per-cell render width in CSS px (variable char width). */
   width?: number;
+  /** Teletext CONCEAL: ink hidden until revealed (fg rendered as bg). */
+  concealed?: boolean;
 }
 
 /** @deprecated use `GridCell`. */
@@ -55,8 +60,10 @@ export function createBufferCell(
   mosaic?: boolean,
   dh?: "top" | "bottom",
   width?: number,
+  dw?: "left" | "right",
+  concealed?: boolean,
 ): GridCell {
-  return { char, fg, bg, bold, blink, mosaic, dh, width };
+  return { char, fg, bg, bold, blink, mosaic, dh, width, dw, concealed };
 }
 
 export function createBuffer(cols: number, rows: number): GridBuffer {

@@ -61,6 +61,12 @@ function decodeBuffer(rows: number, cols: number, cells: unknown, label: string)
       if (encoded.dh !== undefined && encoded.dh !== 'top' && encoded.dh !== 'bottom') {
         throw new Error(`Invalid project ${label} cell ${x},${y}`)
       }
+      if (encoded.dw !== undefined && encoded.dw !== 'left' && encoded.dw !== 'right') {
+        throw new Error(`Invalid project ${label} cell ${x},${y}`)
+      }
+      if (encoded.concealed !== undefined && typeof encoded.concealed !== 'boolean') {
+        throw new Error(`Invalid project ${label} cell ${x},${y}`)
+      }
       buffer[y][x] = decodeEncodedCell(encoded)
     })
   })
