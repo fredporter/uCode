@@ -7,7 +7,9 @@ it, Sonic distributes it, global-knowledge documents the craft.
 
 ## Contents
 
-- `catalogue.json` — library catalogue: entries, kinds and locations.
+- `catalogue.json` — library catalogue: 13 titles, covering every
+  directory in `programs/` (`bob-parade` catalogued as research
+  pending native engine proof; see its `missingCapabilities`).
 - `teletext/after-hours/` — After Hours teletext page set
   (p700–p705) with manifest; the reference example for page authoring.
 
@@ -21,7 +23,5 @@ it, Sonic distributes it, global-knowledge documents the craft.
 
 ## Expansion queue
 
-- Catalogue entries for every program in `programs/` with mode,
-  runtime and entry point.
 - More teletext page sets with manifests and 40-column proofs.
 - Device reference entries per target (terminal, teletext, spatial).

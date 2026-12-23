@@ -130,3 +130,17 @@ What this round landed: the three missing closeout facts per title with a guard
 that fails when a record loses one, the six-fact mapping in the spec, and this
 record. What it did not do: move `5dd99`, start `ac963`, or claim any gate that
 has not been run. `5dd99` remains In Progress and `ac963` remains in Backlog.
+
+## Addendum — 2026-12-24 late shift
+
+`bob-parade` (`programs/demos/bob_parade.bas`) was the only program
+directory with no catalogue record; it is now catalogued as `research`,
+not launchable. Its `program.yaml` called it `verified`, but its own
+evidence note says that rests on the Python parser test
+(`tests/test_bob_blitter.py`): the `BOB` lines are not native BBC BASIC
+statements and were never engine-run, so no compatibility evidence
+exists and the catalogue records that gap instead of promoting it.
+Native proof remains the skip-gated sprite-smoke fixture pending
+Depot D2. The catalogue now holds 13 titles covering every
+`programs/` directory; the eight launchable titles above are
+unchanged, and snapshot-order paging puts the 13th title on P617.

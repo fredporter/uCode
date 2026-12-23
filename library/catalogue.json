@@ -484,6 +484,41 @@
         "pointer",
         "gamepad"
       ]
+    },
+    {
+      "id": "bob-parade",
+      "title": "BBC BASIC BOB Parade (4\u00d74 Dot Lattice)",
+      "summary": "Reference demonstration of Blitter Objects (BOBs) moving over the sovereign 4x4 dot lattice with edge bouncing and bounding-box collision detection. Parser fixture only: the BOB lines are not native BBC BASIC statements and the demo was never engine-run.",
+      "year": 2026,
+      "platform": "uCode / BBC BASIC",
+      "status": "research",
+      "edition": "bob_parade.bas parser fixture, CC0-1.0 (no engine-run edition)",
+      "missingCapabilities": [
+        "Compatibility evidence is not recorded: the demo was never engine-run, so no evidence/compatibility.json exists",
+        "BOB and BOB OFF lines are not native BBC BASIC statements; native proof is the skip-gated sprite-smoke fixture pending Depot D2"
+      ],
+      "nextOwner": "Fred Porter / uCode maintainer",
+      "treatment": "authentic",
+      "runtime": "bbc-console",
+      "entry": "programs/demos/bob_parade.bas",
+      "learning": [
+        "programs/demos/README.md"
+      ],
+      "mediaPolicy": "catalogue-owned",
+      "lens": {
+        "coverage": "input-aware"
+      },
+      "skins": [
+        {
+          "id": "teletext-classic"
+        },
+        {
+          "id": "terminal-green"
+        }
+      ],
+      "controls": [
+        "keyboard"
+      ]
     }
   ]
 }
