@@ -1,6 +1,6 @@
 """Prove the documentation drift guard is live and that the repo is clean.
 
-The positive test asserts the checked-out tree passes all seven rules. The
+The positive test asserts the checked-out tree passes all eight rules. The
 negative tests inject synthetic violations into `tmp_path` and assert the guard
 reports them, so a neutered rule cannot pass vacuously.
 """
@@ -77,3 +77,28 @@ def test_active_links_catches_dangling_and_skips_fences(tmp_path):
     assert any("gone.md" in problem for problem in problems)
     assert not any("link)" in problem or problem.endswith(" link")
                    for problem in problems), "fenced examples are not links"
+
+
+def test_mirror_parity_catches_divergence_and_missing(tmp_path):
+    left = tmp_path / "docs" / "basic"
+    right = tmp_path / "runtimes" / "basic" / "docs"
+    left.mkdir(parents=True)
+    right.mkdir(parents=True)
+    # Same target spelled from different depths: parity holds.
+    (left / "README.md").write_text(
+        "[examples](../../runtimes/basic/examples/)\n", encoding="utf-8")
+    (right / "README.md").write_text(
+        "[examples](../examples/)\n", encoding="utf-8")
+    assert guard.check_mirror_parity(tmp_path) == []
+    # Editing one copy only: divergence reported.
+    (right / "README.md").write_text(
+        "[examples](../examples/) plus drift\n", encoding="utf-8")
+    problems = guard.check_mirror_parity(tmp_path)
+    assert any("diverged" in problem for problem in problems)
+    # A page added to one tree only: missing counterpart reported.
+    (right / "README.md").write_text(
+        "[examples](../examples/)\n", encoding="utf-8")
+    (left / "NEW_PAGE.md").write_text("# new\n", encoding="utf-8")
+    problems = guard.check_mirror_parity(tmp_path)
+    assert any("NEW_PAGE.md" in problem and "no counterpart" in problem
+               for problem in problems)

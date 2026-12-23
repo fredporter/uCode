@@ -23,5 +23,18 @@ it, Sonic distributes it, global-knowledge documents the craft.
 
 ## Expansion queue
 
+- Canonical home for the duplicated BASIC/spec docs (Fred's call):
+  `docs/basic/` + `docs/specs/{udo,usx,usxd}/` mirror
+  `runtimes/basic/docs/` — 30 files, byte-identical except three
+  relative links spelled from each tree's depth. The runtime copies
+  are the June 2026 originals; the `docs/` copies arrived in the
+  July 2026 migration ("migrate ... basic, ucode specs ... from
+  uCore and runtimes") and the originals were never retired.
+  `docs/README.md` (the manual index) links the `docs/` copies;
+  `docs/UCODE_RUNTIME_SPEC.md` names the runtime copies as part of
+  the runtime package. Until one tree is retired, drift-guard rule
+  R8 (mirror-parity) keeps the copies from silently diverging;
+  retiring a tree means deleting it, repointing the index/spec
+  links, and dropping R8's pair for it.
 - More teletext page sets with manifests and 40-column proofs.
 - Device reference entries per target (terminal, teletext, spatial).

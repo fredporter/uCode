@@ -17,6 +17,15 @@ Rules (each returns a list of `✗` problem strings):
   R7 active-links           every relative link in an active doc resolves
                             (fenced code examples and historical/archive
                             docs excluded; also covers runtimes/basic/docs)
+  R8 mirror-parity          the duplicated docs/basic + docs/specs/{udo,usx,
+                            usxd} trees and their runtimes/basic/docs mirrors
+                            stay identical (relative links compared by the
+                            repo path they resolve to, so each copy may spell
+                            the same target from its own depth). The mirrors
+                            exist because the July 2026 migration copied the
+                            runtime docs into docs/ without retiring the
+                            originals; parity holds until Fred picks the
+                            canonical home and one tree is retired.
 
 `~/Code/...` tilde paths are deliberately not flagged: a tilde is user-relative,
 not "a particular user's home directory", and the canonical integration
@@ -30,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import posixpath
 import pathlib
 import urllib.parse
 import re
@@ -233,6 +243,94 @@ def check_active_links(docs: pathlib.Path,
     return problems
 
 
+
+# R8: duplicated doc trees and their mirrors. (left, right, recursive)
+MIRROR_PAIRS = (
+    ("docs/basic", "runtimes/basic/docs", False),
+    ("docs/specs/udo", "runtimes/basic/docs/specs/udo", True),
+    ("docs/specs/usx", "runtimes/basic/docs/specs/usx", True),
+    ("docs/specs/usxd", "runtimes/basic/docs/specs/usxd", True),
+)
+
+
+def _normalised_mirror_text(path: pathlib.Path, repo: pathlib.Path) -> str:
+    """File text with relative link targets rewritten to repo-relative paths.
+
+    The two copies of a mirrored doc sit at different depths, so the same
+    target is spelled differently (``../examples/`` vs
+    ``../../runtimes/basic/examples/``). Comparing resolved targets keeps
+    parity about meaning, not spelling. A link into the mirror itself
+    (``../usx/`` from either specs tree) resolves to different repo paths
+    per copy, so mirror-internal targets are canonicalised to the left
+    tree before comparing.
+    """
+    text = path.read_text(encoding="utf-8")
+    parent = path.parent.relative_to(repo).as_posix()
+
+    def rewrite(match: re.Match) -> str:
+        target = match.group(1).strip()
+        if not target or target.startswith(
+                ("http://", "https://", "mailto:", "tel:", "#", "/")):
+            return match.group(0)
+        dest, _, frag = target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(parent, dest))
+        # Longest right prefix first: runtimes/basic/docs/specs/... must
+        # canonicalise via its specs pair, not the docs/basic pair whose
+        # right root is a prefix of it.
+        for left, right, _ in sorted(MIRROR_PAIRS,
+                                     key=lambda pair: -len(pair[1])):
+            if resolved == right or resolved.startswith(right + "/"):
+                resolved = left + resolved[len(right):]
+                break
+        return "](" + resolved + ("#" + frag if frag else "") + ")"
+
+    # Fenced blocks are template examples, not links (same rule as R7);
+    # their example targets stay byte-identical in both copies.
+    parts = FENCE_RE.split(text)
+    fences = FENCE_RE.findall(text)
+    out = [LINK_RE.sub(rewrite, parts[0])]
+    for fence, part in zip(fences, parts[1:]):
+        out.append(fence)
+        out.append(LINK_RE.sub(rewrite, part))
+    return "".join(out)
+
+
+def check_mirror_parity(repo: pathlib.Path) -> list[str]:
+    """R8: mirrored doc trees must not silently diverge.
+
+    Every ``*.md`` in either copy needs a counterpart in the other, with
+    identical content once relative links are resolved (see
+    ``_normalised_mirror_text``). Editing one copy without the other —
+    or adding a page to only one tree — is reported here instead of
+    surfacing months later as two different manuals.
+    """
+    problems: list[str] = []
+    for left_rel, right_rel, recursive in MIRROR_PAIRS:
+        left, right = repo / left_rel, repo / right_rel
+        if not left.is_dir() and not right.is_dir():
+            continue
+        pattern = "**/*.md" if recursive else "*.md"
+        left_files = {p.relative_to(left).as_posix(): p
+                      for p in left.glob(pattern)} if left.is_dir() else {}
+        right_files = {p.relative_to(right).as_posix(): p
+                       for p in right.glob(pattern)} if right.is_dir() else {}
+        for rel in sorted(set(left_files) | set(right_files)):
+            if rel not in right_files:
+                problems.append(
+                    f"mirror: {left_rel}/{rel} has no counterpart "
+                    f"in {right_rel}/")
+            elif rel not in left_files:
+                problems.append(
+                    f"mirror: {right_rel}/{rel} has no counterpart "
+                    f"in {left_rel}/")
+            elif (_normalised_mirror_text(left_files[rel], repo)
+                    != _normalised_mirror_text(right_files[rel], repo)):
+                problems.append(
+                    f"mirror: {left_rel}/{rel} and {right_rel}/{rel} "
+                    "have diverged")
+    return problems
+
+
 def run_checks(docs: pathlib.Path,
                repo: pathlib.Path | None = None) -> list[str]:
     problems: list[str] = []
@@ -244,6 +342,8 @@ def run_checks(docs: pathlib.Path,
     problems += check_home_paths(docs)
     extra = (repo / "runtimes" / "basic" / "docs",) if repo else ()
     problems += check_active_links(docs, extra)
+    if repo:
+        problems += check_mirror_parity(repo)
     return problems
 
 
