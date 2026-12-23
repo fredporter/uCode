@@ -1,6 +1,6 @@
 """Prove the documentation drift guard is live and that the repo is clean.
 
-The positive test asserts the checked-out tree passes all six rules. The
+The positive test asserts the checked-out tree passes all seven rules. The
 negative tests inject synthetic violations into `tmp_path` and assert the guard
 reports them, so a neutered rule cannot pass vacuously.
 """
@@ -26,7 +26,7 @@ guard = _load_guard()
 
 
 def test_repo_is_drift_free():
-    assert guard.run_checks(REPO / "docs") == []
+    assert guard.run_checks(REPO / "docs", REPO) == []
 
 
 def test_index_links_catches_dangling(tmp_path):
@@ -65,3 +65,15 @@ def test_historical_classification_covers_sprint0_closeout_additions():
     ):
         assert guard.is_historical(rel), f"{rel} must stay classified historical"
     assert not guard.is_historical("UCODE_ARCHITECTURE.md")
+
+
+def test_active_links_catches_dangling_and_skips_fences(tmp_path):
+    (tmp_path / "ACTIVE.md").write_text(
+        "[gone](gone.md) and [ok](ACTIVE.md)\n"
+        "```markdown\n[example](link)\n```\n",
+        encoding="utf-8",
+    )
+    problems = guard.check_active_links(tmp_path)
+    assert any("gone.md" in problem for problem in problems)
+    assert not any("link)" in problem or problem.endswith(" link")
+                   for problem in problems), "fenced examples are not links"

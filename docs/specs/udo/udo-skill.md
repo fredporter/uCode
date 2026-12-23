@@ -67,5 +67,5 @@ tags: [build, python, package]
 ## See Also
 
 - [udo-core.md](udo-core.md) — Core format
-- [udo-workflow.md](udo-workflow.md) — Orchestrating multiple skills
+- `udo-workflow.md` (planned) — Orchestrating multiple skills
 - [udo-agent.md](udo-agent.md) — Agents that invoke skills

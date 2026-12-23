@@ -82,4 +82,4 @@ ucode cell neighbours L100-AA10-0000-0 --radius 5
 
 - [System commands (`udo`)](https://github.com/uDosGo/Connect)
 - [uCode+ — Spatial & Vector Studio](https://github.com/uDosGo/uCodePlus)
-- [AMOS Shim](core_py/bbc/amos_shim.bbc) — AMOS-style sprite, BOB, collision, and sound commands for BBC BASIC
+- [AMOS Shim](../../runtimes/basic/core_py/bbc/amos_shim.bbc) — AMOS-style sprite, BOB, collision, and sound commands for BBC BASIC

@@ -265,9 +265,9 @@ Before you finish, spend 10 minutes answering these:
 
 Now that you've completed the course:
 
-- **Troubleshooter**: If you encountered issues, see [Lesson 4 - Troubleshooting](../lessons/04-troubleshooting.md) (under development)
+- **Troubleshooter**: If you encountered issues, see [Lesson 4 - Troubleshooting](04-troubleshooting.md) (under development)
 - **Operator**: You're ready to deploy Sonic to production hardware
-- **Developer**: Explore [lessons/03-apply-rescue-and-handoff.md](../lessons/03-apply-rescue-and-handoff.md) for extension points
+- **Developer**: Explore [03-apply-rescue-and-handoff.md](03-apply-rescue-and-handoff.md) for extension points
 - **Continued Learning**: Explore `docs/v1/howto/` and `docs/v1/specs/` for deeper dives
 
 ---
@@ -285,10 +285,10 @@ Optional: Share your project for feedback:
 
 ## Project Resources
 
-- **Lesson 2 reference**: [Lesson 02 - Layout, Manifest, Dry-Run](../lessons/02-layout-manifest-and-dry-run.md)
-- **Lesson 3 reference**: [Lesson 03 - Apply, Rescue, Handoff](../lessons/03-apply-rescue-and-handoff.md)
+- **Lesson 2 reference**: [Lesson 02 - Layout, Manifest, Dry-Run](02-layout-manifest-and-dry-run.md)
+- **Lesson 3 reference**: [Lesson 03 - Apply, Rescue, Handoff](03-apply-rescue-and-handoff.md)
 - **CLI reference**: `sonic plan --help`, `sonic --help`
-- **Troubleshooting**: [Docs - Quickstart](../../docs/v1/howto/quickstart.md)
+- **Troubleshooting**: [Docs - Quickstart](../basic/QUICK_START.md)
 
 ---
 

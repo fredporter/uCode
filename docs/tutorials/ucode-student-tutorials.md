@@ -12,8 +12,8 @@ Hands-on exercises to practice what you've learned.
 
 ## Getting Started
 
-1. Complete the **[Quickstart](../QUICKSTART.md)** first
-2. Work through **[Course 01: Markdown First](../../courses/01-markdown-first/)**
+1. Complete the **[Quickstart](../basic/QUICK_START.md)** first
+2. Work through **Course 01: Markdown First** (planned)
 3. Come back here to practice
 
 ## Tutorial Ideas

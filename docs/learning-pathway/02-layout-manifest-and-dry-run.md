@@ -240,11 +240,11 @@ Imagine this scenario:
 ## Deeper Dive: Manifest Schema
 
 For details on manifest format and validation:
-- **Archived manifest spec**: See [docs/v1/specs/sonic-screwdriver.md](../../../docs/v1/specs/sonic-screwdriver.md)
+- **Archived manifest spec**: See `docs/v1/specs/sonic-screwdriver.md` (archived, not in this repo)
 - **Plan file format**: `docs/architecture/services-manifest.md` (under development)
 - **Validation rules**: Check `services/manifest/` in the repo
-- **Vault manifest examples**: [vault/manifests/README.md](../../../vault/manifests/README.md)
-- **Vault profile templates**: [vault/templates/device-profiles/README.md](../../../vault/templates/device-profiles/README.md)
+- **Vault manifest examples**: `vault/manifests/README.md` (in the Vault, not in this repo)
+- **Vault profile templates**: `vault/templates/device-profiles/README.md` (in the Vault, not in this repo)
 
 ---
 

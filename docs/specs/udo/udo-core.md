@@ -49,7 +49,7 @@ extends: base.skill          # Parent schema (optional)
 | `Task` | [udo-task.md](udo-task.md) | Work item with state |
 | `Variable` | [udo-variable.md](udo-variable.md) | Configuration/secrets |
 | `Agent` | [udo-agent.md](udo-agent.md) | AI/automation definition |
-| `Workflow` | [udo-workflow.md](udo-workflow.md) | Multi-step process |
+| `Workflow` | `udo-workflow.md` (planned) | Multi-step process |
 | `Publish` | [udo-publish.md](udo-publish.md) | Release pipeline |
 | `Meta` | [udo-meta.md](udo-meta.md) | Schema/type definitions |
 
@@ -88,7 +88,7 @@ UDO v1.0 is backward-compatible with OBF v1.0 system kinds — `obf` field accep
 - [udo-task.md](udo-task.md) — Task kind
 - [udo-variable.md](udo-variable.md) — Variable kind
 - [udo-agent.md](udo-agent.md) — Agent kind
-- [udo-workflow.md](udo-workflow.md) — Workflow kind
+- `udo-workflow.md` (planned) — Workflow kind
 - [udo-publish.md](udo-publish.md) — Publish kind
 - [udo-meta.md](udo-meta.md) — Meta kind
 - [USX specification](../usx/) — Style/design/surface layer

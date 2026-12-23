@@ -95,4 +95,4 @@ memory:
 
 - [udo-core.md](udo-core.md) — Core format
 - [udo-skill.md](udo-skill.md) — Skills that agents can invoke
-- [udo-workflow.md](udo-workflow.md) — Workflows that trigger agents
+- `udo-workflow.md` (planned) — Workflows that trigger agents

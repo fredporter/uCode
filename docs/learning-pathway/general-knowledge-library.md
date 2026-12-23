@@ -18,12 +18,13 @@ uHOME where relevant), not a default detour to unrelated distros or stacks.
 
 ## Articles
 
-- **Shelf and index:** [`knowledge/README.md`](knowledge/README.md) — add new
-  markdown files under `docs/knowledge/`.
-- **Bank (WIP):** [`knowledge/bank/README.md`](knowledge/bank/README.md) — curated
+- **Shelf and index:** the [global-knowledge](https://github.com/fredporter/global-knowledge)
+  repo — the living library; add new markdown files there, not in this repo.
+- **Bank (WIP):** `knowledge/bank/README.md` (planned) — curated
   bank shelf; tagged work in progress; objectives include uDOS Ubuntu dev-mode
   tooling to maintain the bank.
-- **Policy and boundaries:** [`architecture/16_general_knowledge_library.md`](../architecture/16_general_knowledge_library.md).
+- **Policy and boundaries:** `architecture/16_general_knowledge_library.md`
+  (planned; until it lands, the global-knowledge repo standards govern).
 
 ## How it ships
 

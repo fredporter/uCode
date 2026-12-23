@@ -11,7 +11,7 @@ description: "> **Purpose:** Quick-start guide for agents working in the uDos ec
 > **Purpose:** Quick-start guide for agents working in the uDos ecosystem.
 > **Last Updated:** 2026-06-14
 > **Version:** 2.0.0 — OkAgentDigital migration complete
-> **See also:** [ARCHITECTURE.md](../ARCHITECTURE.md) for the full system architecture
+> **See also:** [UCODE_ARCHITECTURE.md](../UCODE_ARCHITECTURE.md) for the full system architecture
 
 
 ---
@@ -79,7 +79,7 @@ mkdir -p skills/draft/my-skill && touch skills/draft/my-skill/run.sh
 # Promote through tiers (mv + update tool-catalogue.yaml)
 ```
 
-See [SKILLS_PIPELINE.md](SKILLS_PIPELINE.md) for full details.
+See [SKILLS_FRAMEWORK.md](../specs/SKILLS_FRAMEWORK.md) for full details.
 
 ---
 
@@ -113,7 +113,7 @@ git clone <url> ~/Code/Vendor/<name>/
 # 4. If it has a UI, create a USX surface for it
 ```
 
-See [VENDOR_MANIFEST.yaml](../Vendor/VENDOR_MANIFEST.yaml) for existing entries.
+No `VENDOR_MANIFEST.yaml` exists in this repo yet (planned), so there are no existing entries to copy.
 
 ---
 

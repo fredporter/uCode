@@ -53,5 +53,5 @@ ucode1 --help
 ## Next Steps
 
 - Read the [User Guide](UCODE1_USER_GUIDE.md) for comprehensive documentation
-- Browse [examples](../examples/) for sample programs
-- Try the [lessons](../lessons/) to learn BBC BASIC
+- Browse [examples](../../runtimes/basic/examples/) for sample programs
+- Try the [lessons](../../runtimes/basic/lessons/) to learn BBC BASIC

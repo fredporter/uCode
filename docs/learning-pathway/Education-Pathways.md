@@ -6,7 +6,7 @@ Sonic teaches one specialized path inside the larger repo family:
 
 This maps to:
 
-- [../courses/01-sonic-screwdriver/README.md](../courses/01-sonic-screwdriver/README.md)
+- `courses/01-sonic-screwdriver/README.md` (planned)
 
 ## Student Outcome
 

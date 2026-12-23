@@ -279,9 +279,9 @@ At this handoff:
 
 For complex rescue scenarios:
 - **Rescue procedures**: `modules/rescue/` in the repo
-- **Archived diagnostics reference**: [docs/v1/howto/dry-run.md](../../../docs/v1/howto/dry-run.md)
+- **Archived diagnostics reference**: `docs/v1/howto/dry-run.md` (archived, not in this repo)
 - **Troubleshooting guide**: [Lesson 04 - Troubleshooting](04-troubleshooting.md)
-- **Deployment note examples**: [vault/deployment-notes/README.md](../../../vault/deployment-notes/README.md)
+- **Deployment note examples**: `vault/deployment-notes/README.md` (in the Vault, not in this repo)
 
 ---
 

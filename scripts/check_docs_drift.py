@@ -14,6 +14,9 @@ Rules (each returns a list of `✗` problem strings):
   R5 generation-tokens      `uCode2` / `uCode 2` only in an explicit allowlist;
                             `uCode3` / `uCode4` only in the architecture and sprints
   R6 home-paths             active docs contain no `/Users/<name>` absolute paths
+  R7 active-links           every relative link in an active doc resolves
+                            (fenced code examples and historical/archive
+                            docs excluded; also covers runtimes/basic/docs)
 
 `~/Code/...` tilde paths are deliberately not flagged: a tilde is user-relative,
 not "a particular user's home directory", and the canonical integration
@@ -28,6 +31,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import pathlib
+import urllib.parse
 import re
 import sys
 
@@ -196,7 +200,41 @@ def check_home_paths(docs: pathlib.Path) -> list[str]:
     return problems
 
 
-def run_checks(docs: pathlib.Path) -> list[str]:
+FENCE_RE = re.compile(r"^```.*?^```", re.M | re.S)
+
+
+def check_active_links(docs: pathlib.Path,
+                       extra_roots: tuple[pathlib.Path, ...] = ()) -> list[str]:
+    """R7: relative links in active docs must resolve to a file or directory.
+
+    Fenced code blocks are examples, not links. Historical docs (archive/
+    plus the HISTORICAL set) keep their period links untouched. Planned
+    pages are written as code spans marked (planned), never as links.
+    """
+    problems: list[str] = []
+    roots = [(docs, True)] + [(root, False) for root in extra_roots]
+    for root, is_docs in roots:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.md")):
+            if is_docs and is_historical(path.relative_to(docs).as_posix()):
+                continue
+            text = FENCE_RE.sub("", path.read_text(encoding="utf-8"))
+            for target in LINK_RE.findall(text):
+                target = target.strip().split()[0].strip("<>") if target.strip() else ""
+                if not target or target.startswith(
+                        ("http://", "https://", "mailto:", "tel:", "#")):
+                    continue
+                dest = urllib.parse.unquote(target.split("#", 1)[0])
+                if dest and not (path.parent / dest).exists():
+                    problems.append(
+                        f"{path.relative_to(REPO) if path.is_relative_to(REPO) else path}: "
+                        f"dangling link {target}")
+    return problems
+
+
+def run_checks(docs: pathlib.Path,
+               repo: pathlib.Path | None = None) -> list[str]:
     problems: list[str] = []
     problems += check_index_links(docs)
     problems += check_index_coverage(docs)
@@ -204,6 +242,8 @@ def run_checks(docs: pathlib.Path) -> list[str]:
     problems += check_non_regression_kept(docs)
     problems += check_generation_tokens(docs)
     problems += check_home_paths(docs)
+    extra = (repo / "runtimes" / "basic" / "docs",) if repo else ()
+    problems += check_active_links(docs, extra)
     return problems
 
 
@@ -212,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
-    problems = run_checks(DOCS)
+    problems = run_checks(DOCS, REPO)
     if not args.quiet:
         print("documentation drift check at", DOCS)
         for problem in problems:

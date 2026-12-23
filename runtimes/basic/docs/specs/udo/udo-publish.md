@@ -114,4 +114,4 @@ version:
 ## See Also
 
 - [udo-core.md](udo-core.md) — Core format
-- [udo-workflow.md](udo-workflow.md) — Workflows that trigger publishing
+- `udo-workflow.md` (planned) — Workflows that trigger publishing

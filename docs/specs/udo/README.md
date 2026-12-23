@@ -21,7 +21,7 @@ description: "**UDO** is the system-layer document format for the uDos ecosystem
 | [udo-task.md](udo-task.md) | Task kind — work items with state | `obf-core.md` (Task section) |
 | [udo-variable.md](udo-variable.md) | Variable kind — configuration/secrets | `obf-core.md` (Variable section) |
 | [udo-agent.md](udo-agent.md) | Agent kind — AI/automation definitions | `obf-agents.md` |
-| [udo-workflow.md](udo-workflow.md) | Workflow kind — multi-step processes | `obf-workflows.md` |
+| `udo-workflow.md` (planned) | Workflow kind — multi-step processes | `obf-workflows.md` |
 | [udo-publish.md](udo-publish.md) | Publish kind — release pipelines | `obf-publish.md` |
 | [udo-meta.md](udo-meta.md) | Meta kind — schema definitions, type system | `obf-meta.md` |
 

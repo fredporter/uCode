@@ -47,4 +47,4 @@ tags: [release, v1.0]
 ## See Also
 
 - [udo-core.md](udo-core.md) — Core format
-- [udo-workflow.md](udo-workflow.md) — Orchestrating tasks in workflows
+- `udo-workflow.md` (planned) — Orchestrating tasks in workflows
