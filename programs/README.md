@@ -1,62 +1,83 @@
-# uCode Programs — Classic Game Adaptations
+# uCode Programs — Classic Adaptations, Fixtures and Research
 
-7 classic programs adapted for the uCode platform (BBC BASIC for SDL 2.0 + AMOS Runtime add-on).
+Eleven program directories, thirteen catalogue titles. The catalogue
+(`../library/catalogue.json`) is the source of truth for status: this
+page mirrors it, it does not invent its own. A title is only launchable
+when its catalogue status says so — `research` titles are records, not
+promises, and each carries its `missingCapabilities` in the catalogue.
 
-## Program Catalog
+## Verified capsules (BBC BASIC on the pinned console)
 
-| Program | Approach | Effort | Est. Weeks | Status |
-|---------|----------|--------|------------|--------|
-| [Elite](elite/) | Rewrite (inspired by 1984 Elite; no 6502 source imported) | Medium | 3 | ✅ Verified capsule: original 443-line BBC BASIC prototype, [compatibility evidence](elite/evidence/compatibility.json) |
-| [NetHack](nethack/) | Adapt C source → BBC BASIC | Medium | 3 | ✅ Verified capsule: original 290-line BBC BASIC prototype, no C code, [compatibility evidence](nethack/evidence/compatibility.json) |
-| [Repton](repton/) | Research 6502 source (Repton 1 disassembly) | Small | 2 | ✅ [Research record](repton/src/source_research.md); skeletons not runnable |
-| [Knight Orc](knight-orc/) | Rewrite (inspired by KAOS engine) | Large | 10 | ✅ Verified capsule, 414-line BBC BASIC, [compatibility evidence](knight-orc/evidence/compatibility.json) |
-| [Apple Panic](apple-panic/) | Rewrite (inspired by Space Panic) | Small | 2 | ✅ GDD + 281-line skeleton |
-| [uConstruct](uconstruct/) | Rewrite (inspired by ACS, 1984) | Large | 10 | ✅ Scaffold + 49-line skeleton |
-| [Eamon](eamon/) | Adapt Applesoft BASIC source | Medium | 3 | ✅ Research + 63-line skeleton |
+Original BBC BASIC programs with `evidence/compatibility.json` recorded
+against the pinned console; the evidence is replayed by tests.
+
+| Title | Directory | Treatment | Entry |
+|-------|-----------|-----------|-------|
+| BBC BASIC Lab | [basic-lab/](basic-lab/) | authentic | `src/basic_lab.bbc` (14 lines) |
+| Apple Panic | [apple-panic/](apple-panic/) | adapted (inspired by Space Panic) | `src/apple_panic.bbc` (314 lines) |
+| Eamon | [eamon/](eamon/) | adapted (Applesoft BASIC research) | `src/eamon.bbc` |
+| Knight Orc | [knight-orc/](knight-orc/) | adapted (inspired by the KAOS engine) | `src/knight_orc.bbc` (414 lines) |
+| NetHack prototype (BASIC) | [nethack/](nethack/) | adapted, no C code imported | `src/nethack.bbc` |
+| uConstruct | [uconstruct/](uconstruct/) | adapted (inspired by ACS, 1984) | `src/uconstruct.bbc` |
+| Elite prototype (BASIC) | [elite/](elite/) | adapted, no 6502 source imported | `src/elite.bbc` |
+
+## Enhanced fixture
+
+| Title | Directory | Treatment | Entry |
+|-------|-----------|-----------|-------|
+| Tile Fixture | [tile-fixture/](tile-fixture/) | enhanced, pinned tile emulator (`ucode-tile-machine`, digest-pinned in `capsule.yaml`) | `src/level1.tiles` |
+
+## Research records (not launchable)
+
+Catalogued honestly as `research`; see each title's
+`missingCapabilities` in `../library/catalogue.json` for exactly what
+is missing before any launch claim.
+
+| Title | Directory | Why it is research |
+|-------|-----------|--------------------|
+| Repton | [repton/](repton/) | 6502 source research record; no exact legacy edition selected, no compatibility evidence, research-only media policy |
+| Elite (BBC Micro edition) | [elite/](elite/) | No media edition selected; `elite.ssd` not in the repository; media is user-supplied |
+| NetHack (upstream) | [nethack/](nethack/) | Upstream build/container digest unpinned, capsule entry empty, no container lifecycle API |
+| Amiga (spike) | [amiga/](amiga/) | Emulator/core spike: no core pinned, Kickstart and disk media user-supplied only — see [research.md](amiga/research.md) |
+| BBC BASIC BOB Parade | [demos/](demos/) | BOB dot-lattice demo; parser-tested only, never engine-run, `BOB` lines are not native BBC BASIC — see [demos/README.md](demos/README.md) |
+
+Note the split editions: `elite/` and `nethack/` each hold a verified
+BASIC prototype *and* a research record for the authentic edition.
+The prototype playing proves nothing about the original media.
 
 ## Program Structure
 
-Each program follows the canonical layout:
+Classic adaptations follow the canonical layout (fixtures and research
+spikes carry only what they honestly have):
 
 ```
 programs/<name>/
 ├── program.yaml          # Manifest (required)
-├── src/                  # Source code (BBC BASIC, 6502 ASM, etc.)
+├── capsule.yaml          # Pinned capsule record, where one exists
+├── src/                  # Source code (BBC BASIC, research notes, …)
 ├── assets/
 │   ├── sprites/          # Character/sprite assets
 │   └── sounds/           # WAV audio files
 ├── lens/                 # LENS extractor modules
 ├── skin/                 # SKIN theme definitions
 ├── control/              # Control command specifications
+├── evidence/             # compatibility.json for verified capsules
 └── test/                 # Integration tests
 ```
-
-## Build Order
-
-1. **Repton** ✅ Research record complete; skeletons not runnable
-2. **Apple Panic** ✅ BBC BASIC skeleton with digging/trapping
-3. **Eamon** ✅ Research done, BBC BASIC skeleton generated
-4. **Elite** ✅ Verified capsule: runnable 443-line BBC BASIC prototype (station menu, commodity table, one NPC class, combat, jump) with recorded evidence
-5. **NetHack** ✅ Verified capsule: runnable 290-line BBC BASIC prototype with recorded evidence
-6. **uConstruct** ✅ Scaffold done, BBC BASIC skeleton generated
-7. **Knight Orc** ✅ Verified capsule with recorded compatibility evidence and a runnable 414-line BBC BASIC program
-
-All 7 programs have BBC BASIC sources. Three of them are verified capsules — NetHack,
-Knight Orc and Elite: their listings play on the pinned console, they carry
-`evidence/compatibility.json` with a matching `entrySha256`, and their evidence is
-replayed by a test. The rest are skeletons and research records.
 
 ## Skills Required
 
 | Skill | Used By | Status |
 |-------|---------|--------|
 | Source-Miner | Elite, Repton | Built (9 tests) |
-| LENS-Craft | All 7 | Built (8 tests) |
-| Command-Scribe | All 7 | Built (8 tests) |
-| SKIN-Weaver | All 7 | Built (8 tests) |
+| LENS-Craft | All classic adaptations | Built (8 tests) |
+| Command-Scribe | All classic adaptations | Built (8 tests) |
+| SKIN-Weaver | All classic adaptations | Built (8 tests) |
 | Inspire-Engine | Knight Orc, Apple Panic, uConstruct | Built (6 tests) |
-| uCode-Weaver | All 7 | Built (5 tests) |
+| uCode-Weaver | All classic adaptations | Built (5 tests) |
 
 ## Pipeline
 
-All 6 skills are accessible through the GridSmith CLI or library API. See `docs/learning-pathway/05-skills-framework.md` for tutorial.
+All 6 skills are accessible through the GridSmith CLI or library API.
+See `../docs/learning-pathway/05-skills-framework.md` for the tutorial,
+and `../library/README.md` for the catalogue this page mirrors.
