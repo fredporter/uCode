@@ -74,7 +74,7 @@ export interface AfterHoursManifest {
 /** The index a viewer starts from. */
 export const AFTER_HOURS_INDEX_PAGE = 300
 
-/** Masthead slots, one-based, from docs/AFTER_HOURS_TELETEXT.md. */
+/** Masthead slots, one-based, from mode9/docs/AFTER_HOURS_TELETEXT.md. */
 const SLOT_SELECTOR = 1
 const SLOT_SELECTOR_WIDTH = 4
 const SLOT_PAGE = 22

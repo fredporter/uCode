@@ -142,5 +142,6 @@ resampled.
   more vertical dots than 72 allow.
 - P301 and P302 decoder editions are resampled rather than composed; they are the next
   candidates now that P305's fit has shown what 78 usable dots can carry.
-- The Pixel Editor handoff and Reader wiring are later steps in
-  `docs/AFTER_HOURS_TELETEXT.md`.
+- Reader wiring shipped (provider mounts the edition at P700-P705);
+  the Pixel Editor handoff is still a later step in
+  [`mode9/docs/AFTER_HOURS_TELETEXT.md`](../../docs/AFTER_HOURS_TELETEXT.md).

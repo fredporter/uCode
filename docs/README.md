@@ -18,6 +18,7 @@ Start here, then follow the mode you are building for.
 ## Teletext and grid
 
 - [Teletext architecture](TELETEXT_ARCHITECTURE.md)
+- [After Hours teletext](../mode9/docs/AFTER_HOURS_TELETEXT.md) — masthead slots, first transmission, library plan
 - [Grid algebra architecture](spatial/GRID_ALGEBRA_ARCHITECTURE.md)
 - [Library](../library/README.md) — catalogue and page sets
 

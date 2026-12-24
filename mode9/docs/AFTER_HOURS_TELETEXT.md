@@ -2,6 +2,18 @@
 
 A fictional late-night arcade channel drawn in Teletext. Start at P300, tune through the games and return to the index from the high-score table. Give every page one action or problem the viewer can read from the grid.
 
+**Status (2026-12-24):** the first transmission shipped as a
+renumbered edition — authored P300-P305, served P700-P705 from
+`library/teletext/after-hours/` (`ucode.teletext.edition/1`
+manifest with per-page sha256/bytes), indexed in
+`library/teletext/README.md`. `AfterHoursProvider`
+(`packages/gridcore/src/teletext/after-hours.ts`) mounts it beside
+the catalogue, renumbers only the masthead selector/page fields,
+and `packages/gridcore/test/after-hours.test.ts` pins the set.
+The plan below is the record it was built from; the Pixel Editor
+handoff (step 5) has no After Hours-specific implementation in
+this repo yet.
+
 ## Cline round
 
 Cline owns the implementation round and authors the generation and processing Skills. Put the graphics engine in uCodePlus and start with its existing rasterization, quantization and `/api/vector` extension. Consult the workspace `teletext-generation` Skill and revise it to route artists through the implemented engine. Keep phase-one generation deterministic and fixture-driven so it works offline.

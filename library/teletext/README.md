@@ -36,7 +36,8 @@ base; the manifest records both numbers per page.
 - An art page carries its own masthead, so the provider serves it
   with `ownHeader: true, chrome: false` and all 24 rows belong to
   the page. Masthead slots (one-based columns): selector 1
-  (width 4), page 22 (width 5), title 27 (width 24), clock 65.
+  (width 4), service 6, page 22 (width 5), title 27 (width 24),
+  status 51, clock 65 (right-aligned through 80).
   The index page links fastext to every other page; each page
   links back to the index.
 - The typed shape is `AfterHoursManifest` / `AfterHoursEdition`
@@ -44,10 +45,11 @@ base; the manifest records both numbers per page.
   `packages/gridcore/test/after-hours.test.ts` pins the shipped
   set (schema, geometry, layers, renumbering, fastext). A new set
   gets the same treatment: manifest first, test pinning it.
-- Note: `after-hours.ts` cites `docs/AFTER_HOURS_TELETEXT.md` for
-  the masthead slots, but that doc is not in this repo — the
-  slots above are taken from the code constants. Restoring or
-  repointing that reference is queued below.
+- The masthead slot table lives in
+  [`mode9/docs/AFTER_HOURS_TELETEXT.md`](../../mode9/docs/AFTER_HOURS_TELETEXT.md)
+  (selector 01-05, service 06-21, page 22-26, title 27-50,
+  status 51-64, clock 65-80); the code constants name the four
+  slots the provider reads or rewrites.
 
 ## The 40-column proof
 
@@ -86,9 +88,6 @@ say so in its manifest entry here rather than implying a fallback.
 - More page sets, each with manifest + pinning test; a classic
   40-column edition of a set only as a re-authored export with
   the proof above.
-- Restore `docs/AFTER_HOURS_TELETEXT.md` or repoint the two
-  references to it (`after-hours.ts`, `mode9/fixtures/teletext/`)
-  at this file.
 
 ## Reader layout (Fred, 2026-12-24)
 
