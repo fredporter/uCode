@@ -87,7 +87,10 @@ say so in its manifest entry here rather than implying a fallback.
 
 - More page sets, each with manifest + pinning test; a classic
   40-column edition of a set only as a re-authored export with
-  the proof above.
+  the proof above. Authoring procedure, book-spread rules,
+  packaging and acceptance proof:
+  [classic-edition.md](classic-edition.md). No classic edition
+  exists yet; After Hours remains wide-only.
 
 ## Reader layout (Fred, 2026-12-24)
 

@@ -50,4 +50,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
 - More teletext page sets with manifests and pinning tests; a
   classic 40-column edition only as a re-authored export passing
   the proof in `teletext/README.md` (a clip of a wide page loses
-  58% of After Hours text cells).
+  58% of After Hours text cells). Authoring guide landed:
+  `teletext/classic-edition.md`; the first classic edition
+  itself is still queued.
