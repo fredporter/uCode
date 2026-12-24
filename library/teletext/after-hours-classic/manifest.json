@@ -1,0 +1,70 @@
+{
+  "schema": "ucode.teletext.edition/1",
+  "collection": "after-hours-classic",
+  "task": "after-hours-teletext",
+  "runner": "teletext-grid",
+  "engine": {
+    "repository": "uCode",
+    "revision": "6fcdb5a"
+  },
+  "exported_at": "2026-12-24T15:30:57.513378+00:00",
+  "page_base": 700,
+  "columns": 40,
+  "rows": 25,
+  "pages": [
+    {
+      "page": 700,
+      "authored_page": 700,
+      "file": "p700.json",
+      "sha256": "f0c7b4d606f582af59f98619bbae0b4ec0a952a617ab2f1efa7be70411815a61",
+      "bytes": 33254,
+      "fixture_sha256": "0b3c6f81d0a1a37933188eec27ac796582dd1fe95956a219977cbfc77c95a4f2",
+      "renumbered_text": 0
+    },
+    {
+      "page": 701,
+      "authored_page": 701,
+      "file": "p701.json",
+      "sha256": "00ccffc8a7d38faf4ec3e50ab2a47ee861a2ca42fc6a38475c05775bf330dadc",
+      "bytes": 28510,
+      "fixture_sha256": "71b3fcb92bd47d5db405d9373b53bbf6c7974999f25da3d510030edde21084b6",
+      "renumbered_text": 0
+    },
+    {
+      "page": 702,
+      "authored_page": 702,
+      "file": "p702.json",
+      "sha256": "cd1cbb8e3762ce8d5b60aac4fd89425aaa537e8e7a543e9a87bef3c54b3e1d65",
+      "bytes": 22273,
+      "fixture_sha256": "f9086290920fe4028b9d56390f50246a2c3449f581d6f5921ebd0f9fef952992",
+      "renumbered_text": 0
+    },
+    {
+      "page": 703,
+      "authored_page": 703,
+      "file": "p703.json",
+      "sha256": "6298071d69a15c5bfab8f8867aa97fd5068b7bb7bc69c43201783170aae56c4a",
+      "bytes": 70406,
+      "fixture_sha256": "6100d7fde269050d4b8246c427f080a530df04a1203415861dbf744a18e4d8b8",
+      "renumbered_text": 0
+    },
+    {
+      "page": 704,
+      "authored_page": 704,
+      "file": "p704.json",
+      "sha256": "25527a1842e32c94ecf736e814eaeb4a194dacacd2232b54b6c361ed63e9ae8e",
+      "bytes": 23609,
+      "fixture_sha256": "3c91a8ca7fb8a7e5db23b882dc4201af950bd3514d0929379a210f27cd6c32f1",
+      "renumbered_text": 0
+    },
+    {
+      "page": 705,
+      "authored_page": 705,
+      "file": "p705.json",
+      "sha256": "27a031566215f6754fdeccaa4e1629f4a7eb7b4da8553f5f2bb505e422df6ee1",
+      "bytes": 25382,
+      "fixture_sha256": "c6dc3f265d67a2b8880ba479aaaca4d40468a107f4b0880f20331216cbd6e940",
+      "renumbered_text": 0
+    }
+  ]
+}

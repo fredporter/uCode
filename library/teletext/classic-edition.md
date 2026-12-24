@@ -5,9 +5,10 @@ The index, edition contract and measured 40-column proof live in
 [README.md](README.md); device geometry lives in
 [../devices/mode7-teletext.md](../devices/mode7-teletext.md).
 This page is the authoring procedure above that proof. Status at
-2026-12-24: **no classic edition exists yet** — After Hours is
-wide-only, and this guide is the queue item that makes the first
-one honest rather than clipped.
+2026-12-24: the first classic edition exists —
+[after-hours-classic/](after-hours-classic/README.md), re-authored
+page by page from the wide set with its own manifest and pinning
+test. This guide is what made it honest rather than clipped.
 
 ## Why re-author, never clip
 

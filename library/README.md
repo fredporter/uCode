@@ -52,4 +52,5 @@ it, Sonic distributes it, global-knowledge documents the craft.
   the proof in `teletext/README.md` (a clip of a wide page loses
   58% of After Hours text cells). Authoring guide landed:
   `teletext/classic-edition.md`; the first classic edition
-  itself is still queued.
+  (After Hours, 40x25, re-authored) landed 2026-12-24 in
+  `teletext/after-hours-classic/`.
