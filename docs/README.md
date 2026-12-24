@@ -67,3 +67,9 @@ Start here, then follow the mode you are building for.
 - [uCode terminal, Teletext and GridCore delivery sprints](UCODE_UNIFIED_SURFACE_SPRINTS.md)
 - [uvox/2 — Universal Voxel Exchange Format v2 (Frozen)](UVOX_V2_SPEC.md)
 - [uCode User Manual](uCode-User-Manual.md)
+
+## Signpost indexes
+
+- [GridCore docs](gridcore/README.md)
+- [Spatial docs](spatial/README.md)
+- [Specs](specs/README.md)

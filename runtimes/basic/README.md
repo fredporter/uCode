@@ -36,3 +36,5 @@ npm test
 
 The project is pre-release. Current supported behavior is defined by executable
 code, tests, the root README, and `docs/UCODE_REPO_BOUNDARY.md`.
+
+Gameplay notes: [gameplay](gameplay/README.md). Spec redirects: [usxd](docs/specs/usxd/README.md).
