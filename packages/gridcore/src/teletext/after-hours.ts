@@ -200,10 +200,16 @@ export class AfterHoursProvider {
 
   private linksFor(page: number): FastTextLink[] {
     if (page === this.indexPage) {
+      // Classic teletext has exactly four FASTEXT keys (red/green/yellow/
+      // cyan, F1-F4), so the index links at most four pages, in page
+      // order, each colour once. A larger set's remaining pages stay
+      // reachable from the index body listing and by page entry, as the
+      // authored pages already list them.
       return this.pageNumbers
         .filter((number) => number !== this.indexPage)
+        .slice(0, FASTTEXT_COLOURS.length)
         .map((number, index) => ({
-          color: FASTTEXT_COLOURS[index % FASTTEXT_COLOURS.length],
+          color: FASTTEXT_COLOURS[index],
           label: `P${number}`,
           page: number,
         }))

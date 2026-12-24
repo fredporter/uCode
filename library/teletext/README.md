@@ -41,7 +41,10 @@ base; the manifest records both numbers per page.
   the page. Masthead slots (one-based columns): selector 1
   (width 4), service 6, page 22 (width 5), title 27 (width 24),
   status 51, clock 65 (right-aligned through 80).
-  The index page links fastext to every other page; each page
+  The index page links fastext to the first four other pages
+  (red/green/yellow/cyan — classic teletext has exactly four
+  FASTEXT keys, so a larger set's remaining pages are reached
+  from the index body listing and by page entry); each page
   links back to the index.
 - The typed shape is `AfterHoursManifest` / `AfterHoursEdition`
   in `packages/gridcore/src/teletext/after-hours.ts`, and

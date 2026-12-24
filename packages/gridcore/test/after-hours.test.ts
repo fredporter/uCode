@@ -76,9 +76,17 @@ describe('AfterHoursProvider', () => {
     expect(page.header).toContain('P703')
   })
 
-  it('links the index to every page and every page back to the index', () => {
+  it('links the index fastext to the first four pages and every page back to the index', () => {
+    // Four FASTEXT keys only: P705 is listed in the index body and
+    // reached by page entry, not by a second red link.
     const index = provider.resolvePage(provider.indexPage)
-    expect(index.fasttext.map((link) => link.page)).toEqual([701, 702, 703, 704, 705])
+    expect(index.fasttext.map((link) => link.page)).toEqual([701, 702, 703, 704])
+    expect(index.fasttext.map((link) => link.color)).toEqual([
+      'red',
+      'green',
+      'yellow',
+      'cyan',
+    ])
     expect(provider.resolvePage(702).fasttext).toEqual([
       { color: 'cyan', label: 'INDEX', page: 700 },
     ])
@@ -180,7 +188,7 @@ describe('mounting elsewhere', () => {
 
   it('links within the shifted numbers', () => {
     expect(mounted.resolvePage(900).fasttext.map((link) => link.page)).toEqual([
-      901, 902, 903, 904, 905,
+      901, 902, 903, 904,
     ])
     expect(mounted.resolvePage(903).fasttext).toEqual([
       { color: 'cyan', label: 'INDEX', page: 900 },

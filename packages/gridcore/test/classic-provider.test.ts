@@ -59,4 +59,21 @@ describe('classic 40-column sets through the provider', () => {
     for (const row of page.content) expect([...row]).toHaveLength(40)
     expect(mounted.resolvePage(400).fasttext.map((link) => link.page)).toEqual([401, 402, 403])
   })
+
+  it('caps index fastext at the four FASTEXT keys, each colour once', () => {
+    // Six-page sets: the fifth page is body-listed, not a second red.
+    for (const name of ['after-hours', 'after-hours-classic']) {
+      const provider = new AfterHoursProvider(loadSet(name))
+      const links = provider.resolvePage(provider.indexPage).fasttext
+      expect(links.map((link) => link.page)).toEqual([701, 702, 703, 704])
+      expect(links.map((link) => link.color)).toEqual(['red', 'green', 'yellow', 'cyan'])
+    }
+    // Four-page sets link every other page, under the cap.
+    for (const name of ['daybreak', 'night-mail']) {
+      const provider = new AfterHoursProvider(loadSet(name))
+      const links = provider.resolvePage(provider.indexPage).fasttext
+      expect(links).toHaveLength(3)
+      expect(new Set(links.map((link) => link.color)).size).toBe(3)
+    }
+  })
 })
