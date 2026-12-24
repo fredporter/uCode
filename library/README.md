@@ -54,4 +54,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   `teletext/classic-edition.md`; the first classic edition
   (After Hours, 40x25, re-authored) landed 2026-12-24 in
   `teletext/after-hours-classic/`. Daybreak (p100-p103, native
-  classic) landed 2026-12-25 in `teletext/daybreak/`.
+  classic) landed 2026-12-25 in `teletext/daybreak/`. Night Mail
+  (p200-p203, native classic) landed 2026-12-25 in
+  `teletext/night-mail/`.
