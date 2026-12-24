@@ -21,11 +21,16 @@ Rules (each returns a list of `✗` problem strings):
                             usxd} trees and their runtimes/basic/docs mirrors
                             stay identical (relative links compared by the
                             repo path they resolve to, so each copy may spell
-                            the same target from its own depth). The mirrors
-                            exist because the July 2026 migration copied the
-                            runtime docs into docs/ without retiring the
-                            originals; parity holds until Fred picks the
-                            canonical home and one tree is retired.
+                            the same target from its own depth), as do the
+                            three lesson files duplicated between
+                            docs/tutorials/ and runtimes/basic/lessons/
+                            (the rest of docs/tutorials/ has no runtime
+                            counterpart, so those are file pairs, not a
+                            tree pair). The mirrors exist because the July
+                            2026 migration copied the runtime docs into
+                            docs/ without retiring the originals; parity
+                            holds until Fred picks the canonical home and
+                            one tree is retired.
 
 `~/Code/...` tilde paths are deliberately not flagged: a tilde is user-relative,
 not "a particular user's home directory", and the canonical integration
@@ -252,6 +257,15 @@ MIRROR_PAIRS = (
     ("docs/specs/usxd", "runtimes/basic/docs/specs/usxd", True),
 )
 
+# Individual duplicated files whose parent directories are NOT mirrors:
+# docs/tutorials/ carries extra lessons with no runtime counterpart, so
+# only these three files are parity-guarded, not the whole directory.
+MIRROR_FILES = (
+    ("docs/tutorials/README.md", "runtimes/basic/lessons/README.md"),
+    ("docs/tutorials/lesson_01.md", "runtimes/basic/lessons/lesson_01.md"),
+    ("docs/tutorials/lesson_02.md", "runtimes/basic/lessons/lesson_02.md"),
+)
+
 
 def _normalised_mirror_text(path: pathlib.Path, repo: pathlib.Path) -> str:
     """File text with relative link targets rewritten to repo-relative paths.
@@ -328,6 +342,20 @@ def check_mirror_parity(repo: pathlib.Path) -> list[str]:
                 problems.append(
                     f"mirror: {left_rel}/{rel} and {right_rel}/{rel} "
                     "have diverged")
+    for left_rel, right_rel in MIRROR_FILES:
+        left, right = repo / left_rel, repo / right_rel
+        if not left.is_file() and not right.is_file():
+            continue
+        if not right.is_file():
+            problems.append(
+                f"mirror: {left_rel} has no counterpart {right_rel}")
+        elif not left.is_file():
+            problems.append(
+                f"mirror: {right_rel} has no counterpart {left_rel}")
+        elif (_normalised_mirror_text(left, repo)
+                != _normalised_mirror_text(right, repo)):
+            problems.append(
+                f"mirror: {left_rel} and {right_rel} have diverged")
     return problems
 
 

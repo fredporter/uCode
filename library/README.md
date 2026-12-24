@@ -41,7 +41,12 @@ it, Sonic distributes it, global-knowledge documents the craft.
   the runtime package. Until one tree is retired, drift-guard rule
   R8 (mirror-parity) keeps the copies from silently diverging;
   retiring a tree means deleting it, repointing the index/spec
-  links, and dropping R8's pair for it.
+  links, and dropping R8's pair for it. The three lesson files
+  duplicated between `docs/tutorials/` and `runtimes/basic/lessons/`
+  (README, lesson_01, lesson_02 — the rest of `docs/tutorials/` has
+  no runtime counterpart) are likewise R8-guarded as file pairs;
+  `runtimes/basic/gameplay/uDOS Gameplay copy.md` duplicating
+  `uDOS Gameplay.md` awaits Fred's delete/rename call.
 - More teletext page sets with manifests and pinning tests; a
   classic 40-column edition only as a re-authored export passing
   the proof in `teletext/README.md` (a clip of a wide page loses

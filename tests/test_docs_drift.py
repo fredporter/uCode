@@ -102,3 +102,25 @@ def test_mirror_parity_catches_divergence_and_missing(tmp_path):
     problems = guard.check_mirror_parity(tmp_path)
     assert any("NEW_PAGE.md" in problem and "no counterpart" in problem
                for problem in problems)
+
+
+def test_mirror_files_catches_lesson_divergence_and_missing(tmp_path):
+    left = tmp_path / "docs" / "tutorials"
+    right = tmp_path / "runtimes" / "basic" / "lessons"
+    left.mkdir(parents=True)
+    right.mkdir(parents=True)
+    for name in ("README.md", "lesson_01.md", "lesson_02.md"):
+        (left / name).write_text("# same\n", encoding="utf-8")
+        (right / name).write_text("# same\n", encoding="utf-8")
+    # Extra tutorials with no runtime counterpart are not mirrors.
+    (left / "lesson_03.md").write_text("# docs only\n", encoding="utf-8")
+    assert guard.check_mirror_parity(tmp_path) == []
+    (right / "lesson_01.md").write_text("# drifted\n", encoding="utf-8")
+    problems = guard.check_mirror_parity(tmp_path)
+    assert any("lesson_01.md" in problem and "diverged" in problem
+               for problem in problems)
+    (right / "lesson_01.md").write_text("# same\n", encoding="utf-8")
+    (right / "lesson_02.md").unlink()
+    problems = guard.check_mirror_parity(tmp_path)
+    assert any("lesson_02.md" in problem and "no counterpart" in problem
+               for problem in problems)
