@@ -1,9 +1,21 @@
 # uCode — uDosGo Runtime and Code Delivery
 
 uCode is the base runtime, grid algebra, and code-delivery repo for
-uDosGo code surfaces. It is designed to be consumed by host applications such as
-[uCore](https://github.com/uDosGo/uCore) without requiring those hosts to own
-uCode internals.
+the MarkSmith family code surfaces (Modes 1, 7 and 9; classic 40x25
+teletext in the Mode 7 reader). It is designed to be consumed by
+host applications such as MarkSmith without requiring those hosts to
+own uCode internals. (`@udos/*` package scope and `udos_shared` are
+legacy wire/package names, kept for compatibility.)
+
+**Easy install (family hosts):** Sonic 0.1.0 one platform-detected
+install link (GitHub Releases) — Linux `sonic_0.1.0_amd64.deb`
+bootstrap, macOS interim `Sonic-0.1.0.command` launcher — then the
+Setup Story and health proof. The 0.1.0 tag is pending gate 1, the
+CmMint reference-USB boot test. Host roles: Dell = Linux host,
+iMac = Apple host, MacBook = workstation. One canonical venv per
+device (`~/Code/MarkSmith/backend/.venv`); family code runs from it
+via `PYTHONPATH` — no per-repo venvs or alias symlinks.
+
 
 **uCode is not a full application GUI.** It provides the foundational runtime
 packages, grid/code algebra, import/export tooling, CLI surfaces, and
@@ -40,7 +52,7 @@ Application-specific runtime concerns that belong to HomeNest should live in
 | `docs/`                      | Specs, boundary docs, workflows                    |
 | `tests/`                     | Integration tests                                  |
 
-### Host Applications (e.g. uCore) Own
+### Host Applications (e.g. MarkSmith) Own
 
 - Product shell and navigation
 - Developer dashboard/application GUI
@@ -48,9 +60,9 @@ Application-specific runtime concerns that belong to HomeNest should live in
 - User/session/application state
 - Long-running command-centre behaviour
 
-uCore and other hosts should consume uCode through **package, CLI, or runtime
-artifact boundaries**. External MCP exposure belongs to uCore's canonical
-`udos-mcp` gateway.
+MarkSmith and other hosts should consume uCode through **package, CLI, or runtime
+artifact boundaries**. External MCP exposure belongs to the host's
+canonical MCP gateway; uCode does not run an MCP server.
 
 ---
 
@@ -84,33 +96,28 @@ associated HomeRuntime package.
 
 Node tooling: `npm install` then `npm run build` and `npm test`.
 
-Python tooling is a **product-owned** environment and its dependencies come from
-the Sonic Depot, never from a direct index fetch (workspace decision 6):
+Python tooling runs from the **one canonical venv** — never create a
+per-repo `.venv` here. Family code is reached via `PYTHONPATH`; a
+missing Python package is added to the canonical venv (`uv add` in
+`MarkSmith/backend`), and pinned third-party artifacts still come
+through the Sonic Depot, never a bare index fetch.
 
 ```bash
-# One-time: build the environment from the Depot-registered bundle.
-python3.12 -m venv .venv
-tar -xzf ~/Code/Depot/ucode-dev-requirements-py312-macos-arm64-1.0.0.tar.gz -C /tmp
-.venv/bin/pip install --no-index --find-links /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0 \
-  -r /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0/requirements.lock
-.venv/bin/pip install --no-index --find-links /tmp/ucode-dev-requirements-py312-macos-arm64-1.0.0 \
-  --no-build-isolation -e shared -e runtimes/basic
-.venv/bin/pip check
-
-# Checks
-.venv/bin/python -m pytest -q tests runtimes/basic/tests
+cd ~/Code/uCode
+# Checks (collection verified on dell-mint, 2026-12-24)
+PYTHONPATH=shared/src:runtimes/basic:. ~/Code/MarkSmith/backend/.venv/bin/python -m pytest -q tests runtimes/basic/tests
 ```
 
-Verify the bundle before use with the owning CLI:
+Verify a Depot bundle before use with the owning CLI:
 
 ```bash
-cd ~/Code/SonicScrewdriver/cli
-python3 -m sonic.cli depot verify ucode-dev-requirements --depot ~/Code/Depot
+cd ~/Code/SonicScrewdriver
+PYTHONPATH=cli ~/Code/MarkSmith/backend/.venv/bin/python -m sonic depot verify ucode-dev-requirements --depot ~/Code/Depot
 ```
 
-`.venv/` is gitignored and belongs to this repository. A new dependency is only
-allowed through a new Depot bundle (`sonic depot register`), never a bare
-`pip install`.
+Note: the old macOS-arm64 `ucode-dev-requirements` bundle is not
+present in dell-mint's Depot; the canonical-venv path above is the
+supported route on family hosts.
 
 ---
 
@@ -133,7 +140,7 @@ Dependency direction is strictly one-way:
 @udos/gridsmith         → depends on @udos/gridcore, @udos/viewport-renderer
 ```
 
-No package depends on uCore or any host application.
+No package depends on MarkSmith or any host application.
 
 ---
 
@@ -159,10 +166,12 @@ runtimes/
 
 ## External Tool Integration
 
-GridSmith exposes deterministic package and CLI contracts. uCore invokes those
+GridSmith exposes deterministic package and CLI contracts. The host invokes those
 contracts through its GridSmith bridge and selectively exposes bounded reads
-through the canonical `udos-mcp` gateway. uCode does not run an MCP server,
-proxy providers, or own client configuration.
+through its canonical MCP gateway. uCode does not run an MCP server,
+proxy providers, or own client configuration. Developer Mode naming
+applies on host surfaces (not Advanced/Engineering mode); USX is the
+only theme, with Terminally verbiage where a terminal voice is needed.
 
 ## Embedding uCode
 
@@ -180,7 +189,7 @@ See [`docs/EMBEDDING.md`](docs/EMBEDDING.md) for details.
 ## Development Rule
 
 > **uCode must be installable, buildable, testable, and packageable from this
-> repo alone. It must not depend on implementation code from uCore.**
+> repo alone. It must not depend on implementation code from the host.**
 
 See [`docs/UCODE_REPO_BOUNDARY.md`](docs/UCODE_REPO_BOUNDARY.md) for the full
 boundary specification.
