@@ -1,0 +1,39 @@
+{
+  "schema": "ucode.mode/1",
+  "id": "mode1",
+  "mode": 1,
+  "name": "Mode 1 — Terminal",
+  "kind": "mode",
+  "version": "0.1.0",
+  "description": "Flat grid surface: grid algebra core, cell/layer model, code addressing, terminal widgets and the BBC BASIC bridge.",
+  "geometry": [
+    {
+      "register": "live",
+      "columns": 48,
+      "rows": 27,
+      "default": true
+    },
+    {
+      "register": "legacy",
+      "columns": 80,
+      "rows": 24
+    },
+    {
+      "register": "pty-pre-resize",
+      "columns": 40,
+      "rows": 25
+    }
+  ],
+  "homes": [
+    "packages/gridcore",
+    "ucode_runtime",
+    "runtimes/basic",
+    "runtimes/amos",
+    "programs"
+  ],
+  "device": "library/devices/mode1-terminal.md",
+  "skills": [
+    "skills/gridcore-recipe"
+  ],
+  "optional": false
+}

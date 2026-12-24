@@ -1,6 +1,6 @@
 """Prove the documentation drift guard is live and that the repo is clean.
 
-The positive test asserts the checked-out tree passes all eight rules. The
+The positive test asserts the checked-out tree passes all nine rules. The
 negative tests inject synthetic violations into `tmp_path` and assert the guard
 reports them, so a neutered rule cannot pass vacuously.
 """
@@ -124,3 +124,37 @@ def test_mirror_files_catches_lesson_divergence_and_missing(tmp_path):
     problems = guard.check_mirror_parity(tmp_path)
     assert any("lesson_02.md" in problem and "no counterpart" in problem
                for problem in problems)
+
+
+def test_mode_manifests_catches_missing_path_and_double_default(tmp_path):
+    import json as _json
+    (tmp_path / "library" / "devices").mkdir(parents=True)
+    (tmp_path / "library" / "devices" / "mode1-terminal.md").write_text(
+        "48x27 live, 80x24 legacy\n", encoding="utf-8")
+    (tmp_path / "home").mkdir()
+    base = {
+        "schema": "ucode.mode/1", "id": "mode1", "mode": 1,
+        "name": "Mode 1", "kind": "mode", "version": "0.1.0",
+        "description": "terminal",
+        "geometry": [{"register": "live", "columns": 48, "rows": 27,
+                      "default": True}],
+        "homes": ["home"], "device": "library/devices/mode1-terminal.md",
+        "skills": [], "optional": False,
+    }
+    for rel in guard.MODE_MANIFESTS:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(_json.dumps(base), encoding="utf-8")
+    problems = guard.check_mode_manifests(tmp_path)
+    assert any("also in" in p for p in problems), "duplicate id/mode must fail"
+    # A manifest naming a missing path must fail (MODE_MANIFESTS queue 2).
+    broken = dict(base, id="mode7", mode=7, homes=["no/such/home"],
+                  geometry=[{"register": "a", "columns": 48, "rows": 27,
+                             "default": True},
+                            {"register": "b", "columns": 80, "rows": 24,
+                             "default": True}])
+    (tmp_path / guard.MODE_MANIFESTS[1]).write_text(
+        _json.dumps(broken), encoding="utf-8")
+    problems = guard.check_mode_manifests(tmp_path)
+    assert any("missing path no/such/home" in p for p in problems)
+    assert any("2 default registers" in p for p in problems)

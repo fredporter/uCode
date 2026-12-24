@@ -5,38 +5,41 @@ uCode mode offers, without hard-coding mode knowledge. Ownership
 and geometry live in [UCODE_MODES.md](UCODE_MODES.md); per-mode
 authoring entries live in
 [library/devices/](../library/devices/README.md). This page is the
-discovery contract above both. Status at 2026-12-24: **proposed** —
-the inventory below is measured, the uniform schema is not yet
-implemented, and nothing here claims a running discovery surface.
+discovery contract above both. Status at 2026-12-24: **manifests landed,
+discovery not yet served** — all three modes carry a
+`ucode.mode/1` manifest and the drift guard validates them (R9),
+but no `code.grid.tools.list` surface answers yet, so nothing here
+claims a running discovery surface.
 
 ## Measured inventory (2026-12-24)
 
-Exactly one mode manifest exists in the tree:
-`mode9/ucore-extension.json`, a host extension manifest with seven
-fields — `id` (`ucode_plus`), `name`, `kind` (`tool`), `version`,
-`description`, `optional` (`true`) and `api_prefix`
-(`/api/vector`). No Mode 1 or Mode 7 manifest exists, and the
-`code.grid.tools.list` discovery surface named in
-[UCODE_MODES.md](UCODE_MODES.md) sequence step 4 appears nowhere
-in code — only in that sequence note. Other `manifest.json` files
-in the tree are different contracts and must not be conflated with
-mode discovery: teletext edition manifests
-([library/teletext/README.md](../library/teletext/README.md)),
+Three manifests, one per mode:
+
+| Mode | Manifest | id | kind |
+| --- | --- | --- | --- |
+| 1 | `packages/gridcore/mode.json` | `mode1` | `mode` |
+| 7 | `mode7/mode.json` | `mode7` | `mode` |
+| 9 | `mode9/ucore-extension.json` | `ucode_plus` | `tool` |
+
+Mode 1 has no single root yet, so its manifest lives at its first
+home (`packages/gridcore`, per [UCODE_MODES.md](UCODE_MODES.md));
+Mode 7's lives at `mode7/`; Mode 9 keeps its host-extension file
+and id, migrated in place with `schema`, `mode`, `surface`,
+`geometry`, `homes`, `device` and `skills` added — its
+`api_prefix` (`/api/vector`) and `optional: true` are unchanged.
+The `code.grid.tools.list` discovery surface named in
+[UCODE_MODES.md](UCODE_MODES.md) sequence step 4 still appears
+nowhere in code — only in that sequence note and this contract.
+Other `manifest.json` files in the tree are different contracts
+and must not be conflated with mode discovery: teletext edition
+manifests ([library/teletext/README.md](../library/teletext/README.md)),
 font manifests, and archived seed-layer manifests.
 
-What the one existing manifest cannot answer, and a discovery
-consumer needs: which mode it is, its geometry registers, where
-its code and library content live, which skills document it, and
-whether a declared API prefix is actually served. A manifest that
-cannot answer those forces every consumer to hard-code them —
-exactly what discovery exists to prevent.
+## Uniform schema (`ucode.mode/1`)
 
-## Proposed uniform schema (`ucode.mode/1`)
-
-One manifest per mode, at the mode's home root
-(`mode1/`-equivalent homes are listed per mode in
-[UCODE_MODES.md](UCODE_MODES.md) until a single root per mode is
-settled), JSON, no comments, paths repo-relative:
+One manifest per mode, at the paths in the inventory table
+above, JSON, no comments, paths repo-relative. Mode 7 as
+shipped:
 
 ```json
 {
@@ -52,9 +55,11 @@ settled), JSON, no comments, paths repo-relative:
     { "register": "classic", "columns": 40, "rows": 25 },
     { "register": "authored", "columns": 80, "rows": 24 }
   ],
-  "homes": ["packages/gridcore/src/teletext", "mode7", "library/teletext"],
+  "homes": ["packages/gridcore/src/teletext", "packages/viewport-renderer",
+            "mode7", "library/teletext"],
   "device": "library/devices/mode7-teletext.md",
-  "skills": ["skills/teletext-page", "skills/teletext-graphics"],
+  "skills": ["skills/teletext-page", "skills/teletext-graphics",
+             "skills/gridcore-recipe"],
   "optional": false
 }
 ```
@@ -94,19 +99,25 @@ working — a manifest declares, it does not prove. This mirrors
 the catalogue's verified/enhanced/research split: discovery must
 not upgrade a claim by listing it.
 
-## Validation (when implemented)
+## Validation
 
-Extend the docs drift guard rather than adding a second checker:
-every manifest parses as JSON, `id`s are unique, `mode` matches
-its device entry, every named path exists, exactly one geometry
-register is `default`, and geometry matches the device entry.
-Until that lands, this page is the contract and the queue:
+Implemented as drift-guard rule R9
+(`scripts/check_docs_drift.py`, `check_mode_manifests`): every
+manifest parses as JSON, required fields are present, `schema`
+is `ucode.mode/1`, `id`s and `mode`s are unique with mode in
+{1, 7, 9}, every named `homes`/`device`/`skills` path is
+repo-relative and exists, exactly one geometry register is
+`default`, and each register's `COLSxROWS` appears in its device
+entry — so geometry cannot drift from the authoring entry
+silently. A negative test covers a manifest naming a missing
+path and a double default (`tests/test_docs_drift.py`).
 
-1. Add Mode 1 and Mode 7 manifests in the schema above; migrate
-   `mode9/ucore-extension.json` by adding `schema`, `mode`,
-   `geometry`, `homes` and `device` without changing its `id`.
-2. Add the drift-guard rule and a negative test (a manifest
-   naming a missing path must fail).
+Remaining queue:
+
+1. ~~Add Mode 1 and Mode 7 manifests; migrate
+   `mode9/ucore-extension.json`.~~ Done 2026-12-24 (above).
+2. ~~Add the drift-guard rule and a negative test.~~ Done
+   2026-12-24 (R9, above).
 3. Serve `code.grid.tools.list` from the manifests; only then
    does sequence step 4 in [UCODE_MODES.md](UCODE_MODES.md)
-   close.
+   close. Until then every mode is `declared`, none `available`.

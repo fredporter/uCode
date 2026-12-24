@@ -1,0 +1,40 @@
+{
+  "schema": "ucode.mode/1",
+  "id": "mode7",
+  "mode": 7,
+  "name": "Mode 7 — Teletext",
+  "kind": "mode",
+  "version": "0.1.0",
+  "description": "Broadcast-page surface: reading, classic and authored registers.",
+  "geometry": [
+    {
+      "register": "reading",
+      "columns": 74,
+      "rows": 25,
+      "default": true
+    },
+    {
+      "register": "classic",
+      "columns": 40,
+      "rows": 25
+    },
+    {
+      "register": "authored",
+      "columns": 80,
+      "rows": 24
+    }
+  ],
+  "homes": [
+    "packages/gridcore/src/teletext",
+    "packages/viewport-renderer",
+    "mode7",
+    "library/teletext"
+  ],
+  "device": "library/devices/mode7-teletext.md",
+  "skills": [
+    "skills/teletext-page",
+    "skills/teletext-graphics",
+    "skills/gridcore-recipe"
+  ],
+  "optional": false
+}

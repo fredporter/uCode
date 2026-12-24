@@ -109,10 +109,11 @@ Catalogued titles declare their runtime, skins and controls in
 3. Rename the nested teletext tree -> `mode7/` references. **Done** —
    `mode7/` is live in this repo.
 4. Mode manifests for MarkSmith/MCP discovery (`code.grid.tools.list`).
-   **Partly done, unevenly:** Mode 9 ships a host extension manifest
-   (`mode9/ucore-extension.json`: id `ucode_plus`, kind `tool`,
-   `/api/vector`), but no `code.grid.tools.list` surface and no
-   Mode 1 or Mode 7 manifest were found in the tree at this check, so
-   uniform mode discovery remains the open step. The measured
-   inventory, proposed uniform schema (`ucode.mode/1`), discovery
-   contract and validation queue: [MODE_MANIFESTS.md](MODE_MANIFESTS.md).
+   **Manifests done, serving open:** all three modes carry a
+   `ucode.mode/1` manifest (`packages/gridcore/mode.json`,
+   `mode7/mode.json`, and Mode 9's migrated
+   `mode9/ucore-extension.json`, id `ucode_plus` unchanged),
+   validated by drift-guard rule R9; no `code.grid.tools.list`
+   surface answers yet, so every mode is `declared`, none
+   `available`. Inventory, schema, discovery contract and the
+   remaining queue: [MODE_MANIFESTS.md](MODE_MANIFESTS.md).

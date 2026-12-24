@@ -1,9 +1,29 @@
 {
+  "schema": "ucode.mode/1",
   "id": "ucode_plus",
+  "mode": 9,
   "name": "uCode+ Spatial & Vector Studio",
   "kind": "tool",
   "version": "0.1.0",
   "description": "Spatial computing, vector illustration & image intelligence engine bridging Banana Studio with GridCore base",
+  "surface": "voxel",
+  "geometry": [
+    {
+      "register": "teletext-trace",
+      "columns": 40,
+      "rows": 25,
+      "default": true
+    }
+  ],
+  "homes": [
+    "mode9/src",
+    "mode9/python",
+    "mode9/fixtures",
+    "mode9/palettes",
+    "mode9/docs"
+  ],
+  "device": "library/devices/mode9-spatial.md",
+  "skills": [],
   "optional": true,
   "api_prefix": "/api/vector"
 }

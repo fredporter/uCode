@@ -13,6 +13,9 @@ the craft (sync, never duplicate).
 | Spatial | Mode 9 | Voxel/vector scene; 40x25 teletext trace export | [mode9-spatial.md](mode9-spatial.md) |
 
 Mode ownership and boundaries: [docs/UCODE_MODES.md](../../docs/UCODE_MODES.md).
+Machine-readable discovery manifests (`ucode.mode/1`, one per mode,
+geometry checked against these entries by drift-guard R9):
+[docs/MODE_MANIFESTS.md](../../docs/MODE_MANIFESTS.md).
 Catalogued titles declare their runtime, skins and controls in
 [catalogue.json](../catalogue.json); a title is only "verified" for a
 device when its catalogue entry says so.

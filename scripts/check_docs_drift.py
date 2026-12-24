@@ -31,6 +31,11 @@ Rules (each returns a list of `✗` problem strings):
                             docs/ without retiring the originals; parity
                             holds until Fred picks the canonical home and
                             one tree is retired.
+    R9 mode-manifests         the three ucode.mode/1 manifests parse, ids/modes
+                            are unique, exactly one geometry register is
+                            default, every named home/device/skill path
+                            exists, and each register's COLSxROWS appears in
+                            its device entry (docs/MODE_MANIFESTS.md)
 
 `~/Code/...` tilde paths are deliberately not flagged: a tilde is user-relative,
 not "a particular user's home directory", and the canonical integration
@@ -44,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import posixpath
 import pathlib
 import urllib.parse
@@ -359,6 +365,80 @@ def check_mirror_parity(repo: pathlib.Path) -> list[str]:
     return problems
 
 
+# R9: mode discovery manifests (docs/MODE_MANIFESTS.md). Paths are the
+# contract: Mode 1 has no single root yet, so its manifest lives at its
+# first home (packages/gridcore); Mode 9 keeps its host-extension file.
+MODE_MANIFESTS = (
+    "packages/gridcore/mode.json",
+    "mode7/mode.json",
+    "mode9/ucore-extension.json",
+)
+MODE_MANIFEST_REQUIRED = (
+    "schema", "id", "mode", "name", "kind", "version", "description",
+    "geometry", "homes", "device", "skills", "optional",
+)
+
+
+def check_mode_manifests(repo: pathlib.Path) -> list[str]:
+    problems: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_modes: dict[int, str] = {}
+    for rel in MODE_MANIFESTS:
+        path = repo / rel
+        if not path.is_file():
+            problems.append(f"mode-manifest: {rel} is missing")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            problems.append(f"mode-manifest: {rel} does not parse: {exc}")
+            continue
+        for field in MODE_MANIFEST_REQUIRED:
+            if field not in data:
+                problems.append(f"mode-manifest: {rel} lacks {field}")
+        if data.get("schema") != "ucode.mode/1":
+            problems.append(f"mode-manifest: {rel} schema is not ucode.mode/1")
+        mid, mode = data.get("id"), data.get("mode")
+        if mid in seen_ids:
+            problems.append(f"mode-manifest: id {mid} also in {seen_ids[mid]}")
+        elif isinstance(mid, str):
+            seen_ids[mid] = rel
+        if mode not in (1, 7, 9):
+            problems.append(f"mode-manifest: {rel} mode {mode!r} is not 1, 7 or 9")
+        elif mode in seen_modes:
+            problems.append(f"mode-manifest: mode {mode} also in {seen_modes[mode]}")
+        else:
+            seen_modes[mode] = rel
+        named = list(data.get("homes") or []) + list(data.get("skills") or [])
+        if isinstance(data.get("device"), str):
+            named.append(data["device"])
+        for target in named:
+            if not isinstance(target, str) or target.startswith(("/", "~")) \
+                    or ".." in pathlib.PurePosixPath(target).parts:
+                problems.append(f"mode-manifest: {rel} path {target!r} is not repo-relative")
+            elif not (repo / target).exists():
+                problems.append(f"mode-manifest: {rel} names missing path {target}")
+        geometry = data.get("geometry") or []
+        defaults = [g for g in geometry if isinstance(g, dict) and g.get("default")]
+        if len(defaults) != 1:
+            problems.append(
+                f"mode-manifest: {rel} has {len(defaults)} default registers, want 1")
+        device = repo / str(data.get("device", ""))
+        device_text = device.read_text(encoding="utf-8") if device.is_file() else ""
+        for reg in geometry:
+            if not isinstance(reg, dict):
+                problems.append(f"mode-manifest: {rel} geometry entry is not an object")
+                continue
+            label = f"{reg.get('columns')}x{reg.get('rows')}"
+            if device_text and label not in device_text:
+                problems.append(
+                    f"mode-manifest: {rel} register {label} not in {data.get('device')}")
+        prefix = data.get("api_prefix")
+        if prefix is not None and not (isinstance(prefix, str) and prefix.startswith("/")):
+            problems.append(f"mode-manifest: {rel} api_prefix {prefix!r} is not a path")
+    return problems
+
+
 def run_checks(docs: pathlib.Path,
                repo: pathlib.Path | None = None) -> list[str]:
     problems: list[str] = []
@@ -372,6 +452,7 @@ def run_checks(docs: pathlib.Path,
     problems += check_active_links(docs, extra)
     if repo:
         problems += check_mirror_parity(repo)
+        problems += check_mode_manifests(repo)
     return problems
 
 
