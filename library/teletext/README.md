@@ -97,3 +97,7 @@ the 2:1 layout is roughly the grid base size, with room for extra
 nav and integration rows above/below the paired panels. A classic
 edition is therefore composed as two 40-wide panels in one reader
 surface — not stretched to 80, not clipped from a wide page.
+In this desktop view the paired panels flip like a reading book,
+left to right: page turns advance the spread, left panel is the
+earlier page, right panel the next, and navigation follows book
+order rather than single-page order.
