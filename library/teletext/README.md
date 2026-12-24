@@ -15,6 +15,7 @@ architecture in
 | --- | --- | --- | --- |
 | After Hours | p700 INDEX, p701 FREE FLIGHT, p702 WRONG DOOR, p703 NIGHT SHIFT, p704 INSERT COIN, p705 HIGH SCORES | 80x24 (`wide` profile), mosaic 2x3 | [after-hours/manifest.json](after-hours/manifest.json) |
 | After Hours classic | same six pages, re-authored | 40x25 (`classic` profile), mosaic 2x3 | [after-hours-classic/manifest.json](after-hours-classic/manifest.json) |
+| Daybreak | p100 INDEX, p101 FIRST LIGHT, p102 TIDE TABLE, p103 MARKET DAY | 40x25 (`classic` profile, native), mosaic 2x3 | [daybreak/manifest.json](daybreak/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -94,6 +95,10 @@ say so in its manifest entry here rather than implying a fallback.
   edition landed 2026-12-24: After Hours classic
   ([after-hours-classic/README.md](after-hours-classic/README.md)),
   pinned by `packages/gridcore/test/after-hours-classic.test.ts`.
+  Second set landed 2026-12-25: Daybreak
+  ([daybreak/README.md](daybreak/README.md)), four pages authored
+  natively at 40 columns, pinned by
+  `packages/gridcore/test/daybreak.test.ts`.
 
 ## Reader layout (Fred, 2026-12-24)
 
