@@ -10,6 +10,9 @@ it, Sonic distributes it, global-knowledge documents the craft.
 - `catalogue.json` — library catalogue: 13 titles, covering every
   directory in `programs/` (`bob-parade` catalogued as research
   pending native engine proof; see its `missingCapabilities`).
+- `devices/` — device reference: one entry per mode target
+  (Mode 1 terminal, Mode 7 teletext, Mode 9 spatial) with geometry
+  registers and authoring notes.
 - `teletext/after-hours/` — After Hours teletext page set
   (p700–p705) with manifest; the reference example for page authoring.
 
@@ -37,4 +40,3 @@ it, Sonic distributes it, global-knowledge documents the craft.
   retiring a tree means deleting it, repointing the index/spec
   links, and dropping R8's pair for it.
 - More teletext page sets with manifests and 40-column proofs.
-- Device reference entries per target (terminal, teletext, spatial).

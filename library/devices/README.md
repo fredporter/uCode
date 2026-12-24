@@ -1,0 +1,18 @@
+# Device reference
+
+One entry per uCode target device. A "device" here is a mode surface
+with a fixed geometry and input vocabulary that library content is
+authored against — not a piece of hardware. Hosts render these
+surfaces; Sonic distributes the content; global-knowledge documents
+the craft (sync, never duplicate).
+
+| Device | Mode | Geometry | Entry |
+| --- | --- | --- | --- |
+| Terminal | Mode 1 | 48x27 live default (80x24 legacy, 40x25 PTY pre-resize) | [mode1-terminal.md](mode1-terminal.md) |
+| Teletext | Mode 7 | 74x25 reading register; 40x25 classic profile; 80x24 authored page sets | [mode7-teletext.md](mode7-teletext.md) |
+| Spatial | Mode 9 | Voxel/vector scene; 40x25 teletext trace export | [mode9-spatial.md](mode9-spatial.md) |
+
+Mode ownership and boundaries: [docs/UCODE_MODES.md](../../docs/UCODE_MODES.md).
+Catalogued titles declare their runtime, skins and controls in
+[catalogue.json](../catalogue.json); a title is only "verified" for a
+device when its catalogue entry says so.
