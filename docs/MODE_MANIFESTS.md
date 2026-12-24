@@ -5,11 +5,13 @@ uCode mode offers, without hard-coding mode knowledge. Ownership
 and geometry live in [UCODE_MODES.md](UCODE_MODES.md); per-mode
 authoring entries live in
 [library/devices/](../library/devices/README.md). This page is the
-discovery contract above both. Status at 2026-12-24: **manifests landed,
-discovery not yet served** — all three modes carry a
-`ucode.mode/1` manifest and the drift guard validates them (R9),
-but no `code.grid.tools.list` surface answers yet, so nothing here
-claims a running discovery surface.
+discovery contract above both. Status at 2026-12-24: **manifests landed and
+discovery served** — all three modes carry a `ucode.mode/1`
+manifest, the drift guard validates them (R9), and
+`scripts/code_grid_tools.py` answers `code.grid.tools.list` from
+them (JSON on stdout; `--probe-base URL` probes a declared
+`api_prefix`). A host embedding the surface calls the same
+`list_tools()`; until a host does, the script is the surface.
 
 ## Measured inventory (2026-12-24)
 
@@ -28,8 +30,10 @@ and id, migrated in place with `schema`, `mode`, `surface`,
 `geometry`, `homes`, `device` and `skills` added — its
 `api_prefix` (`/api/vector`) and `optional: true` are unchanged.
 The `code.grid.tools.list` discovery surface named in
-[UCODE_MODES.md](UCODE_MODES.md) sequence step 4 still appears
-nowhere in code — only in that sequence note and this contract.
+[UCODE_MODES.md](UCODE_MODES.md) sequence step 4 is served by
+`scripts/code_grid_tools.py`; measured on this tree it lists
+Mode 1 and Mode 7 `available` (homes present, no `api_prefix`)
+and Mode 9 `declared` (`/api/vector` unprobed).
 Other `manifest.json` files in the tree are different contracts
 and must not be conflated with mode discovery: teletext edition
 manifests ([library/teletext/README.md](../library/teletext/README.md)),
@@ -118,6 +122,9 @@ Remaining queue:
    `mode9/ucore-extension.json`.~~ Done 2026-12-24 (above).
 2. ~~Add the drift-guard rule and a negative test.~~ Done
    2026-12-24 (R9, above).
-3. Serve `code.grid.tools.list` from the manifests; only then
-   does sequence step 4 in [UCODE_MODES.md](UCODE_MODES.md)
-   close. Until then every mode is `declared`, none `available`.
+3. ~~Serve `code.grid.tools.list` from the manifests.~~ Done
+   2026-12-24 (`scripts/code_grid_tools.py`, pinned by
+   `tests/test_code_grid_tools.py`); sequence step 4 in
+   [UCODE_MODES.md](UCODE_MODES.md) closes. Remaining host work:
+   MarkSmith/MCP embedding the surface, and probing Mode 9's
+   `/api/vector` on a running host before it reads `available`.
