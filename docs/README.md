@@ -5,6 +5,7 @@ Start here, then follow the mode you are building for.
 ## Modes and runtime
 
 - [Modes](UCODE_MODES.md) — Mode 1 terminal, Mode 7 teletext, Mode 9 spatial
+- [Mode manifests](MODE_MANIFESTS.md) — discovery contract, measured inventory, proposed uniform schema
 - [Runtime spec](UCODE_RUNTIME_SPEC.md)
 - [Architecture](UCODE_ARCHITECTURE.md)
 - [Integration](INTEGRATION.md)

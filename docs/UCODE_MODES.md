@@ -113,4 +113,6 @@ Catalogued titles declare their runtime, skins and controls in
    (`mode9/ucore-extension.json`: id `ucode_plus`, kind `tool`,
    `/api/vector`), but no `code.grid.tools.list` surface and no
    Mode 1 or Mode 7 manifest were found in the tree at this check, so
-   uniform mode discovery remains the open step.
+   uniform mode discovery remains the open step. The measured
+   inventory, proposed uniform schema (`ucode.mode/1`), discovery
+   contract and validation queue: [MODE_MANIFESTS.md](MODE_MANIFESTS.md).
