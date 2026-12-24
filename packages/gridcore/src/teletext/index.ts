@@ -57,3 +57,6 @@ export type {
   LibraryStatus,
   LibraryTitle,
 } from './library-catalogue'
+
+// Book-spread reader (classic 40x25 side-by-side, flip like a book)
+export * from "./spread";
