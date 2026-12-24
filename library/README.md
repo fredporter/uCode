@@ -10,6 +10,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
 - `catalogue.json` — library catalogue: 13 titles, covering every
   directory in `programs/` (`bob-parade` catalogued as research
   pending native engine proof; see its `missingCapabilities`).
+  Status semantics, record shape and the measured audit:
+  [catalogue.md](catalogue.md).
 - `devices/` — device reference: one entry per mode target
   (Mode 1 terminal, Mode 7 teletext, Mode 9 spatial) with geometry
   registers and authoring notes.
