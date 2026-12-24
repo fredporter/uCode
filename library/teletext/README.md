@@ -89,3 +89,11 @@ say so in its manifest entry here rather than implying a fallback.
 - Restore `docs/AFTER_HOURS_TELETEXT.md` or repoint the two
   references to it (`after-hours.ts`, `mode9/fixtures/teletext/`)
   at this file.
+
+## Reader layout (Fred, 2026-12-24)
+
+Classic 40x25 renders in the Mode 7 teletext reader **side-by-side**:
+the 2:1 layout is roughly the grid base size, with room for extra
+nav and integration rows above/below the paired panels. A classic
+edition is therefore composed as two 40-wide panels in one reader
+surface — not stretched to 80, not clipped from a wide page.
