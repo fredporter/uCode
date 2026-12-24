@@ -83,6 +83,17 @@ const SLOT_TITLE = 27
 const SLOT_TITLE_WIDTH = 24
 const SLOT_CLOCK = 65
 
+/**
+ * Classic 40-column masthead slots, one-based, as authored in the
+ * after-hours-classic, daybreak and night-mail sets: the title runs to
+ * the right edge and status/clock move to row 2 (status 1, clock 29).
+ */
+const CLASSIC_COLUMNS = 40
+const CLASSIC_SLOT_PAGE = 18
+const CLASSIC_SLOT_PAGE_WIDTH = 3
+const CLASSIC_SLOT_TITLE = 22
+const CLASSIC_SLOT_CLOCK = 29
+
 const FASTTEXT_COLOURS: FastTextLink['color'][] = ['red', 'green', 'yellow', 'cyan']
 
 export interface AfterHoursMountOptions {
@@ -94,7 +105,7 @@ export interface AfterHoursMountOptions {
   firstPage?: number
 }
 
-/** Compose the layers into 24 rows of 80 characters; a later layer wins. */
+/** Compose the layers into the edition's own geometry; a later layer wins. */
 export function composeAfterHoursRows(edition: AfterHoursEdition): string[] {
   const rows: string[][] = []
   for (let y = 0; y < edition.rows; y++) {
@@ -104,18 +115,27 @@ export function composeAfterHoursRows(edition: AfterHoursEdition): string[] {
     for (const placed of layer.cells) {
       const row = rows[placed.y]
       if (!row || placed.x < 0 || placed.x >= edition.columns) continue
-      row[placed.x] = placed.cell.char.charAt(0) || ' '
+      // First code point, not charAt(0): astral mosaic sextants are
+      // surrogate pairs and charAt(0) would keep a lone surrogate.
+      row[placed.x] = [...placed.cell.char][0] || ' '
     }
   }
   return rows.map((row) => row.join(''))
 }
 
-function titleFromRow(row: string): string {
-  return row.slice(SLOT_TITLE - 1, SLOT_TITLE - 1 + SLOT_TITLE_WIDTH).trim()
+function titleFromRow(row: string, columns: number): string {
+  const cells = [...row]
+  if (columns === CLASSIC_COLUMNS) {
+    return cells.slice(CLASSIC_SLOT_TITLE - 1).join('').trim()
+  }
+  return cells.slice(SLOT_TITLE - 1, SLOT_TITLE - 1 + SLOT_TITLE_WIDTH).join('').trim()
 }
 
-function clockFromRow(row: string): string {
-  return row.slice(SLOT_CLOCK - 1).trim()
+function clockFromRows(rows: string[], columns: number): string {
+  if (columns === CLASSIC_COLUMNS) {
+    return [...(rows[1] ?? '')].slice(CLASSIC_SLOT_CLOCK - 1).join('').trim()
+  }
+  return [...(rows[0] ?? '')].slice(SLOT_CLOCK - 1).join('').trim()
 }
 
 /** Pages served by one exported edition set. */
@@ -159,11 +179,11 @@ export class AfterHoursProvider {
     const edition = this.editions.get(authored)
     if (!rows || !edition) throw new Error(`After Hours has no page ${page}`)
     // Row 1 is renumbered so the page agrees with the number it is served under.
-    const masthead = renumberMasthead(rows[0] ?? '', page)
+    const masthead = renumberMasthead(rows[0] ?? '', page, edition.columns)
     return {
       page,
-      title: titleFromRow(masthead) || 'After Hours',
-      date: clockFromRow(masthead),
+      title: titleFromRow(masthead, edition.columns) || 'After Hours',
+      date: clockFromRows(rows, edition.columns),
       // The surface draws its own bar only when the page does not bring one, but
       // the field is part of the page contract and other consumers read it.
       header: masthead.trimEnd(),
@@ -201,11 +221,15 @@ function writeField(row: string[], start: number, width: number, value: string):
 }
 
 /** Rewrite the selector and page fields to the number this page is mounted at. */
-function renumberMasthead(masthead: string, mounted: number): string {
+function renumberMasthead(masthead: string, mounted: number, columns: number): string {
   const row = [...masthead]
-  while (row.length < 80) row.push(' ')
+  while (row.length < columns) row.push(' ')
   writeField(row, SLOT_SELECTOR, SLOT_SELECTOR_WIDTH, `P${mounted}`)
-  writeField(row, SLOT_PAGE, SLOT_PAGE_WIDTH, String(mounted))
+  if (columns === CLASSIC_COLUMNS) {
+    writeField(row, CLASSIC_SLOT_PAGE, CLASSIC_SLOT_PAGE_WIDTH, String(mounted))
+  } else {
+    writeField(row, SLOT_PAGE, SLOT_PAGE_WIDTH, String(mounted))
+  }
   return row.join('')
 }
 

@@ -52,7 +52,13 @@ base; the manifest records both numbers per page.
   [`mode9/docs/AFTER_HOURS_TELETEXT.md`](../../mode9/docs/AFTER_HOURS_TELETEXT.md)
   (selector 01-05, service 06-21, page 22-26, title 27-50,
   status 51-64, clock 65-80); the code constants name the four
-  slots the provider reads or rewrites.
+  slots the provider reads or rewrites. Classic 40-column sets
+  use their own slots (selector 1 width 4, service 6, page 18
+  width 3, title 22 to the right edge, status row 2 column 1,
+  clock row 2 column 29); the provider reads geometry from the
+  edition, so classic pages serve at 40 columns with their own
+  title/clock and astral mosaic sextants compose whole
+  (pinned by ).
 
 ## The 40-column proof
 
