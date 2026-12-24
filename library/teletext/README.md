@@ -1,0 +1,91 @@
+# Teletext page sets
+
+Authored teletext editions that ship with uCode. A page set is data,
+not code: the engine exports it, GridCore projects it into the
+Reader, and global-knowledge `teletext/` documents the craft
+(fastext, mosaics, page numbering) — sync, never duplicate.
+Device geometry lives in
+[../devices/mode7-teletext.md](../devices/mode7-teletext.md);
+architecture in
+[../../docs/TELETEXT_ARCHITECTURE.md](../../docs/TELETEXT_ARCHITECTURE.md).
+
+## Sets
+
+| Set | Pages | Geometry | Manifest |
+| --- | --- | --- | --- |
+| After Hours | p700 INDEX, p701 FREE FLIGHT, p702 WRONG DOOR, p703 NIGHT SHIFT, p704 INSERT COIN, p705 HIGH SCORES | 80x24 (`wide` profile), mosaic 2x3 | [after-hours/manifest.json](after-hours/manifest.json) |
+
+After Hours is the reference example for page authoring. Its pages
+were authored at 300-305 and exported renumbered to a 700 page
+base; the manifest records both numbers per page.
+
+## Edition contract (`ucode.teletext.edition/1`)
+
+- One directory per set, one `pNNN.json` per page, one
+  `manifest.json`. The manifest names the schema, collection,
+  task, runner, exporting engine repository + revision,
+  `exported_at`, `page_base`, `columns`/`rows`, and per page:
+  `page`, `authored_page`, `file`, `sha256`, `bytes`,
+  `fixture_sha256`, and `renumbered_text` (how many page numbers
+  the export rewrote inside the artwork).
+- Each page file carries `version`, `task`, `runner`, `page`,
+  `columns`, `rows`, `mosaic {columns, rows}` and `layers`.
+  Layers compose in order, later layer wins; After Hours uses
+  `header`, `scene`, `subject`. A placed cell is
+  `{x, y, cell: {char, fg, bg, mosaic}}`.
+- An art page carries its own masthead, so the provider serves it
+  with `ownHeader: true, chrome: false` and all 24 rows belong to
+  the page. Masthead slots (one-based columns): selector 1
+  (width 4), page 22 (width 5), title 27 (width 24), clock 65.
+  The index page links fastext to every other page; each page
+  links back to the index.
+- The typed shape is `AfterHoursManifest` / `AfterHoursEdition`
+  in `packages/gridcore/src/teletext/after-hours.ts`, and
+  `packages/gridcore/test/after-hours.test.ts` pins the shipped
+  set (schema, geometry, layers, renumbering, fastext). A new set
+  gets the same treatment: manifest first, test pinning it.
+- Note: `after-hours.ts` cites `docs/AFTER_HOURS_TELETEXT.md` for
+  the masthead slots, but that doc is not in this repo — the
+  slots above are taken from the code constants. Restoring or
+  repointing that reference is queued below.
+
+## The 40-column proof
+
+Three geometry registers exist and must not be mixed (single
+source: `packages/gridcore/src/teletext/page.ts`): `reading`
+74x25 (default), `wide` 80x25 (After Hours art geometry; exported
+pages are 80x24), `classic` 40x25 (authentic MODE 7, compatibility
+view, never the default).
+
+A 40-column proof is therefore **not** a clip of a wide page.
+Measured on After Hours (text cells only, mosaics excluded;
+recomputed 2026-12-24, manifest sha256/bytes verified for all six
+pages):
+
+| Page | Text cells | At x >= 40 | Lost to a 40-col clip |
+| --- | ---: | ---: | ---: |
+| p700 INDEX | 128 | 106 | 83% |
+| p701 FREE FLIGHT | 44 | 17 | 39% |
+| p702 WRONG DOOR | 96 | 24 | 25% |
+| p703 NIGHT SHIFT | 52 | 25 | 48% |
+| p704 INSERT COIN | 55 | 23 | 42% |
+| p705 HIGH SCORES | 120 | 93 | 78% |
+| **Total** | **495** | **288** | **58%** |
+
+The subject text of an 80-column art page routinely lives in the
+right half, so truncating at column 40 destroys the page. A set
+that claims classic support must be re-authored or re-exported at
+40 columns as its own edition (own manifest, own hashes), and its
+proof is: every page composes to 40-wide rows, masthead slots fit,
+fastext targets resolve inside the set, and no text cell sits at
+x >= 40. Until such an edition exists, a wide set is wide-only —
+say so in its manifest entry here rather than implying a fallback.
+
+## Queue
+
+- More page sets, each with manifest + pinning test; a classic
+  40-column edition of a set only as a re-authored export with
+  the proof above.
+- Restore `docs/AFTER_HOURS_TELETEXT.md` or repoint the two
+  references to it (`after-hours.ts`, `mode9/fixtures/teletext/`)
+  at this file.

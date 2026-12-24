@@ -13,8 +13,9 @@ it, Sonic distributes it, global-knowledge documents the craft.
 - `devices/` — device reference: one entry per mode target
   (Mode 1 terminal, Mode 7 teletext, Mode 9 spatial) with geometry
   registers and authoring notes.
-- `teletext/after-hours/` — After Hours teletext page set
-  (p700–p705) with manifest; the reference example for page authoring.
+- `teletext/` — teletext page sets with manifests; After Hours
+  (p700–p705) is the reference example. Index, edition contract
+  and the 40-column proof: `teletext/README.md`.
 
 ## Related
 
@@ -39,4 +40,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   R8 (mirror-parity) keeps the copies from silently diverging;
   retiring a tree means deleting it, repointing the index/spec
   links, and dropping R8's pair for it.
-- More teletext page sets with manifests and 40-column proofs.
+- More teletext page sets with manifests and pinning tests; a
+  classic 40-column edition only as a re-authored export passing
+  the proof in `teletext/README.md` (a clip of a wide page loses
+  58% of After Hours text cells).
