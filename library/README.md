@@ -62,4 +62,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p400-p403, native classic) landed 2026-12-25 in
   `teletext/orchard/`. Stargazer
   (p500-p503, native classic) landed 2026-12-25 in
-  `teletext/stargazer/`.
+  `teletext/stargazer/`. Workshop
+  (p600-p603, native classic) landed 2026-12-25 in
+  `teletext/workshop/`.
