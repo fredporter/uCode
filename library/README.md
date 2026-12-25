@@ -60,4 +60,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p300-p303, native classic) landed 2026-12-25 in
   `teletext/harbour-lights/`. Orchard
   (p400-p403, native classic) landed 2026-12-25 in
-  `teletext/orchard/`.
+  `teletext/orchard/`. Stargazer
+  (p500-p503, native classic) landed 2026-12-25 in
+  `teletext/stargazer/`.
