@@ -58,4 +58,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p200-p203, native classic) landed 2026-12-25 in
   `teletext/night-mail/`. Harbour Lights
   (p300-p303, native classic) landed 2026-12-25 in
-  `teletext/harbour-lights/`.
+  `teletext/harbour-lights/`. Orchard
+  (p400-p403, native classic) landed 2026-12-25 in
+  `teletext/orchard/`.

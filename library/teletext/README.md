@@ -18,6 +18,7 @@ architecture in
 | Daybreak | p100 INDEX, p101 FIRST LIGHT, p102 TIDE TABLE, p103 MARKET DAY | 40x25 (`classic` profile, native), mosaic 2x3 | [daybreak/manifest.json](daybreak/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
+| Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -118,6 +119,10 @@ say so in its manifest entry here rather than implying a fallback.
   ([harbour-lights/README.md](harbour-lights/README.md)), four
   pages authored natively at 40 columns, pinned by
   `packages/gridcore/test/harbour-lights.test.ts`.
+  Fifth set landed 2026-12-25: Orchard
+  ([orchard/README.md](orchard/README.md)), four pages authored
+  natively at 40 columns, pinned by
+  `packages/gridcore/test/orchard.test.ts`.
 
 ## Reader layout (Fred, 2026-12-24)
 
