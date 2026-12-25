@@ -10,7 +10,7 @@ uCore/uCode renderer to compile it. Verify the rendered buffer dimensions,
 palette and visible text. For linked spreads, check page input, Fastext,
 and the return from companion pages in uCode's reader.
 
-Use the Teletext fixture and commands in the recipe verification guide.
+Use the shipped page sets in `library/teletext/` as fixtures (manifest hashes pin the pages) and the pinning tests in `packages/gridcore/test/` as the verification guide; the acceptance proof is in `library/teletext/classic-edition.md`.
 Record the fixture, register, target pages and observed destinations.
 When a compiler check fails, preserve the input and exact diagnostic
 before escalating. Use teletext-page or teletext-graphics when editing

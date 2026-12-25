@@ -57,7 +57,8 @@ Bedstead (SAA5050) is the sole teletext face; do not substitute.
   manifests; After Hours is the reference example).
 - Architecture: [TELETEXT_ARCHITECTURE.md](TELETEXT_ARCHITECTURE.md);
   manual: [manual/03-teletext-mode7.md](manual/03-teletext-mode7.md).
-- Skills: [skills/teletext-page](../skills/teletext-page/SKILL.md),
+- Skills: [skills index](../skills/README.md) —
+  [skills/teletext-page](../skills/teletext-page/SKILL.md),
   [skills/teletext-graphics](../skills/teletext-graphics/SKILL.md),
   [skills/gridcore-recipe](../skills/gridcore-recipe/SKILL.md).
 - Craft and patterns (fastext, mosaics, page numbering) live in
