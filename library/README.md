@@ -74,4 +74,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p920-p923, native classic) landed 2026-12-26 in
   `teletext/weather/`. River
   (p930-p933, native classic) landed 2026-12-26 in
-  `teletext/river/`.
+  `teletext/river/`. Market
+  (p940-p943, native classic) landed 2026-12-26 in
+  `teletext/market/`.
