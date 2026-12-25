@@ -66,4 +66,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p600-p603, native classic) landed 2026-12-25 in
   `teletext/workshop/`. Kitchen
   (p800-p803, native classic) landed 2026-12-25 in
-  `teletext/kitchen/`.
+  `teletext/kitchen/`. Library
+  (p900-p903, native classic) landed 2026-12-25 in
+  `teletext/library/`.

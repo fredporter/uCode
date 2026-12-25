@@ -22,6 +22,7 @@ architecture in
 | Stargazer | p500 INDEX, p501 TELESCOPE, p502 STAR MAP, p503 METEORS | 40x25 (`classic` profile, native), mosaic 2x3 | [stargazer/manifest.json](stargazer/manifest.json) |
 | Workshop | p600 INDEX, p601 WORKBENCH, p602 TOOL WALL, p603 SHARPENING | 40x25 (`classic` profile, native), mosaic 2x3 | [workshop/manifest.json](workshop/manifest.json) |
 | Kitchen | p800 INDEX, p801 STOVE, p802 PANTRY, p803 PRESERVES | 40x25 (`classic` profile, native), mosaic 2x3 | [kitchen/manifest.json](kitchen/manifest.json) |
+| Library | p900 INDEX, p901 READING ROOM, p902 STACKS, p903 BINDERY | 40x25 (`classic` profile, native), mosaic 2x3 | [library/manifest.json](library/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -138,6 +139,10 @@ say so in its manifest entry here rather than implying a fallback.
   ([kitchen/README.md](kitchen/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/kitchen.test.ts`.
+  Ninth set landed 2026-12-25: Library
+  ([library/README.md](library/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/library.test.ts`.
 
 ## Reader layout (Fred, 2026-12-24)
 
