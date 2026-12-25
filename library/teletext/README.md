@@ -25,6 +25,7 @@ architecture in
 | Library | p900 INDEX, p901 READING ROOM, p902 STACKS, p903 BINDERY | 40x25 (`classic` profile, native), mosaic 2x3 | [library/manifest.json](library/manifest.json) |
 | Garden | p910 INDEX, p911 SEED BEDS, p912 WATERING, p913 COMPOST | 40x25 (`classic` profile, native), mosaic 2x3 | [garden/manifest.json](garden/manifest.json) |
 | Weather | p920 INDEX, p921 BAROMETER, p922 RAIN GAUGE, p923 FORECAST | 40x25 (`classic` profile, native), mosaic 2x3 | [weather/manifest.json](weather/manifest.json) |
+| River | p930 INDEX, p931 SOURCE, p932 CROSSING, p933 MOUTH | 40x25 (`classic` profile, native), mosaic 2x3 | [river/manifest.json](river/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -155,6 +156,11 @@ say so in its manifest entry here rather than implying a fallback.
   ([weather/README.md](weather/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/weather.test.ts`. Page base 920
+  continues the decade bases.
+  Twelfth set landed 2026-12-26: River
+  ([river/README.md](river/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/river.test.ts`. Page base 930
   continues the decade bases.
 
 ## Reader layout (Fred, 2026-12-24)
