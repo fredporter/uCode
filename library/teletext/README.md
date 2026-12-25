@@ -27,6 +27,7 @@ architecture in
 | Weather | p920 INDEX, p921 BAROMETER, p922 RAIN GAUGE, p923 FORECAST | 40x25 (`classic` profile, native), mosaic 2x3 | [weather/manifest.json](weather/manifest.json) |
 | River | p930 INDEX, p931 SOURCE, p932 CROSSING, p933 MOUTH | 40x25 (`classic` profile, native), mosaic 2x3 | [river/manifest.json](river/manifest.json) |
 | Market | p940 INDEX, p941 STALLS, p942 PRICES, p943 CLOSE | 40x25 (`classic` profile, native), mosaic 2x3 | [market/manifest.json](market/manifest.json) |
+| Station | p950 INDEX, p951 PLATFORM, p952 DEPARTURES, p953 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [station/manifest.json](station/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -167,6 +168,11 @@ say so in its manifest entry here rather than implying a fallback.
   ([market/README.md](market/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/market.test.ts`. Page base 940
+  continues the decade bases.
+  Fourteenth set landed 2026-12-26: Station
+  ([station/README.md](station/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/station.test.ts`. Page base 950
   continues the decade bases.
 
 ## Reader layout (Fred, 2026-12-24)
