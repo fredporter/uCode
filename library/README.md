@@ -70,4 +70,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p900-p903, native classic) landed 2026-12-25 in
   `teletext/library/`. Garden
   (p910-p913, native classic) landed 2026-12-25 in
-  `teletext/garden/`.
+  `teletext/garden/`. Weather
+  (p920-p923, native classic) landed 2026-12-26 in
+  `teletext/weather/`.

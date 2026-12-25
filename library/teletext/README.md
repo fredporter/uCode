@@ -24,6 +24,7 @@ architecture in
 | Kitchen | p800 INDEX, p801 STOVE, p802 PANTRY, p803 PRESERVES | 40x25 (`classic` profile, native), mosaic 2x3 | [kitchen/manifest.json](kitchen/manifest.json) |
 | Library | p900 INDEX, p901 READING ROOM, p902 STACKS, p903 BINDERY | 40x25 (`classic` profile, native), mosaic 2x3 | [library/manifest.json](library/manifest.json) |
 | Garden | p910 INDEX, p911 SEED BEDS, p912 WATERING, p913 COMPOST | 40x25 (`classic` profile, native), mosaic 2x3 | [garden/manifest.json](garden/manifest.json) |
+| Weather | p920 INDEX, p921 BAROMETER, p922 RAIN GAUGE, p923 FORECAST | 40x25 (`classic` profile, native), mosaic 2x3 | [weather/manifest.json](weather/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -150,6 +151,11 @@ say so in its manifest entry here rather than implying a fallback.
   `packages/gridcore/test/garden.test.ts`. Page base 910
   opens the decade bases — hundreds 100-900 are allocated
   and page numbers stay three digits.
+  Eleventh set landed 2026-12-26: Weather
+  ([weather/README.md](weather/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/weather.test.ts`. Page base 920
+  continues the decade bases.
 
 ## Reader layout (Fred, 2026-12-24)
 

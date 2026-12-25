@@ -1,0 +1,52 @@
+{
+  "schema": "ucode.teletext.edition/1",
+  "collection": "weather",
+  "task": "weather-teletext",
+  "runner": "teletext-grid",
+  "engine": {
+    "repository": "uCode",
+    "revision": "3e69c31"
+  },
+  "exported_at": "2026-12-25T15:30:47.081013+00:00",
+  "page_base": 920,
+  "columns": 40,
+  "rows": 25,
+  "pages": [
+    {
+      "page": 920,
+      "authored_page": 920,
+      "file": "p920.json",
+      "sha256": "bd9491aa79c1da39a39e2108cf0af9c9a24bacbd328b20f1f10a89b05bb12c34",
+      "bytes": 46745,
+      "fixture_sha256": "bd9491aa79c1da39a39e2108cf0af9c9a24bacbd328b20f1f10a89b05bb12c34",
+      "renumbered_text": 0
+    },
+    {
+      "page": 921,
+      "authored_page": 921,
+      "file": "p921.json",
+      "sha256": "d7c19a95242613eb036f1884025b04288850ed9f419b1e2e5a56b3028c1f05ea",
+      "bytes": 39326,
+      "fixture_sha256": "d7c19a95242613eb036f1884025b04288850ed9f419b1e2e5a56b3028c1f05ea",
+      "renumbered_text": 0
+    },
+    {
+      "page": 922,
+      "authored_page": 922,
+      "file": "p922.json",
+      "sha256": "dd0cd3e7a70a431bffac9ef04a1ac5119e6cd44311a8fc5290b5d5db483ffee9",
+      "bytes": 39145,
+      "fixture_sha256": "dd0cd3e7a70a431bffac9ef04a1ac5119e6cd44311a8fc5290b5d5db483ffee9",
+      "renumbered_text": 0
+    },
+    {
+      "page": 923,
+      "authored_page": 923,
+      "file": "p923.json",
+      "sha256": "777f150615718c18d77b72f298a0f948ab003c1e777575b5506ad04f1456a69b",
+      "bytes": 45825,
+      "fixture_sha256": "777f150615718c18d77b72f298a0f948ab003c1e777575b5506ad04f1456a69b",
+      "renumbered_text": 0
+    }
+  ]
+}
