@@ -23,6 +23,7 @@ architecture in
 | Workshop | p600 INDEX, p601 WORKBENCH, p602 TOOL WALL, p603 SHARPENING | 40x25 (`classic` profile, native), mosaic 2x3 | [workshop/manifest.json](workshop/manifest.json) |
 | Kitchen | p800 INDEX, p801 STOVE, p802 PANTRY, p803 PRESERVES | 40x25 (`classic` profile, native), mosaic 2x3 | [kitchen/manifest.json](kitchen/manifest.json) |
 | Library | p900 INDEX, p901 READING ROOM, p902 STACKS, p903 BINDERY | 40x25 (`classic` profile, native), mosaic 2x3 | [library/manifest.json](library/manifest.json) |
+| Garden | p910 INDEX, p911 SEED BEDS, p912 WATERING, p913 COMPOST | 40x25 (`classic` profile, native), mosaic 2x3 | [garden/manifest.json](garden/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -143,6 +144,12 @@ say so in its manifest entry here rather than implying a fallback.
   ([library/README.md](library/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/library.test.ts`.
+  Tenth set landed 2026-12-25: Garden
+  ([garden/README.md](garden/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/garden.test.ts`. Page base 910
+  opens the decade bases — hundreds 100-900 are allocated
+  and page numbers stay three digits.
 
 ## Reader layout (Fred, 2026-12-24)
 
