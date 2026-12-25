@@ -64,4 +64,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p500-p503, native classic) landed 2026-12-25 in
   `teletext/stargazer/`. Workshop
   (p600-p603, native classic) landed 2026-12-25 in
-  `teletext/workshop/`.
+  `teletext/workshop/`. Kitchen
+  (p800-p803, native classic) landed 2026-12-25 in
+  `teletext/kitchen/`.
