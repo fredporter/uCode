@@ -80,4 +80,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p950-p953, native classic) landed 2026-12-26 in
   `teletext/station/`. Observatory
   (p960-p963, native classic) landed 2026-12-26 in
-  `teletext/observatory/`.
+  `teletext/observatory/`. Bakery
+  (p970-p973, native classic) landed 2026-12-26 in
+  `teletext/bakery/`.

@@ -29,6 +29,7 @@ architecture in
 | Market | p940 INDEX, p941 STALLS, p942 PRICES, p943 CLOSE | 40x25 (`classic` profile, native), mosaic 2x3 | [market/manifest.json](market/manifest.json) |
 | Station | p950 INDEX, p951 PLATFORM, p952 DEPARTURES, p953 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [station/manifest.json](station/manifest.json) |
 | Observatory | p960 INDEX, p961 DOME, p962 MERIDIAN, p963 NIGHT LOG | 40x25 (`classic` profile, native), mosaic 2x3 | [observatory/manifest.json](observatory/manifest.json) |
+| Bakery | p970 INDEX, p971 OVEN, p972 DOUGH, p973 FIRST LOAF | 40x25 (`classic` profile, native), mosaic 2x3 | [bakery/manifest.json](bakery/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -179,6 +180,11 @@ say so in its manifest entry here rather than implying a fallback.
   ([observatory/README.md](observatory/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/observatory.test.ts`. Page base 960
+  continues the decade bases.
+  Sixteenth set landed 2026-12-26: Bakery
+  ([bakery/README.md](bakery/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/bakery.test.ts`. Page base 970
   continues the decade bases.
 
 ## Reader layout (Fred, 2026-12-24)
