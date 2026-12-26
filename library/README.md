@@ -84,4 +84,6 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p970-p973, native classic) landed 2026-12-26 in
   `teletext/bakery/`. Beacon
   (p980-p983, native classic) landed 2026-12-26 in
-  `teletext/beacon/`.
+  `teletext/beacon/`. Ferry
+  (p990-p993, native classic) landed 2026-12-26 in
+  `teletext/ferry/`.

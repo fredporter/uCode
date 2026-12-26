@@ -31,6 +31,7 @@ architecture in
 | Observatory | p960 INDEX, p961 DOME, p962 MERIDIAN, p963 NIGHT LOG | 40x25 (`classic` profile, native), mosaic 2x3 | [observatory/manifest.json](observatory/manifest.json) |
 | Bakery | p970 INDEX, p971 OVEN, p972 DOUGH, p973 FIRST LOAF | 40x25 (`classic` profile, native), mosaic 2x3 | [bakery/manifest.json](bakery/manifest.json) |
 | Beacon | p980 INDEX, p981 LAMP, p982 ROCKS, p983 DAWN | 40x25 (`classic` profile, native), mosaic 2x3 | [beacon/manifest.json](beacon/manifest.json) |
+| Ferry | p990 INDEX, p991 CROSSING, p992 WHARF, p993 LAST FERRY | 40x25 (`classic` profile, native), mosaic 2x3 | [ferry/manifest.json](ferry/manifest.json) |
 
 After Hours is the reference example for page authoring. Its pages
 were authored at 300-305 and exported renumbered to a 700 page
@@ -192,6 +193,12 @@ say so in its manifest entry here rather than implying a fallback.
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/beacon.test.ts`. Page base 980
   continues the decade bases.
+  Eighteenth set landed 2026-12-26: Ferry
+  ([ferry/README.md](ferry/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/ferry.test.ts`. Page base 990
+  is the last decade base in the 900s; a further set
+  needs a new allocation decision.
 
 ## Reader layout (Fred, 2026-12-24)
 
