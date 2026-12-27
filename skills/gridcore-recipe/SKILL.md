@@ -4,9 +4,11 @@ description: Verify GridCore and Teletext fixtures through the product renderer,
 ---
 # GridCore recipe verification
 
-Read the canonical GridCore standards and select the matching register.
-Use the uEngineering fixture to describe the example and the existing
-uCore/uCode renderer to compile it. Verify the rendered buffer dimensions,
+Read the canonical GridCore standards and select the matching register
+(`packages/gridcore/src/teletext/page.ts`: reading 74x25, wide 80x24
+authored, classic 40x25 — never mix them). Describe the example against
+a shipped fixture and compile it through the GridCore reader model in
+`packages/gridcore/src/teletext/`. Verify the rendered buffer dimensions,
 palette and visible text. For linked spreads, check page input, Fastext,
 and the return from companion pages in uCode's reader.
 
