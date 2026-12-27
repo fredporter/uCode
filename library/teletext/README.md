@@ -198,7 +198,8 @@ say so in its manifest entry here rather than implying a fallback.
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/ferry.test.ts`. Page base 990
   is the last decade base in the 900s; a further set
-  needs a new allocation decision.
+  needs a new allocation decision. Measured register and options:
+  [allocation.md](allocation.md).
 
 ## Reader layout (Fred, 2026-12-24)
 

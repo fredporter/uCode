@@ -1,0 +1,86 @@
+# Teletext page allocation register
+
+Measured 2026-12-27 from the manifests in this directory. This register
+records which page numbers the library's teletext sets actually use, how
+much room is left, and the options for allocating the next set. It does
+not allocate anything: Ferry (p990–p993) took the last decade base in
+the 900s, and the next allocation is Fred's decision.
+
+## What is allocated
+
+19 manifests, 18 distinct bases, 74 distinct page numbers. After Hours
+wide (80x24) and After Hours classic (40x25) are two editions of the
+same set and share p700–p705 — an edition is not a new allocation.
+
+| Base | Set | Pages |
+| --- | --- | --- |
+| p100 | Daybreak | p100–p103 |
+| p200 | Night Mail | p200–p203 |
+| p300 | Harbour Lights | p300–p303 |
+| p400 | Orchard | p400–p403 |
+| p500 | Stargazer | p500–p503 |
+| p600 | Workshop | p600–p603 |
+| p700 | After Hours (wide + classic editions) | p700–p705 |
+| p800 | Kitchen | p800–p803 |
+| p900 | Library | p900–p903 |
+| p910 | Garden | p910–p913 |
+| p920 | Weather | p920–p923 |
+| p930 | River | p930–p933 |
+| p940 | Market | p940–p943 |
+| p950 | Station | p950–p953 |
+| p960 | Observatory | p960–p963 |
+| p970 | Bakery | p970–p973 |
+| p980 | Beacon | p980–p983 |
+| p990 | Ferry | p990–p993 |
+
+Every set follows the same shape: index at the base, then three subject
+pages (After Hours has five). No two sets share a page number, and no
+manifest claims a page outside its base decade or hundred.
+
+## Room left
+
+Of the 900 three-digit pages p100–p999, 74 are used and 826 are free:
+
+- Hundreds p100–p600 and p800: only the first four pages of each
+  hundred are used, so 96 pages per hundred are free (p104–p199, and
+  likewise for the others).
+- p700: six pages used, p706–p799 free (94 pages).
+- The 900s: every decade base p900–p990 is taken, but each decade uses
+  only its first four pages, leaving six spare per decade (60 pages:
+  p904–p909, p914–p919, and so on to p994–p999).
+
+The library is not short of numbers; it is short of a rule for which
+free numbers a new set may take. The two rules used so far — a fresh
+hundred per set (p100–p900), then decade bases inside the 900s
+(p910–p990) — are both exhausted in their original form.
+
+## Options for the next allocation
+
+1. **Decade bases continue in the 100s.** Next set at p110–p113, then
+   p120, p130 … p190 (eight sets), then the 200s decades, and so on.
+   Keeps the established shape — index at a round base, three subject
+   pages, six spare pages per decade for later subpages — and keeps
+   page numbers three digits. This is the decade rule that ran
+   p910–p990, applied to the next hundred with room. Recommended.
+2. **Grow existing sets into their spare pages.** Each 900s set has
+   six spare pages (for example Ferry could add p994–p999) and each
+   hundred set has far more. This deepens sets instead of adding new
+   ones; it can combine with option 1, but on its own it never starts
+   a new subject.
+3. **A namespace beyond three digits** (magazine letters, edition
+   prefixes, p1000+). Breaks the three-digit page shape every manifest,
+   masthead and pinning test currently assumes. Not recommended unless
+   the reader grows a real magazine concept first.
+
+Whichever option Fred picks, a new set still lands the established way:
+four native classic 40x25 pages, its own manifest with hashes, a
+pinning test in `packages/gridcore/test/`, and entries in the
+[teletext index](README.md) and the library expansion queue. A classic
+edition of a wide set shares the wide set's numbers, as After Hours
+does; it never takes a fresh base.
+
+One caution if decade bases ever reach the 800s: p888 is the broadcast
+subtitle page by long convention (see global-knowledge
+`teletext/subtitles-and-captions.md`). It sits in the spare range of a
+hypothetical p880 set (p884–p889), so an 880s allocation should leave
+p888 alone or claim it deliberately.
