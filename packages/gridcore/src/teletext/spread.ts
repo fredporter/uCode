@@ -38,18 +38,23 @@ export interface BookSpread<T> {
   canFlipPrev: boolean;
 }
 
+/** Finite, non-negative integer; NaN/Infinity collapse to 0. */
+function finiteIndex(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
 export function spreadCount(pageCount: number): number {
-  return Math.ceil(Math.max(0, pageCount) / 2);
+  return Math.ceil(finiteIndex(pageCount) / 2);
 }
 
 /** Spread containing a 0-based page index (book pairing 0|1, 2|3, ...). */
 export function spreadIndexForPage(pageIndex: number): number {
-  return Math.floor(Math.max(0, pageIndex) / 2);
+  return Math.floor(finiteIndex(pageIndex) / 2);
 }
 
 export function bookSpread<T>(pages: readonly T[], index: number): BookSpread<T> {
   const count = spreadCount(pages.length);
-  const clamped = count === 0 ? 0 : Math.min(count - 1, Math.max(0, Math.floor(index)));
+  const clamped = count === 0 ? 0 : Math.min(count - 1, finiteIndex(index));
   const leftPageIndex = count === 0 ? null : clamped * 2;
   const rightPageIndex =
     leftPageIndex !== null && leftPageIndex + 1 < pages.length
@@ -123,15 +128,25 @@ export function spreadNavRows<T>(
 /**
  * Compose two 40-wide panel row sets into spread rows with a gutter.
  * Missing/short panels pad with blanks (odd final page = blank right).
+ *
+ * Width is counted in code points, not UTF-16 units: classic pages
+ * carry astral mosaic sextants (e.g. U+1FBB9), and padEnd/slice on
+ * the raw string halves a surrogate pair and shifts the gutter.
+ * The gutter is exactly one cell (first code point, blank if empty),
+ * so every composed row is SPREAD_COLS cells wide.
  */
 export function composeSpreadRows(
   leftRows: readonly string[],
   rightRows: readonly string[],
   gutter = "|",
 ): string[] {
-  const panel = (rows: readonly string[], row: number) =>
-    (rows[row] ?? "").padEnd(SPREAD_PANEL_COLS).slice(0, SPREAD_PANEL_COLS);
+  const panel = (rows: readonly string[], row: number) => {
+    const cells = Array.from(rows[row] ?? "").slice(0, SPREAD_PANEL_COLS);
+    while (cells.length < SPREAD_PANEL_COLS) cells.push(" ");
+    return cells.join("");
+  };
+  const gutterCell = Array.from(gutter)[0] ?? " ";
   return Array.from({ length: SPREAD_PANEL_ROWS }, (_, row) =>
-    `${panel(leftRows, row)}${gutter}${panel(rightRows, row)}`,
+    `${panel(leftRows, row)}${gutterCell}${panel(rightRows, row)}`,
   );
 }

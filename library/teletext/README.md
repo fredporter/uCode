@@ -76,7 +76,7 @@ base; the manifest records both numbers per page.
   clock row 2 column 29); the provider reads geometry from the
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
-  (pinned by ).
+  (pinned by `packages/gridcore/test/classic-provider.test.ts`).
 
 ## The 40-column proof
 

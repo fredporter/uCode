@@ -62,6 +62,34 @@ describe("teletext book spread", () => {
     expect(rows[1].trim()).toBe("|");
   });
 
+  it("composes astral mosaic cells whole, gutter stays at cell 40", () => {
+    // U+1FBB9 SEPARATED BLOCK SEXTANT-... is one cell, two UTF-16 units.
+    const sextant = "\u{1FBB9}";
+    const full = sextant.repeat(40);
+    const rows = composeSpreadRows([full, sextant.repeat(41)], [full]);
+    for (const row of rows) {
+      expect(Array.from(row)).toHaveLength(81);
+      expect(Array.from(row)[40]).toBe("|");
+      // No lone surrogates anywhere in the composed row.
+      expect(row.isWellFormed()).toBe(true);
+    }
+    expect(Array.from(rows[0]).slice(0, 40).join("")).toBe(full);
+    // Over-wide panel truncates by cell, not by UTF-16 unit.
+    expect(Array.from(rows[1]).slice(0, 40).join("")).toBe(full);
+    // A multi-cell gutter cannot widen the spread.
+    const wide = composeSpreadRows(["L"], ["R"], "||");
+    expect(Array.from(wide[0])).toHaveLength(81);
+    expect(Array.from(wide[0])[40]).toBe("|");
+  });
+
+  it("non-finite indexes collapse to the front cover, never NaN", () => {
+    expect(bookSpread(pages, Number.NaN).index).toBe(0);
+    expect(bookSpread(pages, Number.NaN).left).toBe("p700");
+    expect(bookSpread(pages, Number.POSITIVE_INFINITY).index).toBe(0);
+    expect(spreadIndexForPage(Number.NaN)).toBe(0);
+    expect(spreadCount(Number.NaN)).toBe(0);
+  });
+
   it("empty book is a single blank spread state", () => {
     const spread = bookSpread([], 0);
     expect(spread.left).toBeNull();
