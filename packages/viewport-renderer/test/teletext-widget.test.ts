@@ -65,6 +65,40 @@ describe('TeletextWidget profiles', () => {
     expect(widget.getSurface().profile).toBe('classic')
     expect(widget.getSurface().cols).toBe(40)
   })
+
+  const edition = (columns: number, rows = 25) => ({
+    version: 1,
+    task: 'test',
+    runner: 'test',
+    page: 700,
+    columns,
+    rows,
+    mosaic: { columns, rows },
+    layers: [],
+  })
+
+  it('sizes the surface from a classic 40-column edition, not wide/80', () => {
+    const widget = new TeletextWidget({ ...BASE, afterHours: [edition(40)] })
+    expect(widget.getSurface().profile).toBe('classic')
+    expect(widget.getSurface().cols).toBe(40)
+    expect(widget.getSurface().rows).toBe(25)
+  })
+
+  it('keeps a wide 80-column edition on the wide register', () => {
+    const widget = new TeletextWidget({ ...BASE, afterHours: [edition(80)] })
+    expect(widget.getSurface().profile).toBe('wide')
+    expect(widget.getSurface().cols).toBe(80)
+  })
+
+  it('lets edition geometry win over a conflicting profile option', () => {
+    const widget = new TeletextWidget({
+      ...BASE,
+      profile: 'reading',
+      afterHours: [edition(40)],
+    })
+    expect(widget.getSurface().profile).toBe('classic')
+    expect(widget.getSurface().cols).toBe(40)
+  })
 })
 
 /**

@@ -80,8 +80,12 @@ export interface TeletextWidgetOptions extends CanvasViewportOptions {
   /**
    * After Hours pages exported by the uCodePlus engine. Mounted at
    * `afterHoursPage` (P700 by default) beside the catalogue, which keeps
-   * P300–P310 for courses. An artwork is 80 columns wide, so a mounted edition
-   * opens the surface at 80 columns whatever the viewport width is.
+   * P300–P310 for courses. The edition carries its own geometry
+   * (`columns`/`rows`): a wide 80-column set opens an 80-column surface,
+   * a classic 40-column set a 40-column one, whatever the viewport width.
+   * With `afterHoursUrl` the geometry is unknown until the fetch lands, so
+   * the surface opens at the explicit `profile` if given, else `wide` —
+   * a host mounting a classic set by URL passes `profile: 'classic'`.
    */
   afterHours?: AfterHoursEdition[]
   /** Fetch the edition from a directory URL instead of passing the pages in. */
@@ -217,15 +221,31 @@ export class TeletextWidget extends ViewportWidget {
       },
     })
 
-    const artEdition = Boolean(options.afterHours?.length || options.afterHoursUrl)
     const profile = options.profile ?? DEFAULT_TELETEXT_PROFILE
     const geometry = teletextGeometry(profile)
+    // An in-memory edition is the geometry truth: its columns/rows size
+    // the surface, and the profile follows the sanctioned register that
+    // matches its width (40 classic, 74 reading, 80 wide). Forcing every
+    // art edition to wide/80 left classic 40-column sets on an 80-column
+    // surface. A URL edition cannot be measured yet, so it keeps the
+    // explicit profile, or wide when none was given.
+    const edition = options.afterHours?.[0]
+    const editionCols = edition && Number.isFinite(edition.columns) && edition.columns > 0
+      ? edition.columns
+      : null
+    const editionRows = edition && Number.isFinite(edition.rows) && edition.rows > 0
+      ? edition.rows
+      : null
+    const editionProfile: TeletextProfile | null =
+      editionCols === 40 ? 'classic'
+        : editionCols === 74 ? 'reading'
+          : editionCols === 80 ? 'wide'
+            : null
+    const urlEdition = !edition && Boolean(options.afterHoursUrl)
     this.surface = options.surface ?? new TeletextSurface({
-      profile: artEdition ? 'wide' : profile,
-      // An After Hours artwork is 80 columns wide; otherwise the sanctioned
-      // profile sizes the surface (74×25 reading by default, 40×25 classic).
-      cols: artEdition ? 80 : geometry.cols,
-      rows: geometry.rows,
+      profile: editionProfile ?? (urlEdition && !options.profile ? 'wide' : profile),
+      cols: editionCols ?? (urlEdition && !options.profile ? 80 : geometry.cols),
+      rows: editionRows ?? geometry.rows,
     })
 
     this.provider = options.provider ?? new TeletextPageProvider()
