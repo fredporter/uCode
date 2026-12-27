@@ -14,7 +14,8 @@ the craft (sync, never duplicate).
 
 Each entry also carries its surface contract: Mode 1 defaults,
 resize clamping, scrollback/history bounds and the PTY resize
-rule; Mode 7 edition-wins sizing; Mode 9 trace export.
+rule; Mode 7 edition-wins sizing; Mode 9 manifest register, 40x25 trace
+export contract and declared-until-probed discovery status.
 
 Mode ownership and boundaries: [docs/UCODE_MODES.md](../../docs/UCODE_MODES.md).
 Machine-readable discovery manifests (`ucode.mode/1`, one per mode,
