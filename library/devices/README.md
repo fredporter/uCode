@@ -12,6 +12,10 @@ the craft (sync, never duplicate).
 | Teletext | Mode 7 | 74x25 reading register; 40x25 classic profile; 80x24 authored page sets | [mode7-teletext.md](mode7-teletext.md) |
 | Spatial | Mode 9 | Voxel/vector scene; 40x25 teletext trace export | [mode9-spatial.md](mode9-spatial.md) |
 
+Each entry also carries its surface contract: Mode 1 defaults,
+resize clamping, scrollback/history bounds and the PTY resize
+rule; Mode 7 edition-wins sizing; Mode 9 trace export.
+
 Mode ownership and boundaries: [docs/UCODE_MODES.md](../../docs/UCODE_MODES.md).
 Machine-readable discovery manifests (`ucode.mode/1`, one per mode,
 geometry checked against these entries by drift-guard R9):
