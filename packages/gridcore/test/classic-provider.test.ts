@@ -17,12 +17,40 @@ function loadSet(name: string): AfterHoursEdition[] {
   )
 }
 
+// Every shipped set: 19 manifests, 80 pages (measured 2026-12-28).
+// The provider tests below cover all of them, not a sample, so a new
+// set that composes badly or breaks the fastext cap fails here even
+// before its own pinning test lands. Add new sets to ALL_SETS.
+const ALL_SETS = [
+  'after-hours',
+  'after-hours-classic',
+  'bakery',
+  'beacon',
+  'daybreak',
+  'ferry',
+  'garden',
+  'harbour-lights',
+  'kitchen',
+  'library',
+  'market',
+  'night-mail',
+  'observatory',
+  'orchard',
+  'river',
+  'stargazer',
+  'station',
+  'weather',
+  'workshop',
+]
+// The 17 four-page classic sets (both After Hours editions have six).
+const FOUR_PAGE_SETS = ALL_SETS.filter((name) => !name.startsWith('after-hours'))
+
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 
 describe('classic 40-column sets through the provider', () => {
   it('composes astral mosaic sextants without lone surrogates, wide and classic', () => {
-    for (const name of ['after-hours', 'after-hours-classic', 'daybreak', 'night-mail']) {
+    for (const name of ALL_SETS) {
       for (const edition of loadSet(name)) {
         for (const row of composeAfterHoursRows(edition)) {
           expect(row).not.toMatch(LONE_SURROGATE)
@@ -69,7 +97,7 @@ describe('classic 40-column sets through the provider', () => {
       expect(links.map((link) => link.color)).toEqual(['red', 'green', 'yellow', 'cyan'])
     }
     // Four-page sets link every other page, under the cap.
-    for (const name of ['daybreak', 'night-mail']) {
+    for (const name of FOUR_PAGE_SETS) {
       const provider = new AfterHoursProvider(loadSet(name))
       const links = provider.resolvePage(provider.indexPage).fasttext
       expect(links).toHaveLength(3)
