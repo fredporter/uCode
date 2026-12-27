@@ -15,6 +15,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
 - `devices/` — device reference: one entry per mode target
   (Mode 1 terminal, Mode 7 teletext, Mode 9 spatial) with geometry
   registers and authoring notes.
+  Measured skins/controls register:
+  `devices/skins-and-controls.md`.
 - `teletext/` — teletext page sets with manifests; After Hours
   (p700–p705) is the reference example. Index, edition contract
   and the 40-column proof: `teletext/README.md`.

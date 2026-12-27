@@ -19,3 +19,9 @@ geometry checked against these entries by drift-guard R9):
 Catalogued titles declare their runtime, skins and controls in
 [catalogue.json](../catalogue.json); a title is only "verified" for a
 device when its catalogue entry says so.
+
+Measured register of every declared skin and control (29 skin
+declarations / 14 ids, 35 control declarations / 6 ids, 7
+path-backed skins, and the `teletext-classic` /
+`teletext_classic` spelling split):
+[skins-and-controls.md](skins-and-controls.md).
