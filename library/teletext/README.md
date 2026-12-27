@@ -110,6 +110,13 @@ fastext targets resolve inside the set, and no text cell sits at
 x >= 40. Until such an edition exists, a wide set is wide-only —
 say so in its manifest entry here rather than implying a fallback.
 
+At render time the edition-wins rule sizes the widget surface
+from the edition itself (40 classic / 74 reading / 80 wide,
+rows included); URL-mounted editions cannot be measured first,
+so a classic set mounted by URL needs an explicit classic
+profile. Full contract:
+[../devices/mode7-teletext.md](../devices/mode7-teletext.md).
+
 ## Queue
 
 - More page sets, each with manifest + pinning test; a classic
