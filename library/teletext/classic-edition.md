@@ -60,6 +60,11 @@ Authoring consequences:
 - Fastext links still address single pages; the reader turns
   to the spread containing the target. Link labels must name
   the target page, not a panel position.
+- The spread is 81 cells wide (40 + 1 gutter + 40) and 29 rows
+  with nav rows; width counts code points, so astral mosaic
+  sextants stay whole and the gutter stays at cell 41. Full
+  contract, including cover clamps and the no-renderer-yet
+  status: [README.md](README.md) book-spread contract.
 
 ## Edition packaging
 

@@ -212,3 +212,41 @@ In this desktop view the paired panels flip like a reading book,
 left to right: page turns advance the spread, left panel is the
 earlier page, right panel the next, and navigation follows book
 order rather than single-page order.
+
+## Book-spread contract (measured 2026-12-27)
+
+The pairing model is `packages/gridcore/src/teletext/spread.ts`,
+pinned by `packages/gridcore/test/spread.test.ts`. It is a pure
+model — pairing, flipping, nav rows, row composition — and no
+renderer consumes it yet: the only callers in the repo are its
+own test. A surface claiming book-spread reading must wire it,
+not re-derive the pairing.
+
+- Geometry: two 40x25 panels plus a one-cell gutter is an
+  81-cell spread; two nav/integration rows above and two below
+  make 29 rows in total (81x29). The gutter is exactly one
+  cell — the first code point of the gutter string, blank if
+  empty — so a wider gutter argument cannot widen the spread.
+- Pairing is book order: pages pair (0,1), (2,3), ...; the
+  index page pairs with the first content page. An odd final
+  page leaves the right panel blank (padded, never stretched);
+  an empty book has both panels null and reads "no pages".
+- Flipping clamps at both covers: flip-next on the last spread
+  and flip-prev on the first stay put, they do not wrap.
+  `canFlipNext`/`canFlipPrev` say so before a surface tries.
+  A fastext or page-entry jump lands on the spread containing
+  the target page, whichever panel it sits in.
+- Indexes are forgiving in one direction only: fractional
+  indexes floor, negative indexes clamp to the front cover,
+  and non-finite indexes (NaN, Infinity) collapse to the front
+  cover rather than producing an unrenderable spread.
+- Width is counted in code points, not UTF-16 units. Classic
+  pages carry astral mosaic sextants; slicing the raw string
+  would halve a surrogate pair and shift the gutter. Every
+  composed row is exactly 81 cells, short panels padded with
+  blanks and long panels cut at 40 — measured on the shipped
+  After Hours classic spreads: 75 rows, 0 bad widths, 0 lone
+  surrogates (2026-12-27).
+- Nav rows are plain text for the surface to style: title and
+  "spread n/m" above, prev/next with the panel page labels
+  below. Labels name pages (p700), never panel positions.
