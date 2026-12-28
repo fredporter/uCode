@@ -111,5 +111,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p210-p213, native classic) landed 2026-12-29 in
   `teletext/valley/`. Canyon
   (p220-p223, native classic) landed 2026-12-29 in
-  `teletext/canyon/` — register in
-  `teletext/allocation.md`; next base p230.
+  `teletext/canyon/`. Glacier
+  (p230-p233, native classic) landed 2026-12-29 in
+  `teletext/glacier/` — register in
+  `teletext/allocation.md`; next base p240.
