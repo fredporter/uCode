@@ -3,10 +3,10 @@
 **Status:** Closeout record for the uCode 1 Library review  
 **Date:** 2026-12-09  
 **Card:** uCode `5dd99` (uCode 1 Completion Long-Running Sprint), Library item only  
-**Contract:** [SOFTWARE_LIBRARY_CAPSULE_SPEC.md](SOFTWARE_LIBRARY_CAPSULE_SPEC.md) §Closeout fields
+**Contract:** [SOFTWARE_LIBRARY_CAPSULE_SPEC.md](../SOFTWARE_LIBRARY_CAPSULE_SPEC.md) §Closeout fields
 
 This record answers the review in
-[UCODE_UNIFIED_SURFACE_SPRINTS.md](UCODE_UNIFIED_SURFACE_SPRINTS.md) §*Library
+[UCODE_UNIFIED_SURFACE_SPRINTS.md](../UCODE_UNIFIED_SURFACE_SPRINTS.md) §*Library
 closeout and offline deployment demonstration* for the part uCode owns: the
 six facts per title — exact edition, launch adapter, media source, compatibility
 evidence, missing capabilities, and next owner — held in

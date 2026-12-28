@@ -214,11 +214,8 @@ fontSize  = cellSize × fontScale × dpr
 | `mode7gx3` (fallback) | char-width=24 | 1.0× | 40px @2x | ~78% |
 
 ### Colour Palette
-The 8-colour unified palette (`PALETTE_DARK`) from `grid-core/palette.ts`:<｜end▁of▁thinking｜>
+The 8-colour unified palette (`PALETTE_DARK`) from `grid-core/palette.ts`:
 
-<｜｜DSML｜｜tool_calls>
-<｜｜DSML｜｜invoke name="read_file">
-<｜｜DSML｜｜parameter name="filePath" string="true">/Users/fredbook/Code/uCore/docs/GRIDUI_RENDERING_CONTRACT.md
 | Index | Dark Theme | Purpose |
 |-------|-----------|---------|
 | 0 | `#000000` | Background/black |

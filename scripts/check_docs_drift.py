@@ -90,26 +90,26 @@ NON_REGRESSION_BULLETS = [
 # R5: files that may mention uCode 2 (they define or correctly use the term).
 UCODE2_ALLOWED = {
     "UCODE_ARCHITECTURE.md",
-    "UCODE_DELIVERY_SPRINTS_2026.md",
+    "developer-notes/UCODE_DELIVERY_SPRINTS_2026.md",
     "UVOX_V2_SPEC.md",
     "SOFTWARE_LIBRARY_CAPSULE_SPEC.md",
-    "UCODE1_COMPLETION_LONG_SPRINT_2026-08.md",
+    "developer-notes/UCODE1_COMPLETION_LONG_SPRINT_2026-08.md",
     "UCODE_RUNTIME_SPEC.md",
     "specs/UCODE_ADAPTATION_STRATEGY.md",
 }
-UCODE2_ALLOWED_GLOBS = ["GRIDCORE_*_SPRINTS.md"]
+UCODE2_ALLOWED_GLOBS = ["GRIDCORE_*_SPRINTS.md", "developer-notes/GRIDCORE_*_SPRINTS.md"]
 
 # R5: files that may mention uCode 3 / uCode 4 (only as negations).
 UCODE34_ALLOWED = {
     "UCODE_ARCHITECTURE.md",
-    "UCODE_DELIVERY_SPRINTS_2026.md",
+    "developer-notes/UCODE_DELIVERY_SPRINTS_2026.md",
 }
 
 # Historical material, skipped by the token and home-path rules. `archive/`
 # is handled separately; the rest are closeout records or superseded drafts
 # that still carry a `SUPERSEDED` banner.
 HISTORICAL = {
-    "UCODE_SPRINT0_BASELINE_2026-11-28.md",
+    "developer-notes/UCODE_SPRINT0_BASELINE_2026-11-28.md",
     "spatial/GRID_ALGEBRA_ARCHITECTURE.md",
     "spatial/GRIDUI_SPEC.md",
     "spatial/UDOS_SPATIAL_ALGEBRA_LOCKED_v1.2.md",
