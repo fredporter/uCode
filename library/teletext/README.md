@@ -29,6 +29,7 @@ architecture in
 | Canyon | p220 INDEX, p221 RIM, p222 FLOOR, p223 ECHO | 40x25 (`classic` profile, native), mosaic 2x3 | [canyon/manifest.json](canyon/manifest.json) |
 | Glacier | p230 INDEX, p231 ICEFIELD, p232 CREVASSE, p233 MELTWATER | 40x25 (`classic` profile, native), mosaic 2x3 | [glacier/manifest.json](glacier/manifest.json) |
 | Volcano | p240 INDEX, p241 CRATER, p242 LAVA, p243 ASHFALL | 40x25 (`classic` profile, native), mosaic 2x3 | [volcano/manifest.json](volcano/manifest.json) |
+| Reef | p250 INDEX, p251 CORAL, p252 LAGOON, p253 BREAKER | 40x25 (`classic` profile, native), mosaic 2x3 | [reef/manifest.json](reef/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -90,7 +91,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 32 shipped sets / 132 pages
+  which since 2026-12-29 covers all 33 shipped sets / 136 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -286,7 +287,12 @@ profile. Full contract:
   ([volcano/README.md](volcano/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/volcano.test.ts`. Page base 240
-  continues the decade bases in the 200s; next base p250.
+  continues the decade bases in the 200s.
+  Thirty-second set landed 2026-12-29: Reef
+  ([reef/README.md](reef/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/reef.test.ts`. Page base 250
+  continues the decade bases in the 200s; next base p260.
   Measured register and options:
   [allocation.md](allocation.md).
 

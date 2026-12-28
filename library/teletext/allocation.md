@@ -9,12 +9,12 @@ Circus p150–p153, Summit p160–p163, Forest p170–p173,
 Desert p180–p183 and Island p190–p193 the same day;
 Valley took p210–p213 on 2026-12-29, opening the 200s
 decades (p200 is Night Mail); Canyon took p220–p223 and
-Glacier p230–p233 and Volcano p240–p243 the same day;
-the next set takes p250–p253.
+Glacier p230–p233, Volcano p240–p243 and Reef
+p250–p253 the same day; the next set takes p260–p263.
 
 ## What is allocated
 
-32 manifests, 31 distinct bases, 126 distinct page numbers. After Hours
+33 manifests, 32 distinct bases, 130 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -35,6 +35,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p220 | Canyon | p220–p223 |
 | p230 | Glacier | p230–p233 |
 | p240 | Volcano | p240–p243 |
+| p250 | Reef | p250–p253 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
 | p500 | Stargazer | p500–p503 |
@@ -58,7 +59,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 126 are used and 774 are free:
+Of the 900 three-digit pages p100–p999, 130 are used and 770 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -68,9 +69,10 @@ Of the 900 three-digit pages p100–p999, 126 are used and 774 are free:
   p134–p139, p144–p149, p154–p159, p164–p169, p174–p179,
   p184–p189, p194–p199).
 - Hundred p200: Night Mail p200–p203, Valley p210–p213,
-  Canyon p220–p223, Glacier p230–p233 and Volcano
-  p240–p243 are used, leaving 80 pages free (p204–p209,
-  p214–p219, p224–p229, p234–p239, p244–p299).
+  Canyon p220–p223, Glacier p230–p233, Volcano
+  p240–p243 and Reef p250–p253 are used, leaving 76
+  pages free (p204–p209, p214–p219, p224–p229,
+  p234–p239, p244–p249, p254–p299).
 - Hundreds p300–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p304–p399, and
   likewise for the others).
@@ -91,9 +93,9 @@ took p110–p113, Museum p120–p123, Aquarium p130–p133,
 Cinema p140–p143, Circus p150–p153, Summit p160–p163,
 Forest p170–p173, Desert p180–p183 and Island p190–p193
 on 2026-12-28, completing the 100s decades; Valley took
-p210–p213, Canyon p220–p223, Glacier p230–p233 and
-Volcano p240–p243 on 2026-12-29 and the next set takes
-p250–p253**,
+p210–p213, Canyon p220–p223, Glacier p230–p233,
+Volcano p240–p243 and Reef p250–p253 on 2026-12-29 and
+the next set takes p260–p263**,
 then the 200s
 decades, and so on. The options as measured are kept below for
 the record.

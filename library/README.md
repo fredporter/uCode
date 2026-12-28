@@ -115,5 +115,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p230-p233, native classic) landed 2026-12-29 in
   `teletext/glacier/`. Volcano
   (p240-p243, native classic) landed 2026-12-29 in
-  `teletext/volcano/` — register in
-  `teletext/allocation.md`; next base p250.
+  `teletext/volcano/`. Reef
+  (p250-p253, native classic) landed 2026-12-29 in
+  `teletext/reef/` — register in
+  `teletext/allocation.md`; next base p260.
