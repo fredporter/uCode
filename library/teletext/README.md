@@ -22,6 +22,7 @@ architecture in
 | Cinema | p140 INDEX, p141 MARQUEE, p142 MATINEE, p143 CREDITS | 40x25 (`classic` profile, native), mosaic 2x3 | [cinema/manifest.json](cinema/manifest.json) |
 | Circus | p150 INDEX, p151 BIG TOP, p152 TIGHTROPE, p153 FINALE | 40x25 (`classic` profile, native), mosaic 2x3 | [circus/manifest.json](circus/manifest.json) |
 | Summit | p160 INDEX, p161 BASECAMP, p162 RIDGE, p163 DESCENT | 40x25 (`classic` profile, native), mosaic 2x3 | [summit/manifest.json](summit/manifest.json) |
+| Forest | p170 INDEX, p171 CANOPY, p172 FLOOR, p173 CLEARING | 40x25 (`classic` profile, native), mosaic 2x3 | [forest/manifest.json](forest/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -83,7 +84,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-28 covers all 25 shipped sets / 104 pages
+  which since 2026-12-28 covers all 26 shipped sets / 108 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -244,8 +245,13 @@ profile. Full contract:
   ([summit/README.md](summit/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/summit.test.ts`. Page base 160
+  continues the decade bases in the 100s.
+  Twenty-fifth set landed 2026-12-28: Forest
+  ([forest/README.md](forest/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/forest.test.ts`. Page base 170
   continues the decade bases in the 100s; next bases
-  p170, p180 and so on. Measured register and options:
+  p180, p190 and so on. Measured register and options:
   [allocation.md](allocation.md).
 
 ## Reader layout (Fred, 2026-12-24)
