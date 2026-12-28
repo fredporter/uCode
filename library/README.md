@@ -103,5 +103,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p160-p163, native classic) landed 2026-12-28 in
   `teletext/summit/`. Forest
   (p170-p173, native classic) landed 2026-12-28 in
-  `teletext/forest/` — register in
-  `teletext/allocation.md`; next bases p180, p190 and so on.
+  `teletext/forest/`. Desert
+  (p180-p183, native classic) landed 2026-12-28 in
+  `teletext/desert/` — register in
+  `teletext/allocation.md`; next bases p190 and so on.
