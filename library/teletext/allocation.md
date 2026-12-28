@@ -4,12 +4,12 @@ Measured 2026-12-27 from the manifests in this directory. This register
 records which page numbers the library's teletext sets actually use, how
 much room is left, and the options for allocating the next set. It records Fred's allocation decision of 2026-12-28: decade bases
 continue in the 100s. Theatre took p110–p113, Museum
-p120–p123 and Aquarium p130–p133 the same day; the next
-set takes p140–p143.
+p120–p123, Aquarium p130–p133 and Cinema p140–p143 the
+same day; the next set takes p150–p153.
 
 ## What is allocated
 
-22 manifests, 21 distinct bases, 86 distinct page numbers. After Hours
+23 manifests, 22 distinct bases, 90 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -19,6 +19,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p110 | Theatre | p110–p113 |
 | p120 | Museum | p120–p123 |
 | p130 | Aquarium | p130–p133 |
+| p140 | Cinema | p140–p143 |
 | p200 | Night Mail | p200–p203 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
@@ -43,11 +44,12 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 86 are used and 814 are free:
+Of the 900 three-digit pages p100–p999, 90 are used and 810 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
-  Museum p120–p123 and Aquarium p130–p133 are used, leaving
-  84 pages free (p104–p109, p114–p119, p124–p129, p134–p199).
+  Museum p120–p123, Aquarium p130–p133 and Cinema p140–p143
+  are used, leaving 80 pages free (p104–p109, p114–p119,
+  p124–p129, p134–p139, p144–p199).
 - Hundreds p200–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p204–p299, and
   likewise for the others).
@@ -64,8 +66,9 @@ hundred per set (p100–p900), then decade bases inside the 900s
 ## Allocation decision (Fred, 2026-12-28)
 
 **Approved: option 1 — decade bases continue in the 100s. Theatre
-took p110–p113, Museum p120–p123 and Aquarium p130–p133 on
-2026-12-28; the next set takes p140–p143**, then p150 … p190,
+took p110–p113, Museum p120–p123, Aquarium p130–p133 and
+Cinema p140–p143 on 2026-12-28; the next set takes
+p150–p153**, then p160 … p190,
 then the 200s
 decades, and so on. The options as measured are kept below for
 the record.
