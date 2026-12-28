@@ -8,11 +8,12 @@ p120–p123, Aquarium p130–p133, Cinema p140–p143 and
 Circus p150–p153, Summit p160–p163, Forest p170–p173,
 Desert p180–p183 and Island p190–p193 the same day;
 Valley took p210–p213 on 2026-12-29, opening the 200s
-decades (p200 is Night Mail); the next set takes p220–p223.
+decades (p200 is Night Mail); Canyon took p220–p223 the
+same day; the next set takes p230–p233.
 
 ## What is allocated
 
-29 manifests, 28 distinct bases, 114 distinct page numbers. After Hours
+30 manifests, 29 distinct bases, 118 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -30,6 +31,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p190 | Island | p190–p193 |
 | p200 | Night Mail | p200–p203 |
 | p210 | Valley | p210–p213 |
+| p220 | Canyon | p220–p223 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
 | p500 | Stargazer | p500–p503 |
@@ -53,7 +55,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 114 are used and 786 are free:
+Of the 900 three-digit pages p100–p999, 118 are used and 782 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -62,8 +64,9 @@ Of the 900 three-digit pages p100–p999, 114 are used and 786 are free:
   60 pages free (p104–p109, p114–p119, p124–p129,
   p134–p139, p144–p149, p154–p159, p164–p169, p174–p179,
   p184–p189, p194–p199).
-- Hundred p200: Night Mail p200–p203 and Valley p210–p213 are
-  used, leaving 92 pages free (p204–p209, p214–p299).
+- Hundred p200: Night Mail p200–p203, Valley p210–p213 and
+  Canyon p220–p223 are used, leaving 88 pages free
+  (p204–p209, p214–p219, p224–p299).
 - Hundreds p300–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p304–p399, and
   likewise for the others).
@@ -84,7 +87,8 @@ took p110–p113, Museum p120–p123, Aquarium p130–p133,
 Cinema p140–p143, Circus p150–p153, Summit p160–p163,
 Forest p170–p173, Desert p180–p183 and Island p190–p193
 on 2026-12-28, completing the 100s decades; Valley took
-p210–p213 on 2026-12-29 and the next set takes p220–p223**,
+p210–p213 and Canyon p220–p223 on 2026-12-29 and the next
+set takes p230–p233**,
 then the 200s
 decades, and so on. The options as measured are kept below for
 the record.
