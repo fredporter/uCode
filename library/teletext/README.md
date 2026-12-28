@@ -16,6 +16,7 @@ architecture in
 | After Hours | p700 INDEX, p701 FREE FLIGHT, p702 WRONG DOOR, p703 NIGHT SHIFT, p704 INSERT COIN, p705 HIGH SCORES | 80x24 (`wide` profile), mosaic 2x3 | [after-hours/manifest.json](after-hours/manifest.json) |
 | After Hours classic | same six pages, re-authored | 40x25 (`classic` profile), mosaic 2x3 | [after-hours-classic/manifest.json](after-hours-classic/manifest.json) |
 | Daybreak | p100 INDEX, p101 FIRST LIGHT, p102 TIDE TABLE, p103 MARKET DAY | 40x25 (`classic` profile, native), mosaic 2x3 | [daybreak/manifest.json](daybreak/manifest.json) |
+| Theatre | p110 INDEX, p111 CURTAIN, p112 INTERVAL, p113 ENCORE | 40x25 (`classic` profile, native), mosaic 2x3 | [theatre/manifest.json](theatre/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -77,7 +78,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-28 covers all 19 shipped sets / 80 pages
+  which since 2026-12-28 covers all 20 shipped sets / 84 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -207,8 +208,14 @@ profile. Full contract:
   ([ferry/README.md](ferry/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/ferry.test.ts`. Page base 990
-  is the last decade base in the 900s; a further set
-  needs a new allocation decision. Measured register and options:
+  is the last decade base in the 900s.
+  Nineteenth set landed 2026-12-28: Theatre
+  ([theatre/README.md](theatre/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/theatre.test.ts`. Page base 110
+  opens the decade bases in the 100s under Fred's
+  2026-12-28 allocation decision ([allocation.md](allocation.md));
+  next bases p120, p130 and so on. Measured register and options:
   [allocation.md](allocation.md).
 
 ## Reader layout (Fred, 2026-12-24)

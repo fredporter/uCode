@@ -88,6 +88,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p980-p983, native classic) landed 2026-12-26 in
   `teletext/beacon/`. Ferry
   (p990-p993, native classic) landed 2026-12-26 in
-  `teletext/ferry/`. Ferry took the last decade base in the 900s;
-  the next page allocation is Fred's decision — measured register
-  and options in `teletext/allocation.md`.
+  `teletext/ferry/`. Theatre
+  (p110-p113, native classic) landed 2026-12-28 in
+  `teletext/theatre/`, opening the decade bases in the 100s
+  under Fred's 2026-12-28 allocation decision — register in
+  `teletext/allocation.md`; next bases p120, p130 and so on.
