@@ -25,6 +25,7 @@ architecture in
 | Forest | p170 INDEX, p171 CANOPY, p172 FLOOR, p173 CLEARING | 40x25 (`classic` profile, native), mosaic 2x3 | [forest/manifest.json](forest/manifest.json) |
 | Desert | p180 INDEX, p181 DUNE, p182 OASIS, p183 NIGHT | 40x25 (`classic` profile, native), mosaic 2x3 | [desert/manifest.json](desert/manifest.json) |
 | Island | p190 INDEX, p191 SHORE, p192 LAGOON, p193 REEF | 40x25 (`classic` profile, native), mosaic 2x3 | [island/manifest.json](island/manifest.json) |
+| Valley | p210 INDEX, p211 STREAM, p212 MEADOW, p213 VILLAGE | 40x25 (`classic` profile, native), mosaic 2x3 | [valley/manifest.json](valley/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -86,7 +87,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-28 covers all 28 shipped sets / 116 pages
+  which since 2026-12-29 covers all 29 shipped sets / 120 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -262,8 +263,13 @@ profile. Full contract:
   ([island/README.md](island/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/island.test.ts`. Page base 190
-  completes the decade bases in the 100s; next bases are
-  the 200s decades, p210 and so on. Measured register and options:
+  completes the decade bases in the 100s.
+  Twenty-eighth set landed 2026-12-29: Valley
+  ([valley/README.md](valley/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/valley.test.ts`. Page base 210
+  opens the decade bases in the 200s; next base p220.
+  Measured register and options:
   [allocation.md](allocation.md).
 
 ## Reader layout (Fred, 2026-12-24)
