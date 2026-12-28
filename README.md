@@ -193,3 +193,18 @@ See [`docs/EMBEDDING.md`](docs/EMBEDDING.md) for details.
 
 See [`docs/UCODE_REPO_BOUNDARY.md`](docs/UCODE_REPO_BOUNDARY.md) for the full
 boundary specification.
+
+## Vision (2026-12-28)
+
+uCode is the grid/teletext core and library: retro grid algebra, modes and the teletext catalogue, usable standalone on modest hardware.
+
+Part of the Swiss-army library: Skills, Snacks and markdown (memory) that
+users arrange their way; break-off modules that just work standalone,
+including cut-down installs on older machines; offline-first with the
+user and home network at the centre; Sonic Screwdriver for Terminal
+ops, CmMint for Desktop, Macs first-class; Depot-pinned third-party
+software so outsourced pieces are no maintenance; rid proprietary where
+a lean open replacement does the job. Canonical statement:
+`~/Code/MarkSmith/docs/VISION.md` (github.com/fredporter/MarkSmith,
+`docs/VISION.md`). Developer notes live in `docs/developer-notes/`,
+separated from general docs and specs — see the docs index.

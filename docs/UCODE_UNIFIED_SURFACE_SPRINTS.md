@@ -10,7 +10,7 @@ Teletext is a numbered-page service for published content with original mosaic a
 
 ## Current implementation
 
-The live tab definitions and host interactions are in `frontend-vue/src/surfaces/ucode/UCodeSurface.vue` in the MarkSmith repo. Terminal still exposes a language selector and a branded startup banner. Teletext already has Reader and Graphics modes, a keypad, colour navigation, selection, undo, and stamps. The [Teletext integration sprint](TELETEXT_CATALOGUE_INTEGRATION_SPRINT_2026-08.md) documents the live catalogue adapter and shared reader code. The [older architecture note](TELETEXT_ARCHITECTURE.md) describes a 74×25 surface and predates the documented 40×25 reader integration. Trace the live logical page, renderer dimensions, and input coordinates before changing geometry. The Library currently admits console BASIC titles only, and its NetHack entry points to a BASIC prototype.
+The live tab definitions and host interactions are in `frontend-vue/src/surfaces/ucode/UCodeSurface.vue` in the MarkSmith repo. Terminal still exposes a language selector and a branded startup banner. Teletext already has Reader and Graphics modes, a keypad, colour navigation, selection, undo, and stamps. The [Teletext integration sprint](developer-notes/TELETEXT_CATALOGUE_INTEGRATION_SPRINT_2026-08.md) documents the live catalogue adapter and shared reader code. The [older architecture note](TELETEXT_ARCHITECTURE.md) describes a 74×25 surface and predates the documented 40×25 reader integration. Trace the live logical page, renderer dimensions, and input coordinates before changing geometry. The Library currently admits console BASIC titles only, and its NetHack entry points to a BASIC prototype.
 
 ## Tab roles and handoffs
 
@@ -66,7 +66,7 @@ Start an early build feasibility check in Sprint 0. Implement the shared catalog
 ## Sprint 0 record (2026-11-28)
 
 Closed. Full baseline, blockers and acceptance matrix:
-[UCODE_SPRINT0_BASELINE_2026-11-28.md](UCODE_SPRINT0_BASELINE_2026-11-28.md).
+[UCODE_SPRINT0_BASELINE_2026-11-28.md](developer-notes/UCODE_SPRINT0_BASELINE_2026-11-28.md).
 Evidence also on card `5dd99`.
 
 - Revisions: uCode `main` `1b9561b`, uCore `main` `82d9937`, both clean;
