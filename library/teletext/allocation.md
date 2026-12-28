@@ -5,12 +5,13 @@ records which page numbers the library's teletext sets actually use, how
 much room is left, and the options for allocating the next set. It records Fred's allocation decision of 2026-12-28: decade bases
 continue in the 100s. Theatre took p110–p113, Museum
 p120–p123, Aquarium p130–p133, Cinema p140–p143 and
-Circus p150–p153, Summit p160–p163, Forest p170–p173 and
-Desert p180–p183 the same day; the next set takes p190–p193.
+Circus p150–p153, Summit p160–p163, Forest p170–p173,
+Desert p180–p183 and Island p190–p193 the same day; the
+next set takes p210–p213 (200s decades, p200 is Night Mail).
 
 ## What is allocated
 
-27 manifests, 26 distinct bases, 106 distinct page numbers. After Hours
+28 manifests, 27 distinct bases, 110 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -25,6 +26,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p160 | Summit | p160–p163 |
 | p170 | Forest | p170–p173 |
 | p180 | Desert | p180–p183 |
+| p190 | Island | p190–p193 |
 | p200 | Night Mail | p200–p203 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
@@ -49,14 +51,15 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 106 are used and 794 are free:
+Of the 900 three-digit pages p100–p999, 110 are used and 790 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
-  Circus p150–p153, Summit p160–p163, Forest p170–p173 and
-  Desert p180–p183 are used, leaving 64 pages free (p104–p109,
-  p114–p119, p124–p129, p134–p139, p144–p149, p154–p159,
-  p164–p169, p174–p179, p184–p199).
+  Circus p150–p153, Summit p160–p163, Forest p170–p173,
+  Desert p180–p183 and Island p190–p193 are used, leaving
+  60 pages free (p104–p109, p114–p119, p124–p129,
+  p134–p139, p144–p149, p154–p159, p164–p169, p174–p179,
+  p184–p189, p194–p199).
 - Hundreds p200–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p204–p299, and
   likewise for the others).
@@ -75,8 +78,9 @@ hundred per set (p100–p900), then decade bases inside the 900s
 **Approved: option 1 — decade bases continue in the 100s. Theatre
 took p110–p113, Museum p120–p123, Aquarium p130–p133,
 Cinema p140–p143, Circus p150–p153, Summit p160–p163,
-Forest p170–p173 and Desert p180–p183 on 2026-12-28; the
-next set takes p190–p193**,
+Forest p170–p173, Desert p180–p183 and Island p190–p193
+on 2026-12-28, completing the 100s decades; the next set
+takes p210–p213**,
 then the 200s
 decades, and so on. The options as measured are kept below for
 the record.
