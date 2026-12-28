@@ -2,9 +2,8 @@
 
 Measured 2026-12-27 from the manifests in this directory. This register
 records which page numbers the library's teletext sets actually use, how
-much room is left, and the options for allocating the next set. It does
-not allocate anything: Ferry (p990–p993) took the last decade base in
-the 900s, and the next allocation is Fred's decision.
+much room is left, and the options for allocating the next set. It records Fred's allocation decision of 2026-12-28: decade bases
+continue in the 100s, and the next set takes p110–p113.
 
 ## What is allocated
 
@@ -54,7 +53,14 @@ free numbers a new set may take. The two rules used so far — a fresh
 hundred per set (p100–p900), then decade bases inside the 900s
 (p910–p990) — are both exhausted in their original form.
 
-## Options for the next allocation
+## Allocation decision (Fred, 2026-12-28)
+
+**Approved: option 1 — decade bases continue in the 100s. The next
+set takes p110–p113**, then p120, p130 … p190, then the 200s
+decades, and so on. The options as measured are kept below for
+the record.
+
+## Options considered
 
 1. **Decade bases continue in the 100s.** Next set at p110–p113, then
    p120, p130 … p190 (eight sets), then the 200s decades, and so on.
@@ -72,7 +78,7 @@ hundred per set (p100–p900), then decade bases inside the 900s
    masthead and pinning test currently assumes. Not recommended unless
    the reader grows a real magazine concept first.
 
-Whichever option Fred picks, a new set still lands the established way:
+A new set still lands the established way:
 four native classic 40x25 pages, its own manifest with hashes, a
 pinning test in `packages/gridcore/test/`, and entries in the
 [teletext index](README.md) and the library expansion queue. A classic

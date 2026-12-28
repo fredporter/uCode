@@ -19,8 +19,9 @@ model in `../packages/gridcore/src/teletext/`, and the craft
 - Page sets and manifests: [`../library/teletext/`](../library/teletext/README.md)
   (edition contract, 40-column proof, set index); authoring a
   classic edition: [`../library/teletext/classic-edition.md`](../library/teletext/classic-edition.md);
-  which page numbers are taken and the next-allocation options
-  (Fred's decision — Ferry took the last 900s decade base):
+  which page numbers are taken and the allocation rule
+  (Fred approved 2026-12-28: decade bases continue in the 100s,
+  next set p110–p113):
   [`../library/teletext/allocation.md`](../library/teletext/allocation.md).
 - Reader model, renderer, spread and mosaic code:
   `../packages/gridcore/src/teletext/` (`page.ts` geometry

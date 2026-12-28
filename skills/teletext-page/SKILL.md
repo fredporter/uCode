@@ -34,11 +34,11 @@ proof in `library/teletext/README.md`).
 
 Before allocating page numbers, read the allocation register in
 `library/teletext/allocation.md` and the set index in
-`library/teletext/README.md`. Ferry (p990-p993) took the last
-decade base in the 900s, so a new set's page base is Fred's
-allocation decision (options measured in the register; decade
-bases continuing in the 100s is the recommended one) — do not
-allocate a fresh base on your own, and leave p888 alone (the
+`library/teletext/README.md`. Fred approved decade bases
+continuing in the 100s on 2026-12-28: the next set takes
+p110-p113, then p120, p130 … p190, then the 200s decades.
+Allocate only the next base in that sequence, record it in the
+register when taken, and leave p888 alone (the
 broadcast subtitle page) if an 880s base is ever chosen. A classic
 edition of a wide set shares the wide set's numbers, as After
 Hours does; it never takes a fresh base.
