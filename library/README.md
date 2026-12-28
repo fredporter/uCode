@@ -97,5 +97,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p130-p133, native classic) landed 2026-12-28 in
   `teletext/aquarium/`. Cinema
   (p140-p143, native classic) landed 2026-12-28 in
-  `teletext/cinema/` — register in
-  `teletext/allocation.md`; next bases p150, p160 and so on.
+  `teletext/cinema/`. Circus
+  (p150-p153, native classic) landed 2026-12-28 in
+  `teletext/circus/` — register in
+  `teletext/allocation.md`; next bases p160, p170 and so on.
