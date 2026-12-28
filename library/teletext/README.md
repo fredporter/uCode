@@ -18,6 +18,7 @@ architecture in
 | Daybreak | p100 INDEX, p101 FIRST LIGHT, p102 TIDE TABLE, p103 MARKET DAY | 40x25 (`classic` profile, native), mosaic 2x3 | [daybreak/manifest.json](daybreak/manifest.json) |
 | Theatre | p110 INDEX, p111 CURTAIN, p112 INTERVAL, p113 ENCORE | 40x25 (`classic` profile, native), mosaic 2x3 | [theatre/manifest.json](theatre/manifest.json) |
 | Museum | p120 INDEX, p121 GALLERY, p122 ARCHIVE, p123 POSTCARDS | 40x25 (`classic` profile, native), mosaic 2x3 | [museum/manifest.json](museum/manifest.json) |
+| Aquarium | p130 INDEX, p131 TANKS, p132 TUNNEL, p133 FEEDING | 40x25 (`classic` profile, native), mosaic 2x3 | [aquarium/manifest.json](aquarium/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -79,7 +80,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-28 covers all 21 shipped sets / 88 pages
+  which since 2026-12-28 covers all 22 shipped sets / 92 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -220,8 +221,13 @@ profile. Full contract:
   ([museum/README.md](museum/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/museum.test.ts`. Page base 120
+  continues the decade bases in the 100s.
+  Twenty-first set landed 2026-12-28: Aquarium
+  ([aquarium/README.md](aquarium/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/aquarium.test.ts`. Page base 130
   continues the decade bases in the 100s; next bases
-  p130, p140 and so on. Measured register and options:
+  p140, p150 and so on. Measured register and options:
   [allocation.md](allocation.md).
 
 ## Reader layout (Fred, 2026-12-24)
