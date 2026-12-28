@@ -3,12 +3,12 @@
 Measured 2026-12-27 from the manifests in this directory. This register
 records which page numbers the library's teletext sets actually use, how
 much room is left, and the options for allocating the next set. It records Fred's allocation decision of 2026-12-28: decade bases
-continue in the 100s. Theatre took p110–p113 the same day;
-the next set takes p120–p123.
+continue in the 100s. Theatre took p110–p113 and Museum
+p120–p123 the same day; the next set takes p130–p133.
 
 ## What is allocated
 
-20 manifests, 19 distinct bases, 78 distinct page numbers. After Hours
+21 manifests, 20 distinct bases, 82 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -16,6 +16,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | --- | --- | --- |
 | p100 | Daybreak | p100–p103 |
 | p110 | Theatre | p110–p113 |
+| p120 | Museum | p120–p123 |
 | p200 | Night Mail | p200–p203 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
@@ -40,10 +41,11 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 78 are used and 822 are free:
+Of the 900 three-digit pages p100–p999, 82 are used and 818 are free:
 
-- Hundred p100: Daybreak p100–p103 and Theatre p110–p113 are used,
-  leaving 92 pages free (p104–p109, p114–p199).
+- Hundred p100: Daybreak p100–p103, Theatre p110–p113 and
+  Museum p120–p123 are used, leaving 88 pages free
+  (p104–p109, p114–p119, p124–p199).
 - Hundreds p200–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p204–p299, and
   likewise for the others).
@@ -60,8 +62,8 @@ hundred per set (p100–p900), then decade bases inside the 900s
 ## Allocation decision (Fred, 2026-12-28)
 
 **Approved: option 1 — decade bases continue in the 100s. Theatre
-took p110–p113 on 2026-12-28; the next set takes p120–p123**,
-then p130 … p190, then the 200s
+took p110–p113 and Museum p120–p123 on 2026-12-28; the next
+set takes p130–p133**, then p140 … p190, then the 200s
 decades, and so on. The options as measured are kept below for
 the record.
 

@@ -91,5 +91,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   `teletext/ferry/`. Theatre
   (p110-p113, native classic) landed 2026-12-28 in
   `teletext/theatre/`, opening the decade bases in the 100s
-  under Fred's 2026-12-28 allocation decision — register in
-  `teletext/allocation.md`; next bases p120, p130 and so on.
+  under Fred's 2026-12-28 allocation decision. Museum
+  (p120-p123, native classic) landed 2026-12-28 in
+  `teletext/museum/` — register in
+  `teletext/allocation.md`; next bases p130, p140 and so on.
