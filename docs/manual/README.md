@@ -27,7 +27,7 @@ Whether you are writing your very first line of code or integrating external C g
 | **[Part 4: GridCore Algebra](04-gridcore-algebra.md)** | GridCore Spatial Algebra & Surfaces | `GRID SET/GET`, multilayer composition, coordinate systems, world spaces | Intermediate |
 | **[Part 5: Capsules & LENS](05-capsules-and-lens.md)** | Runtime Capsules & the LENS Memory Bridge | Polyglot execution, NetHack Amiga capsule, `CAPSULE.GET`, state extraction | Advanced |
 | **[Part 6: Game Development](06-game-development.md)** | Interactive Game Development & Vault Publishing | Complete game loop, keyboard polling, `VAULT.OPEN`, dungeon crawler project | Advanced |
-| **[Part 7: Physical Computing & Robotics](07-physical-computing-robotics.md)** | Physical Computing & Recycled Robotics | Hardware streams (`OPENUP`, `BPUT#`, `BGET#`), sensor telemetry, stepper motors | Intermediate |
+| **[Part 7: Physical Computing & Robotics](07-physical-computing-robotics.md)** | Physical Computing & Recycled Robotics | Byte-stream verbs (`OPENUP`, `BPUT#`, `BGET#`) shipped; serial/robotics device (planned), sensor telemetry display, safety | Intermediate |
 | **[Part 8: Library Guided Media](08-library-guided-media.md)** | Software Library Guided Media & Keyboard Equivalents | Discover/verify/configure/launch, user-supplied media licence flow, SKIN/LENS status | All levels |
 
 ---
