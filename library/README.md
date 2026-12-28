@@ -99,5 +99,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p140-p143, native classic) landed 2026-12-28 in
   `teletext/cinema/`. Circus
   (p150-p153, native classic) landed 2026-12-28 in
-  `teletext/circus/` — register in
-  `teletext/allocation.md`; next bases p160, p170 and so on.
+  `teletext/circus/`. Summit
+  (p160-p163, native classic) landed 2026-12-28 in
+  `teletext/summit/` — register in
+  `teletext/allocation.md`; next bases p170, p180 and so on.
