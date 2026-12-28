@@ -119,5 +119,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p250-p253, native classic) landed 2026-12-29 in
   `teletext/reef/`. Wetland
   (p260-p263, native classic) landed 2026-12-29 in
-  `teletext/wetland/` — register in
-  `teletext/allocation.md`; next base p270.
+  `teletext/wetland/`. Highland
+  (p270-p273, native classic) landed 2026-12-29 in
+  `teletext/highland/` — register in
+  `teletext/allocation.md`; next base p280.
