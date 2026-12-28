@@ -1,0 +1,11 @@
+{
+  "schema": "udos.ui-hub-card/1",
+  "id": "ucode",
+  "title": "uCode",
+  "description": "Modes 1, 7 and 9 grid",
+  "icon": "grid_view",
+  "kind": "surface",
+  "route": "/ucode",
+  "owner": "uCode",
+  "repository": "https://github.com/fredporter/uCode"
+}
