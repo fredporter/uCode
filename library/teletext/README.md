@@ -35,6 +35,7 @@ architecture in
 | Savanna | p280 INDEX, p281 ACACIA, p282 WATERHOLE, p283 DUST | 40x25 (`classic` profile, native), mosaic 2x3 | [savanna/manifest.json](savanna/manifest.json) |
 | Tundra | p290 INDEX, p291 MOSS, p292 PERMAFROST, p293 AURORA | 40x25 (`classic` profile, native), mosaic 2x3 | [tundra/manifest.json](tundra/manifest.json) |
 | Estuary | p310 INDEX, p311 MUDFLAT, p312 CHANNEL, p313 EGRET | 40x25 (`classic` profile, native), mosaic 2x3 | [estuary/manifest.json](estuary/manifest.json) |
+| Fjord | p320 INDEX, p321 CLIFF, p322 FALLS, p323 FERRY | 40x25 (`classic` profile, native), mosaic 2x3 | [fjord/manifest.json](fjord/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -96,7 +97,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 38 shipped sets / 156 pages
+  which since 2026-12-29 covers all 39 shipped sets / 160 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -322,7 +323,12 @@ profile. Full contract:
   ([estuary/README.md](estuary/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/estuary.test.ts`. Page base 310
-  opens the decade bases in the 300s; next base p320.
+  opens the decade bases in the 300s.
+  Thirty-eighth set landed 2026-12-29: Fjord
+  ([fjord/README.md](fjord/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/fjord.test.ts`. Page base 320
+  continues the decade bases in the 300s; next base p330.
   Measured register and options:
   [allocation.md](allocation.md).
 
