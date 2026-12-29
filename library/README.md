@@ -135,5 +135,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p340-p343, native classic) landed 2026-12-29 in
   `teletext/meadow/`. Steppe
   (p350-p353, native classic) landed 2026-12-29 in
-  `teletext/steppe/` — register in
-  `teletext/allocation.md`; next base p360.
+  `teletext/steppe/`. Pampas
+  (p360-p363, native classic) landed 2026-12-29 in
+  `teletext/pampas/` — register in
+  `teletext/allocation.md`; next base p370.
