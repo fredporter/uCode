@@ -139,5 +139,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p360-p363, native classic) landed 2026-12-29 in
   `teletext/pampas/`. Prairie
   (p370-p373, native classic) landed 2026-12-29 in
-  `teletext/prairie/` — register in
-  `teletext/allocation.md`; next base p380.
+  `teletext/prairie/`. Billabong
+  (p380-p383, native classic) landed 2026-12-30 in
+  `teletext/billabong/` — register in
+  `teletext/allocation.md`; next base p390.
