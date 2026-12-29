@@ -143,6 +143,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p380-p383, native classic) landed 2026-12-30 in
   `teletext/billabong/`. Saltpan
   (p390-p393, native classic) landed 2026-12-30 in
-  `teletext/saltpan/` — register in
-  `teletext/allocation.md`; 300s decades complete,
-  Orchard holds p400, next base p410.
+  `teletext/saltpan/`. Mangrove
+  (p410-p413, native classic) landed 2026-12-30 in
+  `teletext/mangrove/` — register in
+  `teletext/allocation.md`; 400s decades open,
+  next base p420.
