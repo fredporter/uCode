@@ -14,7 +14,11 @@ from .depot_status import MANIFEST_NAME, resolve_depot_root
 CONSOLE_ARTIFACTS = {
     "darwin-arm64": (
         "bbcbasic-console-darwin-arm64-6c302988",
-        "9a5bea5c6241711178ad325dbb788a226b8613ad2b97cb67f34f22c4283b1e5f",
+        "006131ae403e037865fc4e0ac2398d06bd405bb0bdc4cebbe1c92ad2d944a5a4",
+    ),
+    "linux-x86_64": (
+        "bbcbasic-console-linux-x86_64-6c302988",
+        "0ac4a88e2c86d1448bb741efc8ca2165e0e39f73dabf88bfdb3899914615a024",
     ),
 }
 

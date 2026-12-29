@@ -2,7 +2,9 @@
 
 The GridCore Terminal launches the official BBC BASIC Console Mode executable
 from Sonic Depot. The macOS ARM64 artifact ID is
-`bbcbasic-console-darwin-arm64-6c302988`. The resolver checks the target
+`bbcbasic-console-darwin-arm64-6c302988`; the Linux x86_64 artifact ID is
+`bbcbasic-console-linux-x86_64-6c302988` (upstream `console/linux` target,
+built 2026-12-29; hashes pinned in `ucode_runtime/basic_depot.py`). The resolver checks the target
 profile, file size, executable permission, and SHA-256 before launch.
 `SONIC_DEPOT_ROOT` selects a Depot, with `~/Code/Depot` as the default.
 
