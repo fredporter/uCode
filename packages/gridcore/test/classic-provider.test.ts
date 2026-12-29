@@ -17,7 +17,7 @@ function loadSet(name: string): AfterHoursEdition[] {
   )
 }
 
-// Every shipped set: 37 manifests, 152 pages (measured 2026-12-29).
+// Every shipped set: 38 manifests, 156 pages (measured 2026-12-29).
 // The provider tests below cover all of them, not a sample, so a new
 // set that composes badly or breaks the fastext cap fails here even
 // before its own pinning test lands. Add new sets to ALL_SETS.
@@ -40,6 +40,7 @@ const ALL_SETS = [
   'highland',
   'savanna',
   'tundra',
+  'estuary',
   'bakery',
   'beacon',
   'daybreak',
@@ -60,7 +61,7 @@ const ALL_SETS = [
   'weather',
   'workshop',
 ]
-// The 35 four-page classic sets (both After Hours editions have six).
+// The 36 four-page classic sets (both After Hours editions have six).
 const FOUR_PAGE_SETS = ALL_SETS.filter((name) => !name.startsWith('after-hours'))
 
 const LONE_SURROGATE =
