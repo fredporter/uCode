@@ -33,6 +33,7 @@ architecture in
 | Wetland | p260 INDEX, p261 MARSH, p262 REEDS, p263 EGRET | 40x25 (`classic` profile, native), mosaic 2x3 | [wetland/manifest.json](wetland/manifest.json) |
 | Highland | p270 INDEX, p271 HEATHER, p272 BROCH, p273 STONE | 40x25 (`classic` profile, native), mosaic 2x3 | [highland/manifest.json](highland/manifest.json) |
 | Savanna | p280 INDEX, p281 ACACIA, p282 WATERHOLE, p283 DUST | 40x25 (`classic` profile, native), mosaic 2x3 | [savanna/manifest.json](savanna/manifest.json) |
+| Tundra | p290 INDEX, p291 MOSS, p292 PERMAFROST, p293 AURORA | 40x25 (`classic` profile, native), mosaic 2x3 | [tundra/manifest.json](tundra/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -94,7 +95,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 36 shipped sets / 148 pages
+  which since 2026-12-29 covers all 37 shipped sets / 152 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -310,7 +311,12 @@ profile. Full contract:
   ([savanna/README.md](savanna/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/savanna.test.ts`. Page base 280
-  continues the decade bases in the 200s; next base p290.
+  continues the decade bases in the 200s.
+  Thirty-sixth set landed 2026-12-29: Tundra
+  ([tundra/README.md](tundra/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/tundra.test.ts`. Page base 290
+  completes the decade bases in the 200s; next base p310.
   Measured register and options:
   [allocation.md](allocation.md).
 

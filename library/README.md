@@ -123,5 +123,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p270-p273, native classic) landed 2026-12-29 in
   `teletext/highland/`. Savanna
   (p280-p283, native classic) landed 2026-12-29 in
-  `teletext/savanna/` — register in
-  `teletext/allocation.md`; next base p290.
+  `teletext/savanna/`. Tundra
+  (p290-p293, native classic) landed 2026-12-29 in
+  `teletext/tundra/` — register in
+  `teletext/allocation.md`; next base p310.

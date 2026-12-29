@@ -11,12 +11,13 @@ Valley took p210–p213 on 2026-12-29, opening the 200s
 decades (p200 is Night Mail); Canyon took p220–p223 and
 Glacier p230–p233, Volcano p240–p243, Reef
 p250–p253, Wetland p260–p263, Highland p270–p273 and
-Savanna p280–p283 the same day; the next set takes
-p290–p293.
+Savanna p280–p283 and Tundra p290–p293 the same day,
+completing the 200s decades; the next set takes
+p310–p313 (p300 is Harbour Lights).
 
 ## What is allocated
 
-36 manifests, 35 distinct bases, 142 distinct page numbers. After Hours
+37 manifests, 36 distinct bases, 146 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -41,6 +42,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p260 | Wetland | p260–p263 |
 | p270 | Highland | p270–p273 |
 | p280 | Savanna | p280–p283 |
+| p290 | Tundra | p290–p293 |
 | p300 | Harbour Lights | p300–p303 |
 | p400 | Orchard | p400–p403 |
 | p500 | Stargazer | p500–p503 |
@@ -64,7 +66,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 142 are used and 758 are free:
+Of the 900 three-digit pages p100–p999, 146 are used and 754 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -76,10 +78,11 @@ Of the 900 three-digit pages p100–p999, 142 are used and 758 are free:
 - Hundred p200: Night Mail p200–p203, Valley p210–p213,
   Canyon p220–p223, Glacier p230–p233, Volcano
   p240–p243, Reef p250–p253, Wetland p260–p263 and
-  Highland p270–p273 and Savanna p280–p283 are used,
-  leaving 64 pages free (p204–p209, p214–p219,
-  p224–p229, p234–p239, p244–p249, p254–p259,
-  p264–p269, p274–p279, p284–p299).
+  Highland p270–p273, Savanna p280–p283 and Tundra
+  p290–p293 are used, leaving 60 pages free
+  (p204–p209, p214–p219, p224–p229, p234–p239,
+  p244–p249, p254–p259, p264–p269, p274–p279,
+  p284–p289, p294–p299).
 - Hundreds p300–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p304–p399, and
   likewise for the others).
@@ -102,9 +105,10 @@ Forest p170–p173, Desert p180–p183 and Island p190–p193
 on 2026-12-28, completing the 100s decades; Valley took
 p210–p213, Canyon p220–p223, Glacier p230–p233,
 Volcano p240–p243, Reef p250–p253, Wetland
-p260–p263, Highland p270–p273 and Savanna
-p280–p283 on 2026-12-29 and the next set takes
-p290–p293**,
+p260–p263, Highland p270–p273, Savanna
+p280–p283 and Tundra p290–p293 on 2026-12-29,
+completing the 200s decades, and the next set takes
+p310–p313**,
 then the 200s
 decades, and so on. The options as measured are kept below for
 the record.
