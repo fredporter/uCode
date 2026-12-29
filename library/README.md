@@ -131,5 +131,7 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p320-p323, native classic) landed 2026-12-29 in
   `teletext/fjord/`. Lagoon
   (p330-p333, native classic) landed 2026-12-29 in
-  `teletext/lagoon/` — register in
-  `teletext/allocation.md`; next base p340.
+  `teletext/lagoon/`. Meadow
+  (p340-p343, native classic) landed 2026-12-29 in
+  `teletext/meadow/` — register in
+  `teletext/allocation.md`; next base p350.
