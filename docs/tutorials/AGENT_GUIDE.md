@@ -21,7 +21,7 @@ description: "> **Purpose:** Quick-start guide for agents working in the uDos ec
 ```
 ~/Code/
 ├── DevStudio/              # Orchestration, skills, docs (this repo)
-├── uConnect/               # GridUI, Snackbar (Python), chat, surfaces
+├── uConnect/               # GridUI, SnackMachine (Python), chat, surfaces
 ├── uServer/                # Backend services, secret-server, sse-stream
 ├── uPlace/                 # Deployment/placement
 ├── uCode1-4/               # Core runtime, services, apps, UI
@@ -179,7 +179,7 @@ gpl                                         # sync linux-server + push
 gps                                         # check push status
 
 # Surface Management
-./scripts/snackbar-ctl.sh                   # Snackbar surface control
+./scripts/snackbar-ctl.sh                   # SnackMachine surface control
 ./skills/surface-repair/run.sh              # Diagnose & repair surfaces
 uwf status                                  # Workflow engine status
 

@@ -150,7 +150,7 @@ GridUISurface
 │   │       ├── {activePanel} (Terminal | Dashboard | Vault | GridEditor | Settings)
 │   │       └── ViewportDropdown (floating bottom-right)
 │   └── ChatSheet (fixed bottom-right overlay)
-│   └── Snackbar (fixed bottom-center toast)
+│   └── SnackMachine (fixed bottom-center toast)
 ```
 
 ### 3.2 Nav Rail
@@ -169,7 +169,7 @@ GridUISurface
 - Simulated responses (800ms delay)
 - Clear button, loading spinner
 
-### 3.4 Snackbar
+### 3.4 SnackMachine
 
 - Fixed bottom-center toast
 - Color-coded by type: info (#58a6ff), success (#238636), warning (#d29922), error (#E76F51)
@@ -262,7 +262,7 @@ A 3-card dashboard with system stats, task management, and activity feed.
 - Refresh button randomizes stats
 - Add task dialog with title input + priority buttons
 - Task completion toggling
-- Snackbar on task add and data refresh
+- SnackMachine on task add and data refresh
 
 ### 4.6 VaultPanel — Ceetex Document Viewer
 
@@ -395,7 +395,7 @@ The `GlobalToolbar` component provides:
 | Section | Lines | Description |
 |---------|-------|-------------|
 | Chat Sheet | 438-574 | Fixed overlay chat panel |
-| Snackbar | 576-626 | Bottom-center toast notifications |
+| SnackMachine | 576-626 | Bottom-center toast notifications |
 | Panel Shared | 628-660 | `.gridui-panel`, `.gridui-panel-header`, `.gridui-panel-body` |
 | Card | 662-681 | `.gridui-card`, `.gridui-card-header`, `.gridui-card-body` |
 | Buttons | 683-742 | `.gridui-btn`, primary/small/icon/close variants |
@@ -432,7 +432,7 @@ All colors use CSS custom properties mapped to USX tokens. The palette system (m
 - ✅ Dashboard with stats, tasks, activity
 - ✅ Vault document browser with search + tag filter
 - ✅ Chat sheet with simulated responses
-- ✅ Snackbar notification system
+- ✅ SnackMachine notification system
 - ✅ localStorage persistence for all preferences
 - ✅ Nav rail collapse/expand
 - ✅ Viewport dropdown with 5 presets
@@ -452,7 +452,7 @@ All colors use CSS custom properties mapped to USX tokens. The palette system (m
 - **USX Design System** — Full token mapping via CSS variables
 - **UIHubManager** — Registered as core surface, port 5178
 - **GlobalToolbar** — Shared surface header component
-- **Snackbar API** — Can trigger surface actions (start/stop/restart/repair/debug)
+- **SnackMachine API** — Can trigger surface actions (start/stop/restart/repair/debug)
 
 ---
 

@@ -8,7 +8,7 @@ description: "This guide explains how to use DevStudio for managing projects, co
 ---
 # DevStudio User/Dev Guide
 
-This guide explains how to use DevStudio for managing projects, configurations, and agentic workflows. It is intended for both users and developers who want to work on projects like Snackbar or uDos.
+This guide explains how to use DevStudio for managing projects, configurations, and agentic workflows. It is intended for both users and developers who want to work on projects like SnackMachine or uDos.
 
 ## Overview
 
@@ -30,10 +30,10 @@ cd ~/Code/DevStudio
 Use DevStudio to load a project's configuration:
 
 ```bash
-devstudio config load-project Snackbar
+devstudio config load-project SnackMachine
 ```
 
-This will display the Snackbar configuration, including the LeChat Pro API settings.
+This will display the SnackMachine configuration, including the LeChat Pro API settings.
 
 ### 3. Update DevStudio Configuration
 Edit the main DevStudio configuration:
@@ -124,24 +124,24 @@ To work on the uDos project:
    cd ~/Code/uDosGo
    ```
 
-3. Update the uDos code to use the `ConfigManager` (similar to Snackbar).
+3. Update the uDos code to use the `ConfigManager` (similar to SnackMachine).
 
 4. Test the configuration and ensure the LeChat Pro API is working.
 
-### Snackbar Project
-To work on the Snackbar project:
+### SnackMachine Project
+To work on the SnackMachine project:
 
-1. Load the Snackbar configuration:
+1. Load the SnackMachine configuration:
    ```bash
-   devstudio config load-project Snackbar
+   devstudio config load-project SnackMachine
    ```
 
-2. Navigate to the Snackbar codebase:
+2. Navigate to the SnackMachine codebase:
    ```bash
    cd ~/Code/Apps/Snackbar
    ```
 
-3. Run Snackbar:
+3. Run SnackMachine:
    ```bash
    ./launch.sh
    ```

@@ -31,6 +31,6 @@ MIT — see [LICENSE](LICENSE).
 
 - **uCode1** — Grid/Cell foundation, BBC BASIC, Teletext, sprites/BOBs
 - **uCode2** — ProseUI markdown learning (separate workspace)
-- **uConnect** — UI Hub, Snackbar, surfaces, USX design system
+- **uConnect** — UI Hub, SnackMachine, surfaces, USX design system
 
 All uCode1 + uCode2 remain **open source forever** — no cloud, no payment, no tracking.
