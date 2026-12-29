@@ -14,13 +14,13 @@ p250–p253, Wetland p260–p263, Highland p270–p273 and
 Savanna p280–p283 and Tundra p290–p293 the same day,
 completing the 200s decades; Estuary took p310–p313,
 Fjord p320–p323, Lagoon p330–p333, Meadow p340–p343,
-Steppe p350–p353 and Pampas p360–p363 the same day (p300
-is Harbour Lights), opening the 300s decades; the next set
-takes p370–p373.
+Steppe p350–p353, Pampas p360–p363 and Prairie
+p370–p373 the same day (p300 is Harbour Lights), opening
+the 300s decades; the next set takes p380–p383.
 
 ## What is allocated
 
-43 manifests, 42 distinct bases, 170 distinct page numbers. After Hours
+44 manifests, 43 distinct bases, 174 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -53,6 +53,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p340 | Meadow | p340–p343 |
 | p350 | Steppe | p350–p353 |
 | p360 | Pampas | p360–p363 |
+| p370 | Prairie | p370–p373 |
 | p400 | Orchard | p400–p403 |
 | p500 | Stargazer | p500–p503 |
 | p600 | Workshop | p600–p603 |
@@ -75,7 +76,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 170 are used and 730 are free:
+Of the 900 three-digit pages p100–p999, 174 are used and 726 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -94,10 +95,11 @@ Of the 900 three-digit pages p100–p999, 170 are used and 730 are free:
   p284–p289, p294–p299).
 - Hundred p300: Harbour Lights p300–p303, Estuary
   p310–p313, Fjord p320–p323, Lagoon p330–p333,
-  Meadow p340–p343, Steppe p350–p353 and Pampas
-  p360–p363 are used, leaving 72 pages free
-  (p304–p309, p314–p319, p324–p329, p334–p339,
-  p344–p349, p354–p359, p364–p399).
+  Meadow p340–p343, Steppe p350–p353, Pampas
+  p360–p363 and Prairie p370–p373 are used, leaving
+  68 pages free (p304–p309, p314–p319, p324–p329,
+  p334–p339, p344–p349, p354–p359, p364–p369,
+  p374–p399).
 - Hundreds p400–p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p404–p499, and
   likewise for the others).
@@ -124,9 +126,9 @@ p260–p263, Highland p270–p273, Savanna
 p280–p283 and Tundra p290–p293 on 2026-12-29,
 completing the 200s decades; Estuary took p310–p313,
 Fjord p320–p323, Lagoon p330–p333, Meadow p340–p343,
-Steppe p350–p353 and Pampas p360–p363 the same day,
-opening the 300s decades, and the next set takes
-p370–p373**, and so on through the decades. The options as measured are kept below for
+Steppe p350–p353, Pampas p360–p363 and Prairie
+p370–p373 the same day, opening the 300s decades, and
+the next set takes p380–p383**, and so on through the decades. The options as measured are kept below for
 the record.
 
 ## Options considered

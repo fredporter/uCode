@@ -40,6 +40,7 @@ architecture in
 | Meadow | p340 INDEX, p341 BLOOM, p342 BEES, p343 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [meadow/manifest.json](meadow/manifest.json) |
 | Steppe | p350 INDEX, p351 GRASS, p352 HERDS, p353 WIND | 40x25 (`classic` profile, native), mosaic 2x3 | [steppe/manifest.json](steppe/manifest.json) |
 | Pampas | p360 INDEX, p361 PLAINS, p362 CATTLE, p363 STORMS | 40x25 (`classic` profile, native), mosaic 2x3 | [pampas/manifest.json](pampas/manifest.json) |
+| Prairie | p370 INDEX, p371 TALLGRASS, p372 BISON, p373 FIRE | 40x25 (`classic` profile, native), mosaic 2x3 | [prairie/manifest.json](prairie/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -101,7 +102,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 43 shipped sets / 176 pages
+  which since 2026-12-29 covers all 44 shipped sets / 180 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -352,7 +353,12 @@ profile. Full contract:
   ([pampas/README.md](pampas/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/pampas.test.ts`. Page base 360
-  continues the decade bases in the 300s; next base p370.
+  continues the decade bases in the 300s.
+  Forty-third set landed 2026-12-29: Prairie
+  ([prairie/README.md](prairie/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/prairie.test.ts`. Page base 370
+  continues the decade bases in the 300s; next base p380.
   Measured register and options:
   [allocation.md](allocation.md).
 
