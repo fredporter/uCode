@@ -1,0 +1,52 @@
+{
+  "schema": "ucode.teletext.edition/1",
+  "collection": "vineyard",
+  "task": "vineyard-teletext",
+  "runner": "teletext-grid",
+  "engine": {
+    "repository": "uCode",
+    "revision": "2b5692b"
+  },
+  "exported_at": "2026-12-30T13:30:58.886566+00:00",
+  "page_base": 490,
+  "columns": 40,
+  "rows": 25,
+  "pages": [
+    {
+      "page": 490,
+      "authored_page": 490,
+      "file": "p490.json",
+      "sha256": "c7940f2471b4a60a3e6356f22d1b8228fbba95645692e76535c23ffed5fd083d",
+      "bytes": 47103,
+      "fixture_sha256": "c7940f2471b4a60a3e6356f22d1b8228fbba95645692e76535c23ffed5fd083d",
+      "renumbered_text": 0
+    },
+    {
+      "page": 491,
+      "authored_page": 491,
+      "file": "p491.json",
+      "sha256": "2878f62cce4516a637003a190e0f26377ba0d974233bdb0fa4d7bf9601a1de1c",
+      "bytes": 50080,
+      "fixture_sha256": "2878f62cce4516a637003a190e0f26377ba0d974233bdb0fa4d7bf9601a1de1c",
+      "renumbered_text": 0
+    },
+    {
+      "page": 492,
+      "authored_page": 492,
+      "file": "p492.json",
+      "sha256": "1fbd6f5e4a2f8f992ea37bc8a39f13a2ea74bcc64ccca96251af544db815a4bf",
+      "bytes": 51386,
+      "fixture_sha256": "1fbd6f5e4a2f8f992ea37bc8a39f13a2ea74bcc64ccca96251af544db815a4bf",
+      "renumbered_text": 0
+    },
+    {
+      "page": 493,
+      "authored_page": 493,
+      "file": "p493.json",
+      "sha256": "8a02472a5d0c4b5ffd5386683415e85a614a6a2b45b644f833087ce92fcc248b",
+      "bytes": 52871,
+      "fixture_sha256": "8a02472a5d0c4b5ffd5386683415e85a614a6a2b45b644f833087ce92fcc248b",
+      "renumbered_text": 0
+    }
+  ]
+}

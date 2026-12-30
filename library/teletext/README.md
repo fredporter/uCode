@@ -51,6 +51,7 @@ architecture in
 | Farm | p460 INDEX, p461 PADDOCK, p462 BARN, p463 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [farm/manifest.json](farm/manifest.json) |
 | Lighthouse | p470 INDEX, p471 LAMP, p472 ROCKS, p473 KEEPER | 40x25 (`classic` profile, native), mosaic 2x3 | [lighthouse/manifest.json](lighthouse/manifest.json) |
 | Apiary | p480 INDEX, p481 HIVES, p482 BEES, p483 HONEY | 40x25 (`classic` profile, native), mosaic 2x3 | [apiary/manifest.json](apiary/manifest.json) |
+| Vineyard | p490 INDEX, p491 VINES, p492 GRAPES, p493 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [vineyard/manifest.json](vineyard/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -112,7 +113,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 54 shipped sets / 220 pages
+  which since 2026-12-29 covers all 55 shipped sets / 224 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -419,7 +420,12 @@ profile. Full contract:
   ([apiary/README.md](apiary/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/apiary.test.ts`. Page base 480
-  continues the decade bases in the 400s; next base p490.
+  continues the decade bases in the 400s.
+  Fifty-fourth set landed 2026-12-30: Vineyard
+  ([vineyard/README.md](vineyard/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/vineyard.test.ts`. Page base 490
+  closes the decade bases in the 400s; next base p500.
   Measured register and options:
   [allocation.md](allocation.md).
 

@@ -159,6 +159,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p470-p473, native classic) landed 2026-12-30 in
   `teletext/lighthouse/`. Apiary
   (p480-p483, native classic) landed 2026-12-30 in
-  `teletext/apiary/` — register in
-  `teletext/allocation.md`; 400s decades continue,
-  next base p490.
+  `teletext/apiary/`. Vineyard
+  (p490-p493, native classic) landed 2026-12-30 in
+  `teletext/vineyard/` — register in
+  `teletext/allocation.md`; 400s decades complete,
+  next base p500.
