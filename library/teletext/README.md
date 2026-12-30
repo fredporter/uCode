@@ -56,6 +56,7 @@ architecture in
 | Quarry | p520 INDEX, p521 STONE, p522 BENCHES, p523 HAULAGE | 40x25 (`classic` profile, native), mosaic 2x3 | [quarry/manifest.json](quarry/manifest.json) |
 | Mine | p530 INDEX, p531 SHAFT, p532 SEAMS, p533 SAFETY | 40x25 (`classic` profile, native), mosaic 2x3 | [mine/manifest.json](mine/manifest.json) |
 | Forge | p540 INDEX, p541 FIRE, p542 ANVIL, p543 TEMPER | 40x25 (`classic` profile, native), mosaic 2x3 | [forge/manifest.json](forge/manifest.json) |
+| Pottery | p550 INDEX, p551 CLAY, p552 WHEEL, p553 GLAZE | 40x25 (`classic` profile, native), mosaic 2x3 | [pottery/manifest.json](pottery/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -117,7 +118,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 59 shipped sets / 240 pages
+  which since 2026-12-29 covers all 60 shipped sets / 244 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -449,7 +450,12 @@ profile. Full contract:
   ([forge/README.md](forge/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/forge.test.ts`. Page base 540
-  continues the decade bases in the 500s; next base p550.
+  continues the decade bases in the 500s.
+  Fifty-ninth set landed 2026-12-31: Pottery
+  ([pottery/README.md](pottery/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/pottery.test.ts`. Page base 550
+  continues the decade bases in the 500s; next base p560.
   Measured register and options:
   [allocation.md](allocation.md).
 
