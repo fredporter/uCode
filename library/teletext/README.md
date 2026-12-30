@@ -53,6 +53,7 @@ architecture in
 | Apiary | p480 INDEX, p481 HIVES, p482 BEES, p483 HONEY | 40x25 (`classic` profile, native), mosaic 2x3 | [apiary/manifest.json](apiary/manifest.json) |
 | Vineyard | p490 INDEX, p491 VINES, p492 GRAPES, p493 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [vineyard/manifest.json](vineyard/manifest.json) |
 | Canal | p510 INDEX, p511 LOCKS, p512 BOATS, p513 TOWPATH | 40x25 (`classic` profile, native), mosaic 2x3 | [canal/manifest.json](canal/manifest.json) |
+| Quarry | p520 INDEX, p521 STONE, p522 BENCHES, p523 HAULAGE | 40x25 (`classic` profile, native), mosaic 2x3 | [quarry/manifest.json](quarry/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -114,7 +115,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 56 shipped sets / 228 pages
+  which since 2026-12-29 covers all 57 shipped sets / 232 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -431,8 +432,12 @@ profile. Full contract:
   ([canal/README.md](canal/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/canal.test.ts`. Page base 510
-  opens the decade bases in the 500s (p500 is Stargazer);
-  next base p520.
+  opens the decade bases in the 500s (p500 is Stargazer).
+  Fifty-sixth set landed 2026-12-31: Quarry
+  ([quarry/README.md](quarry/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/quarry.test.ts`. Page base 520
+  continues the decade bases in the 500s; next base p530.
   Measured register and options:
   [allocation.md](allocation.md).
 

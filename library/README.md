@@ -163,6 +163,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p490-p493, native classic) landed 2026-12-30 in
   `teletext/vineyard/`. Canal
   (p510-p513, native classic) landed 2026-12-31 in
-  `teletext/canal/` — register in
-  `teletext/allocation.md`; 500s decades open
-  (p500 is Stargazer), next base p520.
+  `teletext/canal/`. Quarry
+  (p520-p523, native classic) landed 2026-12-31 in
+  `teletext/quarry/` — register in
+  `teletext/allocation.md`; 500s decades continue,
+  next base p530.
