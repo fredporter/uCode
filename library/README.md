@@ -147,6 +147,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p410-p413, native classic) landed 2026-12-30 in
   `teletext/mangrove/`. Waterfall
   (p420-p423, native classic) landed 2026-12-30 in
-  `teletext/waterfall/` — register in
+  `teletext/waterfall/`. Windmill
+  (p430-p433, native classic) landed 2026-12-30 in
+  `teletext/windmill/` — register in
   `teletext/allocation.md`; 400s decades continue,
-  next base p430.
+  next base p440.

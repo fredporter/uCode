@@ -20,11 +20,12 @@ Billabong p380–p383 and Saltpan p390–p393 on
 2026-12-30, completing the 300s decades (p400 is
 Orchard); Mangrove took p410–p413 the same day,
 opening the 400s decades, Waterfall took p420–p423,
-and the next set takes p430–p433.
+Windmill took p430–p433, and the next set takes
+p440–p443.
 
 ## What is allocated
 
-48 manifests, 47 distinct bases, 190 distinct page numbers. After Hours
+49 manifests, 48 distinct bases, 194 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -63,6 +64,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p400 | Orchard | p400–p403 |
 | p410 | Mangrove | p410–p413 |
 | p420 | Waterfall | p420–p423 |
+| p430 | Windmill | p430–p433 |
 | p500 | Stargazer | p500–p503 |
 | p600 | Workshop | p600–p603 |
 | p700 | After Hours (wide + classic editions) | p700–p705 |
@@ -84,7 +86,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 190 are used and 710 are free:
+Of the 900 three-digit pages p100–p999, 194 are used and 706 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -109,9 +111,10 @@ Of the 900 three-digit pages p100–p999, 190 are used and 710 are free:
   60 pages free (p304–p309, p314–p319, p324–p329,
   p334–p339, p344–p349, p354–p359, p364–p369,
   p374–p379, p384–p389, p394–p399).
-- Hundred p400: Orchard p400–p403, Mangrove p410–p413 and
-  Waterfall p420–p423 are used, leaving 88 pages free
-  (p404–p409, p414–p419, p424–p499).
+- Hundred p400: Orchard p400–p403, Mangrove p410–p413,
+  Waterfall p420–p423 and Windmill p430–p433 are used,
+  leaving 84 pages free (p404–p409, p414–p419, p424–p429,
+  p434–p499).
 - Hundreds p500, p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p504–p599, and
   likewise for the others).
@@ -143,8 +146,8 @@ p370–p373 the same day and Billabong p380–p383 and
 Saltpan p390–p393 on 2026-12-30, completing the
 300s decades (p400 is Orchard); Mangrove took
 p410–p413 the same day, opening the 400s decades,
-Waterfall took p420–p423, and the next set takes
-p430–p433**, and so on through the decades. The options as measured are kept below for
+Waterfall took p420–p423, Windmill took p430–p433,
+and the next set takes p440–p443**, and so on through the decades. The options as measured are kept below for
 the record.
 
 ## Options considered
