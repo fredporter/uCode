@@ -149,6 +149,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p420-p423, native classic) landed 2026-12-30 in
   `teletext/waterfall/`. Windmill
   (p430-p433, native classic) landed 2026-12-30 in
-  `teletext/windmill/` — register in
+  `teletext/windmill/`. Castle
+  (p440-p443, native classic) landed 2026-12-30 in
+  `teletext/castle/` — register in
   `teletext/allocation.md`; 400s decades continue,
-  next base p440.
+  next base p450.
