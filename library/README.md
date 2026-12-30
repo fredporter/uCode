@@ -157,6 +157,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p460-p463, native classic) landed 2026-12-30 in
   `teletext/farm/`. Lighthouse
   (p470-p473, native classic) landed 2026-12-30 in
-  `teletext/lighthouse/` — register in
+  `teletext/lighthouse/`. Apiary
+  (p480-p483, native classic) landed 2026-12-30 in
+  `teletext/apiary/` — register in
   `teletext/allocation.md`; 400s decades continue,
-  next base p480.
+  next base p490.
