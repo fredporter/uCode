@@ -44,6 +44,7 @@ architecture in
 | Billabong | p380 INDEX, p381 LILIES, p382 HERON, p383 DRYING | 40x25 (`classic` profile, native), mosaic 2x3 | [billabong/manifest.json](billabong/manifest.json) |
 | Saltpan | p390 INDEX, p391 CRUST, p392 MIRAGE, p393 RAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [saltpan/manifest.json](saltpan/manifest.json) |
 | Mangrove | p410 INDEX, p411 ROOTS, p412 CRABS, p413 TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [mangrove/manifest.json](mangrove/manifest.json) |
+| Waterfall | p420 INDEX, p421 FALLS, p422 POOL, p423 MIST | 40x25 (`classic` profile, native), mosaic 2x3 | [waterfall/manifest.json](waterfall/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -105,7 +106,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 47 shipped sets / 192 pages
+  which since 2026-12-29 covers all 48 shipped sets / 196 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -377,7 +378,12 @@ profile. Full contract:
   ([mangrove/README.md](mangrove/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/mangrove.test.ts`. Page base 410
-  opens the decade bases in the 400s; next base p420.
+  opens the decade bases in the 400s.
+  Forty-seventh set landed 2026-12-30: Waterfall
+  ([waterfall/README.md](waterfall/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/waterfall.test.ts`. Page base 420
+  continues the decade bases in the 400s; next base p430.
   Measured register and options:
   [allocation.md](allocation.md).
 

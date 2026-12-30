@@ -145,6 +145,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p390-p393, native classic) landed 2026-12-30 in
   `teletext/saltpan/`. Mangrove
   (p410-p413, native classic) landed 2026-12-30 in
-  `teletext/mangrove/` — register in
-  `teletext/allocation.md`; 400s decades open,
-  next base p420.
+  `teletext/mangrove/`. Waterfall
+  (p420-p423, native classic) landed 2026-12-30 in
+  `teletext/waterfall/` — register in
+  `teletext/allocation.md`; 400s decades continue,
+  next base p430.
