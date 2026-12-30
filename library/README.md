@@ -165,6 +165,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p510-p513, native classic) landed 2026-12-31 in
   `teletext/canal/`. Quarry
   (p520-p523, native classic) landed 2026-12-31 in
-  `teletext/quarry/` — register in
+  `teletext/quarry/`. Mine
+  (p530-p533, native classic) landed 2026-12-31 in
+  `teletext/mine/` — register in
   `teletext/allocation.md`; 500s decades continue,
-  next base p530.
+  next base p540.
