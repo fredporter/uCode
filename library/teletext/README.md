@@ -47,6 +47,7 @@ architecture in
 | Waterfall | p420 INDEX, p421 FALLS, p422 POOL, p423 MIST | 40x25 (`classic` profile, native), mosaic 2x3 | [waterfall/manifest.json](waterfall/manifest.json) |
 | Windmill | p430 INDEX, p431 SAILS, p432 MILLER, p433 WIND | 40x25 (`classic` profile, native), mosaic 2x3 | [windmill/manifest.json](windmill/manifest.json) |
 | Castle | p440 INDEX, p441 TOWERS, p442 GATE, p443 MOAT | 40x25 (`classic` profile, native), mosaic 2x3 | [castle/manifest.json](castle/manifest.json) |
+| Village | p450 INDEX, p451 GREEN, p452 SHOP, p453 WELL | 40x25 (`classic` profile, native), mosaic 2x3 | [village/manifest.json](village/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -108,7 +109,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 50 shipped sets / 204 pages
+  which since 2026-12-29 covers all 51 shipped sets / 208 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -395,7 +396,12 @@ profile. Full contract:
   ([castle/README.md](castle/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/castle.test.ts`. Page base 440
-  continues the decade bases in the 400s; next base p450.
+  continues the decade bases in the 400s.
+  Fiftieth set landed 2026-12-30: Village
+  ([village/README.md](village/README.md)), four pages
+  authored natively at 40 columns, pinned by
+  `packages/gridcore/test/village.test.ts`. Page base 450
+  continues the decade bases in the 400s; next base p460.
   Measured register and options:
   [allocation.md](allocation.md).
 
