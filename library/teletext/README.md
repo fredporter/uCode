@@ -49,6 +49,7 @@ architecture in
 | Castle | p440 INDEX, p441 TOWERS, p442 GATE, p443 MOAT | 40x25 (`classic` profile, native), mosaic 2x3 | [castle/manifest.json](castle/manifest.json) |
 | Village | p450 INDEX, p451 GREEN, p452 SHOP, p453 WELL | 40x25 (`classic` profile, native), mosaic 2x3 | [village/manifest.json](village/manifest.json) |
 | Farm | p460 INDEX, p461 PADDOCK, p462 BARN, p463 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [farm/manifest.json](farm/manifest.json) |
+| Lighthouse | p470 INDEX, p471 LAMP, p472 ROCKS, p473 KEEPER | 40x25 (`classic` profile, native), mosaic 2x3 | [lighthouse/manifest.json](lighthouse/manifest.json) |
 | Night Mail | p200 INDEX, p201 SIGNAL BOX, p202 NIGHT MAIL, p203 LAST TRAIN | 40x25 (`classic` profile, native), mosaic 2x3 | [night-mail/manifest.json](night-mail/manifest.json) |
 | Harbour Lights | p300 INDEX, p301 LIGHTHOUSE, p302 FERRY, p303 LOW TIDE | 40x25 (`classic` profile, native), mosaic 2x3 | [harbour-lights/manifest.json](harbour-lights/manifest.json) |
 | Orchard | p400 INDEX, p401 BLOSSOM, p402 BEEHIVE, p403 HARVEST | 40x25 (`classic` profile, native), mosaic 2x3 | [orchard/manifest.json](orchard/manifest.json) |
@@ -110,7 +111,7 @@ base; the manifest records both numbers per page.
   edition, so classic pages serve at 40 columns with their own
   title/clock and astral mosaic sextants compose whole
   (pinned by `packages/gridcore/test/classic-provider.test.ts`,
-  which since 2026-12-29 covers all 52 shipped sets / 212 pages
+  which since 2026-12-29 covers all 53 shipped sets / 216 pages
   for compose width, lone surrogates and the fastext cap, not a
   four-set sample).
 
@@ -407,7 +408,13 @@ profile. Full contract:
   ([farm/README.md](farm/README.md)), four pages
   authored natively at 40 columns, pinned by
   `packages/gridcore/test/farm.test.ts`. Page base 460
-  continues the decade bases in the 400s; next base p470.
+  continues the decade bases in the 400s.
+  Fifty-second set landed 2026-12-30: Lighthouse
+  ([lighthouse/README.md](lighthouse/README.md)), four
+  pages authored natively at 40 columns, pinned by
+  `packages/gridcore/test/lighthouse.test.ts`. Page base
+  470 continues the decade bases in the 400s; next base
+  p480.
   Measured register and options:
   [allocation.md](allocation.md).
 

@@ -21,12 +21,13 @@ Billabong p380–p383 and Saltpan p390–p393 on
 Orchard); Mangrove took p410–p413 the same day,
 opening the 400s decades, Waterfall took p420–p423,
 Windmill took p430–p433, Castle took p440–p443,
-Village took p450–p453, Farm took p460–p463, and
-the next set takes p470–p473.
+Village took p450–p453, Farm took p460–p463,
+Lighthouse took p470–p473, and the next set takes
+p480–p483.
 
 ## What is allocated
 
-52 manifests, 51 distinct bases, 206 distinct page numbers. After Hours
+53 manifests, 52 distinct bases, 210 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -69,6 +70,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p440 | Castle | p440–p443 |
 | p450 | Village | p450–p453 |
 | p460 | Farm | p460–p463 |
+| p470 | Lighthouse | p470–p473 |
 | p500 | Stargazer | p500–p503 |
 | p600 | Workshop | p600–p603 |
 | p700 | After Hours (wide + classic editions) | p700–p705 |
@@ -90,7 +92,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 206 are used and 694 are free:
+Of the 900 three-digit pages p100–p999, 210 are used and 690 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -117,10 +119,10 @@ Of the 900 three-digit pages p100–p999, 206 are used and 694 are free:
   p374–p379, p384–p389, p394–p399).
 - Hundred p400: Orchard p400–p403, Mangrove p410–p413,
   Waterfall p420–p423, Windmill p430–p433, Castle
-  p440–p443, Village p450–p453 and Farm p460–p463 are
-  used, leaving 72 pages free (p404–p409, p414–p419,
-  p424–p429, p434–p439, p444–p449, p454–p459,
-  p464–p499).
+  p440–p443, Village p450–p453, Farm p460–p463 and
+  Lighthouse p470–p473 are used, leaving 68 pages free
+  (p404–p409, p414–p419, p424–p429, p434–p439,
+  p444–p449, p454–p459, p464–p469, p474–p499).
 - Hundreds p500, p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p504–p599, and
   likewise for the others).
@@ -154,7 +156,8 @@ Saltpan p390–p393 on 2026-12-30, completing the
 p410–p413 the same day, opening the 400s decades,
 Waterfall took p420–p423, Windmill took p430–p433,
 Castle took p440–p443, Village took p450–p453, Farm
-took p460–p463, and the next set takes p470–p473**, and so on through the decades. The options as measured are kept below for
+took p460–p463, Lighthouse took p470–p473, and the
+next set takes p480–p483**, and so on through the decades. The options as measured are kept below for
 the record.
 
 ## Options considered

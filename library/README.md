@@ -155,6 +155,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p450-p453, native classic) landed 2026-12-30 in
   `teletext/village/`. Farm
   (p460-p463, native classic) landed 2026-12-30 in
-  `teletext/farm/` — register in
+  `teletext/farm/`. Lighthouse
+  (p470-p473, native classic) landed 2026-12-30 in
+  `teletext/lighthouse/` — register in
   `teletext/allocation.md`; 400s decades continue,
-  next base p470.
+  next base p480.
