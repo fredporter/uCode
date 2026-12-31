@@ -27,11 +27,12 @@ Vineyard took p490–p493, Canal took p510–p513
 (p500 is Stargazer), Quarry took p520–p523,
 Mine took p530–p533, Forge took p540–p543,
 Pottery took p550–p553, Loom took p560–p563,
-and the next set takes p570–p573.
+Bindery took p570–p573, and the next set takes
+p580–p583.
 
 ## What is allocated
 
-61 manifests, 60 distinct bases, 242 distinct page numbers. After Hours
+62 manifests, 61 distinct bases, 246 distinct page numbers. After Hours
 wide (80x24) and After Hours classic (40x25) are two editions of the
 same set and share p700–p705 — an edition is not a new allocation.
 
@@ -84,6 +85,7 @@ same set and share p700–p705 — an edition is not a new allocation.
 | p540 | Forge | p540–p543 |
 | p550 | Pottery | p550–p553 |
 | p560 | Loom | p560–p563 |
+| p570 | Bindery | p570–p573 |
 | p600 | Workshop | p600–p603 |
 | p700 | After Hours (wide + classic editions) | p700–p705 |
 | p800 | Kitchen | p800–p803 |
@@ -104,7 +106,7 @@ manifest claims a page outside its base decade or hundred.
 
 ## Room left
 
-Of the 900 three-digit pages p100–p999, 242 are used and 658 are free:
+Of the 900 three-digit pages p100–p999, 246 are used and 654 are free:
 
 - Hundred p100: Daybreak p100–p103, Theatre p110–p113,
   Museum p120–p123, Aquarium p130–p133, Cinema p140–p143,
@@ -139,10 +141,11 @@ Of the 900 three-digit pages p100–p999, 242 are used and 658 are free:
   p484–p489, p494–p499).
 - Hundred p500: Stargazer p500–p503, Canal p510–p513,
   Quarry p520–p523, Mine p530–p533, Forge
-  p540–p543, Pottery p550–p553 and Loom
-  p560–p563 are used, leaving 72 pages free
+  p540–p543, Pottery p550–p553, Loom
+  p560–p563 and Bindery p570–p573 are used,
+  leaving 68 pages free
   (p504–p509, p514–p519, p524–p529, p534–p539,
-  p544–p549, p554–p559, p564–p599).
+  p544–p549, p554–p559, p564–p569, p574–p599).
 - Hundreds p600 and p800: only the first four pages of each
   hundred are used, so 96 pages per hundred are free (p604–p699, and
   likewise for the other).
@@ -181,7 +184,8 @@ took p480–p483, Vineyard took p490–p493, Canal
 took p510–p513 (p500 is Stargazer), Quarry took
 p520–p523, Mine took p530–p533, Forge took
 p540–p543, Pottery took p550–p553, Loom took
-p560–p563, and the next set takes p570–p573**, and so on through the decades. The options as measured are kept below for
+p560–p563, Bindery took p570–p573, and the next
+set takes p580–p583**, and so on through the decades. The options as measured are kept below for
 the record.
 
 ## Options considered

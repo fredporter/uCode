@@ -173,6 +173,8 @@ it, Sonic distributes it, global-knowledge documents the craft.
   (p550-p553, native classic) landed 2026-12-31 in
   `teletext/pottery/`. Loom
   (p560-p563, native classic) landed 2026-12-31 in
-  `teletext/loom/` — register in
+  `teletext/loom/`. Bindery
+  (p570-p573, native classic) landed 2026-12-31 in
+  `teletext/bindery/` — register in
   `teletext/allocation.md`; 500s decades continue,
-  next base p570.
+  next base p580.
