@@ -1,6 +1,14 @@
 ---
 name: teletext-graphics
-description: Generate GridCore teletext mosaic graphics, maps, and stamps using 2x3 sextants and the Bedstead register.
+lane: ucode
+owner: uCode
+version: 0.0.0
+description: "Generate GridCore teletext mosaic graphics, maps, and stamps using 2x3 sextants and the Bedstead register."
+tier: deterministic
+task: author-teletext-graphics
+max_input: 8000
+output: mosaic-page
+escalate_on: register-or-palette-fail
 ---
 
 # GridCore teletext graphics

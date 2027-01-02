@@ -1,6 +1,14 @@
 ---
 name: teletext-page
-description: Generate or update GridCore teletext pages, linked spreads, companion pages, and Fastext navigation in uCode.
+lane: ucode
+owner: uCode
+version: 0.0.0
+description: "Generate or update GridCore teletext pages, linked spreads, companion pages, and Fastext navigation in uCode."
+tier: deterministic
+task: author-teletext-page
+max_input: 8000
+output: teletext-page
+escalate_on: allocation-or-fastext-fail
 ---
 
 # GridCore teletext pages

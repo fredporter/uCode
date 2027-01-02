@@ -1,6 +1,14 @@
 ---
 name: gridcore-recipe
-description: Verify GridCore and Teletext fixtures through the product renderer, including register size, palette and reader navigation.
+lane: ucode
+owner: uCode
+version: 0.0.0
+description: "Verify GridCore and Teletext fixtures through the product renderer, including register size, palette and reader navigation."
+tier: deterministic
+task: verify-gridcore
+max_input: 6000
+output: fixture-proof
+escalate_on: renderer-mismatch
 ---
 
 # GridCore recipe verification

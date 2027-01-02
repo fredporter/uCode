@@ -1,7 +1,8 @@
 # uCode skills
 
 Agent skills that ship with uCode. Each skill is one folder with a
-`SKILL.md` (frontmatter `name` + `description`, then the workflow).
+`SKILL.md` (frontmatter `name`, `lane`, `owner`, `version`, `description`,
+plus model fields `tier`, `task`, `max_input`, `output`, `escalate_on`).
 They are the Mode 7 / GridCore authoring lane: page sets live in
 [`../library/teletext/`](../library/teletext/README.md), the reader
 model in `../packages/gridcore/src/teletext/`, and the craft
@@ -12,6 +13,7 @@ model in `../packages/gridcore/src/teletext/`, and the craft
 | --- | --- |
 | [teletext-page](teletext-page/SKILL.md) | Generate or update GridCore teletext pages, linked spreads, companion pages, and Fastext navigation |
 | [teletext-graphics](teletext-graphics/SKILL.md) | Generate mosaic graphics, maps, and stamps using 2x3 sextants and the Bedstead register |
+| [gridcore-page](gridcore-page/SKILL.md) | Apply the GridCore page rule for Mode 1 terminal and Mode 7 teletext |
 | [gridcore-recipe](gridcore-recipe/SKILL.md) | Verify GridCore and teletext fixtures through the product renderer: register size, palette, reader navigation |
 
 ## Homes the skills rely on

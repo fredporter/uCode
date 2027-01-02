@@ -60,7 +60,8 @@ Bedstead (SAA5050) is the sole teletext face; do not substitute.
 - Skills: [skills index](../skills/README.md) —
   [skills/teletext-page](../skills/teletext-page/SKILL.md),
   [skills/teletext-graphics](../skills/teletext-graphics/SKILL.md),
-  [skills/gridcore-recipe](../skills/gridcore-recipe/SKILL.md).
+  [skills/gridcore-recipe](../skills/gridcore-recipe/SKILL.md),
+  [skills/gridcore-page](../skills/gridcore-page/SKILL.md).
 - Craft and patterns (fastext, mosaics, page numbering) live in
   global-knowledge `teletext/` — sync, never duplicate.
 

@@ -33,7 +33,8 @@
   ],
   "device": "library/devices/mode1-terminal.md",
   "skills": [
-    "skills/gridcore-recipe"
+    "skills/gridcore-recipe",
+    "skills/gridcore-page"
   ],
   "optional": false
 }

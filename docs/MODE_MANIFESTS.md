@@ -63,7 +63,7 @@ shipped:
             "mode7", "library/teletext"],
   "device": "library/devices/mode7-teletext.md",
   "skills": ["skills/teletext-page", "skills/teletext-graphics",
-             "skills/gridcore-recipe"],
+             "skills/gridcore-recipe", "skills/gridcore-page"],
   "optional": false
 }
 ```
